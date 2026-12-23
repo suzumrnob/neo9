@@ -38,7 +38,14 @@ want(){return Atomics.load(this.i32,this.K.k_want()>>2);}
 fill(){let idle=0;this.K.k_diskinfo(0);idle=this.i32[this.xb+24>>2];let n=this.want()+this.spare-idle-this.starting;while(n-->0&&this.w.size<60)this.spawn();}
 msg(e,m){switch(m.t){case'up':e.up=true;this.starting--;this.fill();break;case'want':this.fill();break;case'mem':e.mem=m.mem;break;case'done':this.ri.fill(0,256);this.w.delete(e.id);e.w.terminate?.();this.fill();break;case'sig':this.checksig();break;
 case'cpy':{let r=-224;const t=this.memof(m.pid);if(t){const u=new Uint8Array(t.buffer);r=m.from>=u.length?0:Math.min(m.n,u.length-m.from);this.u8.set(u.subarray(m.from,m.from+r),m.to);}Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);break;}
+case'win':case'wend':case'img':case'imgget':this.gfx(e,m).then(r=>{Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;
 case'ext':this.ext(m.name,m.term).then(x=>e.w.postMessage({ext:x}));break;case'pkg':this.pkg(m.name,m.term).then(r=>{this.view();Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;}this.onmsg?.(m);}
+// ----- 窓 ----- プロセスのメモリーの中の決まった場所 (mods/gfx.c の W) を、画面のスレッドと分け合う。wins: 動いている窓、ui: 画面側 (win.js)
+wins=new Map();async gfx(e,m){if(m.t==='win'){if(!e.mem)return-207;e.mem.grow?.(0);this.wend(e.id,{close:1});const w=new Win(e.id,m.pid,e.mem,m.ptr);this.wins.set(e.id,w);this.ui?.open(w);return 0;}if(m.t==='wend'){this.wend(e.id,m);return 0;}
+if(m.t==='img'){try{e.pic=await this.o.decode(m.data);return e.pic?e.pic.width|e.pic.height<<16:-249;}catch{return-249;}}if(m.t==='imgget'){const p=e.pic;e.pic=null;if(!p)return-249;e.mem.grow?.(0);new Uint8Array(e.mem.buffer,m.ptr,p.data.length).set(p.data);return 0;}return-208;}
+wend(id,m={}){const w=this.wins.get(id);if(!w)return;this.wins.delete(id);w.over=true;this.ui?.end(w,m);w.mem=null;}
+// × が押された: まず知らせて、返事がなければ止める
+wclose(w){if(w.over)return;w.push(8,0,0,0);Atomics.store(w.i(),11,1);w.wake();setTimeout(()=>{if(!w.over&&!w.i()[17]){this.K.k_send(0,w.pid,2);this.checksig();}},700);}
 echo(t,s){if(t<0)return;const b=enc.encode(s);this.u8.set(b,this.xb);this.K.m_echo(t,b.length);}
 // 大きな外部のモジュール (clang など) と、追加の道具。取り寄せるのは初めて使うときだけ
 async bar(t,what,f){let last=0,shown=false;try{return await f((n,all)=>{const now=performance.now();if(now-last>80){last=now;shown=true;this.echo(t,`\r\x1b[90m${what} ${(n/1048576).toFixed(1)} / ${(all/1048576).toFixed(1)} MB\x1b[0m\x1b[K`);}});}finally{if(shown)this.echo(t,'\r\x1b[K');}}
@@ -51,8 +58,8 @@ start(term=0,cmd='shell',args='-l'){const n=this.xstr(cmd);this.xstr(args,n);con
 resize(t,c,r){this.K.m_resize(t,c,r);}
 key(t,s){for(const c of enc.encode(s)){this.K.m_key(t,c);if(c===3||c===5)this.checksig();}}
 // シグナルを受け取らないまま計算し続けるプロセスは、Worker ごと止める
-checksig(){clearTimeout(this.sigt);this.sigt=setTimeout(()=>{for(let p=1;p<NPROC;p++)if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const s=this.P(p,20),id=this.P(p,84);this.K.m_lock();if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const e=this.w.get(id);e?.w.terminate();const t=performance.now();while(performance.now()-t<3);this.K.m_reap(p,(s===0x100?228:s&255)|0x200);this.w.delete(id);}this.K.m_unlock();}this.fill();},250);}
-tick(){this.K.k_time(performance.timeOrigin+performance.now());if(this.want())this.fill();}
+checksig(){clearTimeout(this.sigt);this.sigt=setTimeout(()=>{for(let p=1;p<NPROC;p++)if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const s=this.P(p,20),id=this.P(p,84);this.K.m_lock();if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const e=this.w.get(id);e?.w.terminate();this.wend(id,{st:228});this.onmsg?.({t:'snd',pid:p,stop:1});const t=performance.now();while(performance.now()-t<3);this.K.m_reap(p,(s===0x100?228:s&255)|0x200);this.w.delete(id);}this.K.m_unlock();}this.fill();},250);}
+tick(){this.K.k_time(performance.timeOrigin+performance.now());if(this.want())this.fill();for(const w of this.wins.values()){this.ui?.paint(w);w.frame();}}
 term(i){const p=this.K.k_term(i)>>2,v=this.i32;return{used:v[p],cells:v[p+1]>>>0,cols:v[p+2],rows:v[p+3],x:v[p+4],y:v[p+5],base:v[p+11],lines:v[p+12],seq:v[p+13],curon:v[p+14],bell:v[p+TITLE],refs:v[p+42]};}
 // 画面の 1 行を文字列に (sb: さかのぼる行数)
 line(t,y,o=this.term(t)){let s='';const a=(o.cells+((o.base+y+TH)%TH)*TW*8)>>2;for(let x=0;x<o.cols;x++){const c=this.i32[a+x*2]&0x1fffff;if(c!==0xffff&&c!==0xfffe)s+=String.fromCodePoint(c||32);}return s.replace(/ +$/,'');}
@@ -65,3 +72,11 @@ info(){this.K.k_diskinfo(0);const v=this.i32,p=this.xb>>2;return{blocks:v[p],fre
 stop(){for(const e of this.w.values())e.w.terminate();}
 }
 const TITLE=44;
+// 窓 1 つ。並びは mods/gfx.c の W: ver w h mode dirty back buf[3] ready frame(10) closed(11) ...
+export class Win{constructor(id,pid,mem,ptr){this.id=id;this.pid=pid;this.mem=mem;this.at=ptr>>2;this.rd=2;const v=this.i();this.w=v[1];this.h=v[2];let t='';const b=new Uint8Array(mem.buffer);let p=v[18]>>>0,e=p;while(b[e]&&e<p+200)e++;this.title=dec.decode(b.slice(p,e));}
+i(){if(this.v?.buffer!==this.mem.buffer)this.v=new Int32Array(this.mem.buffer,this.at*4,64+1024);return this.v;}
+// 新しい絵があれば、その写しを返す
+grab(o){const v=this.i();let p;if(v[3]){if(!(Atomics.load(v,9)&4))return false;this.rd=Atomics.exchange(v,9,this.rd)&3;p=v[6+this.rd];}else{if(!Atomics.exchange(v,4,0))return false;p=v[5];}o.set(new Uint8Array(this.mem.buffer,p>>>0,o.length));return true;}
+frame(){const v=this.i();Atomics.add(v,10,1);Atomics.notify(v,10);}wake(){const v=this.i();Atomics.notify(v,15);Atomics.notify(v,10);}
+push(t,a,b,c){const v=this.i(),h=Atomics.load(v,15);if(h-Atomics.load(v,16)>=250)return;const l=t===4&&h!==Atomics.load(v,16)&&v[40+((h-1)&255)*4]===4?h-1:h,q=40+(l&255)*4;v[q]=t;v[q+1]=a;v[q+2]=b;v[q+3]=c;if(l===h)Atomics.add(v,15,1);Atomics.notify(v,15);}
+mouse(x,y,b){const v=this.i();v[12]=x;v[13]=y;v[14]=b;}hold(k,on){const v=this.i(),q=32+(k>>5&7),m=1<<(k&31);if(on)Atomics.or(v,q-13,m);on?Atomics.or(v,q,m):Atomics.and(v,q,~m);}}

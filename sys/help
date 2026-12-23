@@ -6,6 +6,7 @@
 シェル     chd  chx  pd  ex  i=/w1  * メモ
 遊び       bench  mandel  plot fsin
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
+絵と音     help gfx  help snd
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
 くわしくは help dir のように打ちます。
@@ -120,6 +121,19 @@ m2 [-o 名前] [-r] [-c] ファイル.mod
   /h0/LIB/m2 にあります。-r は実行中の検査を省きます。
 @time
 time 命令 [引数...]   命令を実行して、かかった時間を出します。
+@gfx
+窓と 2D の絵、マウス、キー。中身は 1 つのモジュール gfx で、どの言語からも使えます。
+  C         #include <gfx.h>       gfx_open("題", 640, 400); gfx_line(0, 0, 100, 50);
+  Pascal    {$I gfx.inc}           gfx_line(0, 0, 100, 50);
+  Modula-2  IMPORT Gfx;            Gfx.Line(0, 0, 100, 50);
+  BASIC09   RUN gfx("line",0,0,100,50)
+使える手続きの一覧は  list /h0/DEFS/gfx.h
+色は 0xRRGGBB。gfx_show で出すと、1 秒に 60 回の動く絵になります。
+@snd
+音。中身は 1 つのモジュール snd で、書き方は gfx と同じです (list /h0/DEFS/snd.h)。
+  snd_tone(0, 440, 200)       チャンネル 0 で 440 Hz を 200 ミリ秒
+  snd_play("T120 L8 CDEFG")   楽譜。C-B 音、R 休み、O < > 高さ、L 長さ、T 速さ、
+                              V 大きさ 0-15、@ 音色 0-5、Q 切り方、, 次のチャンネル
 @fixmod
 fixmod [-sub] ファイル.wasm [名前]
   ほかで作った WASI のプログラムなどを、neo9 のモジュールにします。

@@ -7,7 +7,7 @@ const errs=(ps,b)=>{const w=new B.Work();w.ps=ps;return w.errs(b).map(x=>x.slice
 const a=[...os.args];let out=null,sub=false,emit=false;const files=[];while(a.length){const x=a.shift();if(x==='-o')out=a.shift();else if(x==='-sub')sub=true;else if(x==='-c')emit=true;else if(x[0]==='-'){os.eprint('Usage: basic09 [-o name] [-sub] [-c] [file.b09 [procedure]]\n');os.exit(1);}else files.push(x);}
 if(files.length){const t=os.text(files[0]);if(t===null){os.eprint(`${files[0]}: ERROR #216 - Path Name Not Found\n`);os.exit(0x100|216);}const ps=B.split(t);if(!ps.length){os.eprint('No procedures in the file\n');os.exit(0x101);}
 const n=files[1]||B.mainOf(ps),b=B.build(ps,n,{sub});if(b.errs.length){say(errs(ps,b));os.exit(0x101);}if(emit){os.print(b.c);os.exit(0);}
-for(const m of b.miss)os.eprint(`(${m}: not in this file - it will be linked when the program runs)\n`);const base=files[0].split('/').pop().replace(/\.[^.]*$/,'');os.exit(cc(b,out||(sub?n.toLowerCase():base),sub));}
+for(const m of b.miss)if(!/^(gfx|snd)$/i.test(m))os.eprint(`(${m}: not in this file - it will be linked when the program runs)\n`);const base=files[0].split('/').pop().replace(/\.[^.]*$/,'');os.exit(cc(b,out||(sub?n.toLowerCase():base),sub));}
 // ----- 対話 -----
 const W=new B.Work();let last='',P='B:';const RUN=`/h0/TMP/b09run-${os.id}`;os.print('BASIC09 for neo9  (E name: edit, RUN, LIST, SAVE, LOAD, PACK, BYE)\n');
 const io={rd:n=>os.text(n),wr:(n,t)=>{const r=os.write(n,t);if(r<0)throw`ERROR #${-r} - ${os.errmsg(-r)}`;}};

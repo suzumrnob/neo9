@@ -2,6 +2,9 @@
 #include <os9.h>
 #define F static
 #define FI static inline
+// 別のモジュールの手続き (external 'gfx')
+F __attribute__((noinline,cold)) int _xl(int*p,const char*m,const char*n){int k=F_Link(m);if(k<0)die(k,m);int e=F_Entry(k,n);if(e<0)die(e,n);return*p=e;}
+FI const char*_xz(const u8*s){static char b[4][257];static int k;char*o=b[k=(k+1)&3];memcpy(o,s+1,s[0]);o[s[0]]=0;return o;}
 F int _ac;F char**_av;F int _ior;
 __attribute__((noinline,noreturn,cold)) F void _halt(int c);
 __attribute__((noinline,cold)) F void _rte(int n);

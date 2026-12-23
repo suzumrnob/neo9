@@ -1,0 +1,23 @@
+PROCEDURE rose
+REM 窓に絵を描く。gfx は別のモジュールで、RUN したときにつながる
+DIM i,k,c:INTEGER; t,a,r,x,y,px,py:REAL
+DEG
+RUN gfx("open","BASIC09 のバラ曲線",480,480)
+RUN gfx("clear",$12172A)
+RUN gfx("pen",2)
+FOR k=2 TO 7
+  RUN gfx("hsv",k*50,.6,1.,c)
+  RUN gfx("color",c)
+  px=240 \ py=240
+  FOR i=0 TO 360
+    r=(k*32)*SIN(k*i)
+    x=240+r*COS(i) \ y=240+r*SIN(i)
+    RUN gfx("line",px,py,x,y)
+    px=x \ py=y
+  NEXT i
+NEXT k
+RUN gfx("color",$FFFFFF)
+RUN gfx("font",20,1)
+RUN gfx("text",16,14,"r = sin(k * a)")
+RUN snd("play","T140 L8 O5 CEG>C")
+END

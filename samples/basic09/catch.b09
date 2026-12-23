@@ -1,0 +1,33 @@
+PROCEDURE catch
+REM マウスで皿を動かして、落ちてくる玉を取る。× で終わり
+DIM i,mx,my,mb,score,miss:INTEGER
+DIM x(6),y(6),v(6):REAL
+RUN gfx("open","玉ひろい",400,360)
+FOR i=1 TO 6 \ x(i)=20+RND(360) \ y(i)=-RND(400) \ v(i)=1.5+RND(2) \ NEXT i
+WHILE miss<10 DO
+  RUN gfx("mouse",mx,my,mb)
+  RUN gfx("grad",0,0,400,360,$10204A,$40609A)
+  RUN gfx("color",$F0A030)
+  RUN gfx("round",mx-35,330,70,12,6)
+  RUN gfx("color",$F2F2F2)
+  FOR i=1 TO 6
+    y(i)=y(i)+v(i)
+    RUN gfx("disc",x(i),y(i),9)
+    IF y(i)>324 AND ABS(x(i)-mx)<42 THEN
+      score=score+1
+      RUN snd("tone",0,600+score*12,60)
+      x(i)=20+RND(360) \ y(i)=-20 \ v(i)=1.5+RND(2)+score/20
+    ENDIF
+    IF y(i)>370 THEN
+      miss=miss+1
+      RUN snd("tone",1,110,150)
+      x(i)=20+RND(360) \ y(i)=-20
+    ENDIF
+  NEXT i
+  RUN gfx("font",18,1)
+  RUN gfx("text",12,10,"得点 "+STR$(score)+"   のがした "+STR$(miss)+"/10")
+  RUN gfx("show")
+ENDWHILE
+RUN gfx("font",40,1)
+RUN gfx("text",110,150,"おしまい")
+END

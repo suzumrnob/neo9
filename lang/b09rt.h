@@ -126,5 +126,6 @@ F void _bgf(_Frm*f){while(f->bg){_Big*b=f->bg;f->bg=b->nx;free(b);}}
 F int _same(const char*s,const char*n){while(*s!=-1&&*n&&toupper(*s)==toupper(*n))s++,n++;return*s==-1&&!*n;}
 F void _ag(const char*s,int k,void*p,int n){char*r=_szs(s);_ip=r;_iend=0;_im=2;switch(k){case'R':_iR(p);break;case'I':_iI(p);break;case'B':_iB(p);break;case'L':_iL(p);break;case'S':_iS(p,n);}}
 // ----- モジュールをつなぐ ----- RUN で呼んだ名前が作業場所にないとき
-typedef struct{const char*nm;int fn;}_Xt;F _Xt _xt[64];F int _xn;
-F int _xlk(const char*z){for(int i=0;i<_xn;i++)if(!strcasecmp(_xt[i].nm,z))return _xt[i].fn;char b[64];int i=0;for(;z[i]&&i<63;i++)b[i]=tolower(z[i]);b[i]=0;int m=F_Link(b);if(m<0)_err(43);int e=F_Entry(m,b);if(e<0)e=F_Entry(m,z);if(e<0)_err(43);if(_xn<64){_xt[_xn].nm=strdup(z);_xt[_xn++].fn=e;}return e;}
+typedef struct{const char*nm;int fn;}_Xt;F _Xt _xt[64];F int _xn;typedef struct{char*p;int n;}_Ar;
+// 戻り値は関数の番号。名前_v という入口があれば (引数の数が自由なモジュール。gfx など)、マイナスにして返す
+F int _xlk(const char*z){for(int i=0;i<_xn;i++)if(!strcasecmp(_xt[i].nm,z))return _xt[i].fn;char b[64];int i=0;for(;z[i]&&i<63;i++)b[i]=tolower(z[i]);b[i]=0;int m=F_Link(b);if(m<0)_err(43);int e=F_Entry(m,b);if(e<0)e=F_Entry(m,z);if(e<0){strcat(b,"_v");e=-F_Entry(m,b);if(e>0)_err(43);if(_xn<64){_xt[_xn].nm=strdup(z);_xt[_xn++].fn=e;}return e;}if(e<0)_err(43);if(_xn<64){_xt[_xn].nm=strdup(z);_xt[_xn++].fn=e;}return e;}

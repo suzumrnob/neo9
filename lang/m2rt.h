@@ -91,3 +91,7 @@ F char lnm[64][40];
 LF int Loader_Load(char*s,u32 h,int*m,u8*ok){char b[40];nmcpy(b,s,h,40);*ok=0;int k=F_Link(b);if(k<0)return 0;char f[60];for(int i=0;i<64;i++)if(!lnm[i][0]||!strcmp(lnm[i],b)){int first=!lnm[i][0];strcpy(lnm[i],b);*m=k*64+i;sprintf(f,"%s__init",b);int e=F_Entry(k,f);if(e<0)return 0;if(first)((int(*)(void))e)();*ok=1;return 0;}return 0;}
 LF int Loader_Lookup(int m,char*s,u32 h,u32*p,u32 ph,u8*ok){char b[60],f[110];nmcpy(b,s,h,60);sprintf(f,"%s_%s",lnm[m&63],b);int e=F_Entry(m>>6,f);*ok=e>=0;if(*ok)*p=e;return 0;}
 #endif
+
+#ifndef M2SUB
+//@GFX
+#endif

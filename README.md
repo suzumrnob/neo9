@@ -79,6 +79,41 @@ time hanoi                       かかった時間
 - Pascal の `INLINE`、`BDOS`、`PORT`、`EXTERNAL` と、Modula-2 のコルーチン (`NEWPROCESS`、`TRANSFER`) は使えません。使うとエラーで知らせます。
 - 機械語を呼ぶ BASIC09 のプログラム (`syscall`、`inkey`) は動きません。
 
+## 窓、2D の絵、音、マウス
+
+絵は `gfx`、音は `snd` という 2 つのモジュールです。プログラムには入っておらず、初めて使ったときに `F$Link` でつながります。どの言語からも同じモジュールを使うので、速さも結果も同じです。
+
+| 言語 | 用意 | 使い方 |
+|---|---|---|
+| C、C++ | `#include <gfx.h>` | `gfx_line(0, 0, 100, 50);` |
+| Pascal | `{$I gfx.inc}` | `gfx_line(0, 0, 100, 50);` |
+| Modula-2 | `IMPORT Gfx;` | `Gfx.Line(0, 0, 100, 50);` |
+| BASIC09 | なし | `RUN gfx("line",0,0,100,50)` |
+
+```c
+#include <gfx.h>
+int main(void)
+{
+    gfx_open("はじめての窓", 400, 300);
+    while (!gfx_down(K_ESC)) {
+        gfx_clear(0x12172a);
+        gfx_color(0xff7a45);
+        gfx_disc(gfx_mousex(), gfx_mousey(), 20);
+        gfx_show();                 // 出して、次のコマまで待つ (1 秒に 60 回)
+    }
+    gfx_close();
+}
+```
+
+- **絵**: 点、線、四角、円、弧、多角形、塗りつぶし、文字 (日本語も)、絵の合成・拡大・回転、PNG と JPEG の読み込み。線と円はなめらかです。
+- **音**: 8 チャンネル、6 種類の音色。昔の PLAY 文と同じ書き方の楽譜 (`snd_play("T120 L8 CDEFG")`) と、波形そのものも鳴らせます。
+- **入力**: マウス、キー、ホイール。押されている間を見る形と、できごとを順に取り出す形があります。
+- 手続きの一覧は `help gfx`、`list /h0/DEFS/gfx.h`、`list /h0/DEFS/snd.h` で見られます。
+- `gfx_show` を使わなければ、描いたそばから画面に出ます。`gfx_close` をしないで終わると、絵が残ります。
+- 窓は 1 つのプロセスに 1 つです。プロセスを分ければ、いくつでも開けます。
+
+自分のモジュールも、同じ方法でどの言語からもつなげます。C で `EXPORT("名前")` を付けた関数を書いて `cc -sub` で作り、Pascal なら `procedure 名前(...); external 'モジュール名';` と書きます。
+
 ## 速さ
 
 `bench` で測れます。開発に使った 2 コアの仮想マシンの Chrome では、次のくらいでした (機械によって変わります)。
@@ -114,6 +149,17 @@ time hanoi                       かかった時間
 
 BASIC09 の差は、ほとんどが手続きの呼び出しです。`RUN` は引数を番地で渡す決まりなので、その分だけ C より重くなります。
 
+絵の速さ (`gspeed.c`、同じ機械の Chrome、640x480 の窓、2 回目の値)。CPU だけで描いています。
+
+| 項目 | 1 秒に描ける数 |
+|---|---|
+| 線 (長さ約 400、なめらか) | 約 30 万 |
+| 四角 100x100 | 約 100 万 |
+| 円 (半径 20、なめらか) | 約 23 万 |
+| 絵 32x32 (半透明の合成つき) | 約 115 万 |
+| 文字 | 約 340 万 |
+| 画面全体 (640x480) を出す | 約 1.3 万 |
+
 V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムをまず簡単な翻訳で動かし、あとから最適化します。そのままだと、1 回だけ呼ばれて長く回る関数が 2〜3 倍遅いまま終わります。そこで `cc` は、ループを持つ関数に短い「準備運動」を仕込み、最初の実行の直前にそれだけを回して、最適化を先に始めさせます (`lib/warm.c`)。計算の結果は変わりません。
 
 ## しくみ
@@ -122,6 +168,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 - **プロセス** は 1 つが 1 つの Web Worker で、自分だけのメモリーを持ちます。番地はどれも 0 から始まり、ほかのプロセスは見えません。空いた Worker を用意しておくので、fork はすぐ終わります。
 - **モジュール** は `.wasm` そのものです。最初の区画に、名前、型、属性、改訂、版、大きさ、CRC を入れてあります (同期バイトは OS-9 と同じ `87CD`)。使う数が 0 になると消え、`load` しておけば残ります。
 - **副プログラムのモジュール** は、動いているプロセスに `F$Link` でつなげます。`plot fsin` がその例です。関数は `F$Entry` で取り出して、普通の関数ポインターとして呼びます。
+- **窓** の絵は、プロセスが自分のメモリーの中に描きます (`mods/gfx.c`、SIMD を使用)。画面のスレッドは、出来上がった 1 枚を毎フレーム写すだけです。線 1 本ごとの連絡がないので速く、3 枚の画面を入れ替えるので、描きかけは見えません。
 - **ディスク** は RBF の考え方の新しい形です。ブロックは 4096 バイト、空き表、ファイルごとの記述子 (FD) と区画の一覧を持ちます。昔の RBF のディスクとは互換ではありません。
 - **WASI** は、WebAssembly のプログラムの標準的な入出力の決まりです。`proc.js` が WASI の呼び出しを neo9 のシステムコールに直します。clang もこれで動いています。
 - **共有メモリー** には特別な応答の見出し (COOP/COEP) が要ります。GitHub Pages では付けられないので、`sw.js` (サービスワーカー) が付けます。初めて開いたとき、1 回だけ自動で読み直します。 サービスワーカーを受け付けないブラウザー (Claude デスクトップの中のブラウザーなど) では動きません。
@@ -134,6 +181,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 - プロセス: `F$Fork` `F$Chain` `F$Wait` `F$Exit` `F$Send` `F$Icpt` `F$Sleep` `F$ID` `F$SPrior` `F$GPrDsc` `F$CpyMem`
 - モジュール: `F$Link` `F$Load` `F$UnLink` `F$UnLoad` `F$GModDr` `F$CRC`
 - 時刻: `F$Time`
+- 窓と音 (`gfx` と `snd` の中で使うもの): `F$Win` `F$Glyph` `F$Decode` `F$Decoded` `F$Snd` `F$Pcm`
 - neo9 で足したもの: `I$Pipe` `I$Stat` `I$Attr` `I$Rename` `F$Entry` `F$Parm` `F$Tick` `F$TZ` `F$GInfo`
 
 ## 分かっている違いと限り
@@ -152,6 +200,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `lib/` | プログラム用の見出しと C ライブラリー |
 | `proc.js` | プロセスを走らせる Worker |
 | `machine.js` | カーネルと Worker をそろえる側 |
+| `win.js` `snd.js` | 窓と音の画面側 |
 | `term.js` `main.js` `index.html` `style.css` | 画面 |
 | `lang/` | BASIC09、Pascal、Modula-2 を C に直すコンパイラーと、実行時の部品 |
 | `samples/` | 見本 (`/h0/SAMPLES`) |
@@ -166,6 +215,7 @@ node tools/build.mjs
 node test/os.test.mjs
 node test/cc.test.mjs
 node test/lang.test.mjs
+node test/gfx.test.mjs
 python3 -m http.server      # http://localhost:8000/ で開く
 ```
 
@@ -173,7 +223,9 @@ python3 -m http.server      # http://localhost:8000/ で開く
 
 1. OS の芯 (できました)
 2. neo9 の中で使う言語 (できました。C、C++、BASIC09、Pascal、Modula-2)
-3. 窓と 2D の絵、音、マウス ← 次はここ。絵と音は、どの言語からもつなげる副プログラムのモジュールにする予定です
-4. SDL
+3. 窓と 2D の絵、音、マウス (できました)
+4. SDL ← 次はここ
 5. 3D (WebGL、WebGPU)
 6. Qt
+7. モジュールを取り寄せる仕組み (パッケージ)
+8. パソコンのプログラムとのパイプ (許したものだけ)
