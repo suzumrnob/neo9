@@ -46,12 +46,12 @@
   },
   {
    "name": "goose",
-   "version": "2026.12.21-2",
+   "version": "2026.12.21-3",
    "title": "Goose (速さとメモリーの安全を両立する新しい言語)",
-   "file": "goose-2026.12.21-2.n9p",
-   "size": 3782261,
-   "disk": 15640097,
-   "sha256": "4f2ec9bca070edb2345130c926b7cbba87426af5e9c8e73e413b20c624fb9b12",
+   "file": "goose-2026.12.21-3.n9p",
+   "size": 3782260,
+   "disk": 15640069,
+   "sha256": "b91da1095fe0e60e2a3b846ae5ba0dd4597026aa04de6a0e2067dbad23ffebbe",
    "license": "Apache-2.0",
    "home": "https://github.com/aardappel/goose",
    "about": [
