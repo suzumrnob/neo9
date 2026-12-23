@@ -255,8 +255,9 @@ fn main() {
 
 - `goose` は、プログラムを C に直し、neo9 の `cc` でコンパイルして、そのまま実行します。最初の 1 回だけ、実行時の部品のコンパイルに数秒かかります。
 - 公式の部品 `gfx` (3D)、`ui` (窓の部品)、`audio` (音)、`physics` (物理。Box3D) も、そのまま `import` できます。シェーダーは、コンパイルのときに WebGPU 用と WebGL2 用の両方に直され、ブラウザーが WebGPU に対応していれば WebGPU で、なければ WebGL2 で動きます。
-- 公式の見本は、スレッドを使う 2 本のほかは動きます。公式の試験の結果とも比べています。
-- 計算シェーダー (compute shader) は、WebGPU のときに使えます。スレッドはまだ使えません。くわしくは [goose/README.md](goose/README.md)。
+- 公式の見本は、スレッドを使うものも含めて動きます。公式の試験の結果とも比べています。
+- スレッド (`thread_fn`) と `par for` は、コアの数に合わせて本当に同時に動きます。見本は `/h0/PKG/goose/samples/mandel_mt.goose` です。スペースで、手分けと 1 本だけを切りかえて比べられます。
+- 計算シェーダー (compute shader) は、WebGPU のときに使えます。くわしくは [goose/README.md](goose/README.md)。
 
 ## パソコンのプログラムとのパイプ
 
@@ -443,7 +444,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `sdl/` `tools/mksdl.mjs` | SDL2 を neo9 のモジュールにする部品と組み立て |
 | `qt/` `tools/qtport.mjs` `tools/qtconf.sh` | Qt の neo9 用の部品、小さな変更、組み立ての設定 |
 | `pc.js` `pc/` `cmds/pc.c` | パソコンとの橋 (ページの側、パソコンの側、命令) |
-| `goose/` `tools/goose.sh` `tools/goosegfx.sh` | Goose の neo9 用の部品と組み立て |
+| `goose/` `tools/goose.mjs` `tools/goose.sh` `tools/goosegfx.sh` | Goose の neo9 用の部品と組み立て |
 | `tools/spv2wgsl/` | Goose のシェーダーを WGSL に直す命令 (Rust の naga を使う) |
 | `ring.js` | 音のスレッド (AudioWorklet) |
 | `tools/mkmt.mjs` `lib/mt.c` | スレッド用の標準ライブラリーをまとめる (wasi-sdk 32 を使う) |
@@ -469,6 +470,7 @@ python3 test/gl.test.py     # 3D。Chrome と playwright が要る
 python3 test/wgpu.test.py   # WebGPU。同じく
 node tools/sbom.mjs --check  # 部品表と条件の文書
 node test/goose.test.mjs    # Goose の公式の見本
+node test/goosemt.test.mjs  # Goose のスレッド
 python3 test/goosegfx.test.py ../ext/goose/src   # Goose の公式の gfx・ui・audio・physics の試験。Chrome と Goose のソースが要る。終わりに webgl2 を付けると WebGL2 で
 node test/pc.test.mjs       # パソコンとの橋
 python3 test/qt.test.py     # Qt。同じく
@@ -498,4 +500,6 @@ LLVM、SDL2、Qt、Doom など、公開されている成果を使っていま�
 9. Goose 言語 (できました)
 10. Goose の公式のグラフィックス (できました。`gfx` `ui` `audio` `physics`)
 11. WebGPU (できました。`webgpu.h` と計算シェーダー。Goose も WebGPU で動く)
-12. スレッド (C の `pthread` と C++ の `std::thread` ができました。SDL2 のスレッドもできました。Goose のスレッドはこれから)
+12. スレッド (C の `pthread` と C++ の `std::thread` ができました。SDL2 と Goose のスレッドもできました)
+
+ここまで (1〜12) で **level 1** は完成です。次の大きな機能からを **level 2** とします。それまで、起動したときの表示は「level 1」のままです。
