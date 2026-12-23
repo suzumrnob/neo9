@@ -38,4 +38,5 @@ fs.rmSync(path.join(D,'pid'));m.key(0,`pc ${d} node hang.js\r`);await till(pid);
 await T(`echo again ! pc ${d} node up.js`,'AGAIN');A('記録 all',/^all\t/m.test(fs.readFileSync(CONF,'utf8')));
 if(W){await ask('pc cmd /c echo 日本語','y',/日本語/);await ask('dir /h0/CMDS ! sort.exe /r','y',/zz|unlink/);await T('pc -t notepad',/窓のアプリ/);await T('pc -t sort',/文字のプログラム/);await ask('echo x ! pc notepad','y',/パイプはつながりません/);await T('pc mklink',/cmd の中の命令/);await T('pc npm',/cmd \/c npm/);await ask('pc powershell -NoProfile -Command "[Console]::Out.WriteLine(\'日本\')"','y',/日本/);await ask('pc ipconfig','y',/IP/);}
 else await ask('dir /h0/CMDS ! pc sort -r','y',/unlink/);
+{const w=pc.o.ws;pc.close();pc.o.ws=()=>{const f={readyState:0,close(){}};setTimeout(()=>f.onclose?.(),1600);return f;};m.key(0,'pc node -v\r');A('待つ案内',await till(()=>/「許可」を押して/.test(m.text()),1500));await ready(m);A('案内は消える',!/「許可」を押して/.test(m.text())&&/つながりません/.test(m.text()));pc.o.ws=w;}
 B.fin=1;m.stop();clearInterval(m.iv);B.kill();if(ng)console.log('--- 橋の窓 ---\n'+log.slice(-3000));console.log(`${ok} 成功, ${ng} 失敗`);process.exit(ng?1:0);
