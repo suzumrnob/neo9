@@ -7,7 +7,7 @@ const B=W?spawn('powershell.exe',['-NoProfile','-Command',`$OutputEncoding=[Text
 let log='';B.stdout.on('data',d=>log+=d);B.stderr.on('data',d=>log+=d);B.on('exit',c=>{if(!B.fin)console.log('橋が終わった',c,log);});
 const till=async(f,ms=15000)=>{const t=Date.now();while(Date.now()-t<ms){if(await f())return true;await sleep(20);}return false;};
 A('橋が動く',await till(()=>/pc -k (\S+)/.test(log),60000),log);const KEY=/pc -k (\S+)/.exec(log)?.[1];
-const ws=(o=OR,h)=>u=>new WebSocket(u,{headers:{origin:o,...h}}),mem={};const pc=new PC({port:PORT,ws:ws(),get:k=>mem[k],set:(k,v)=>mem[k]=v});const m=boot({pc});await ready(m);
+const ws=(o=OR,h)=>u=>new WebSocket(u,{headers:{origin:o,...h}}),mem={};const pc=new PC({port:PORT,ws:ws(),get:k=>mem[k],set:(k,v)=>mem[k]=v});const m=boot({pc,cols:240,rows:50});await ready(m);
 const T=async(c,re,ms=30000)=>{if(process.env.V)console.log('>',c);const r=await cmd(m,c,ms);A(c,typeof re==='string'?r===re:re.test(r),JSON.stringify(r)+' '+log.slice(-300));return r;};
 // 頼みごとが来たら、パソコンの側で答える
 const ask=async(c,a,re)=>{const n=log.length;m.key(0,c+'\r');A('許可を聞く '+c,await till(()=>/n = [\s\S]*> $/.test(log.slice(n))),log.slice(n)+m.text());const q=log.slice(n);B.stdin.write(a+'\n');await sleep(50);await ready(m);const r=m.text(0,900);A(c+' '+a,re.test(r),r.slice(-400)+log.slice(-300));return q;};
@@ -36,6 +36,6 @@ const pid=()=>{try{return+fs.readFileSync(path.join(D,'pid'),'utf8');}catch{retu
 m.key(0,`pc ${d} node hang.js\r`);A('始まる',await till(pid));const p1=pid();A('動いている',alive(p1));m.key(0,'\x03');A('Ctrl+C で戻る',await ready(m,0,8000),m.text().slice(-200));A('Ctrl+C でパソコンの側も止まる',await till(()=>!alive(p1)));A('残りのプロセスなし',await till(()=>m.procs().length===1),JSON.stringify(m.procs().map(p=>p.name)));await T('echo ok','ok');
 fs.rmSync(path.join(D,'pid'));m.key(0,`pc ${d} node hang.js\r`);await till(pid);const p2=pid();pc.close();A('切れたら戻る',await ready(m,0,8000));A('切れたと言う',/切れました/.test(m.text()));A('切れても勝手に止めない',alive(p2));process.kill(p2);
 await T(`echo again ! pc ${d} node up.js`,'AGAIN');A('記録 all',/^all\t/m.test(fs.readFileSync(CONF,'utf8')));
-if(W){await ask('pc cmd /c echo 日本語','y',/日本語/);await ask('dir /h0/CMDS ! sort.exe /r','y',/zz|unlink/);await T('pc -t notepad',/窓のアプリ/);await T('pc -t sort',/文字のプログラム/);await ask('echo x ! pc notepad','y',/パイプはつながりません/);await T('pc dir',/cmd \/c dir/);await T('pc npm',/cmd \/c npm/);await ask('pc powershell -NoProfile -Command "[Console]::Out.WriteLine(\'日本\')"','y',/日本/);await ask('pc ipconfig','y',/IP/);}
+if(W){await ask('pc cmd /c echo 日本語','y',/日本語/);await ask('dir /h0/CMDS ! sort.exe /r','y',/zz|unlink/);await T('pc -t notepad',/窓のアプリ/);await T('pc -t sort',/文字のプログラム/);await ask('echo x ! pc notepad','y',/パイプはつながりません/);await T('pc mklink',/cmd の中の命令/);await T('pc npm',/cmd \/c npm/);await ask('pc powershell -NoProfile -Command "[Console]::Out.WriteLine(\'日本\')"','y',/日本/);await ask('pc ipconfig','y',/IP/);}
 else await ask('dir /h0/CMDS ! pc sort -r','y',/unlink/);
 B.fin=1;m.stop();clearInterval(m.iv);B.kill();if(ng)console.log('--- 橋の窓 ---\n'+log.slice(-3000));console.log(`${ok} 成功, ${ng} 失敗`);process.exit(ng?1:0);

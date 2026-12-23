@@ -197,6 +197,38 @@ memo                                  メモ帳が開く
 - Qt の利用条件は LGPL-3.0 です。Qt の中身はプログラムの中に一緒に入るので、作ったアプリを配るときは、この条件に従ってください (ソースも一緒に配るのが簡単です)。
 - 移植の中身と組み立て方は `qt/` と [qt/README.md](qt/README.md) にあります。
 
+## パソコンのプログラムとのパイプ
+
+neo9 のパイプに、パソコンのプログラムをつなげます。標準入力、標準出力、エラー出力どうしがつながるので、1 行の中で行って戻ることもできます。
+
+```
+dir ! pc sort /r ! grep m            neo9 → Windows → neo9
+pc ipconfig ! grep IPv4              Windows → neo9
+list memo.txt ! pc clip              neo9 → Windows のクリップボード
+pc powershell -c Get-Clipboard >a.txt
+dir ! sort.exe /r                    最後が .exe なら pc を省ける
+pc notepad                           窓のアプリを開く
+pc ls -l ! grep txt                  Mac、Linux
+```
+
+**はじめかた**: パソコンで小さな「橋」を動かし、その窓に出る `pc -k 合言葉` を neo9 で 1 回だけ打ちます。橋の窓は、使う間は開いておきます。
+
+| パソコン | 窓に貼り付ける 1 行 | 必要なもの |
+|---|---|---|
+| Windows | `irm https://suzumrnob.github.io/neo9/pc/windows.txt \| iex` (PowerShell) | なし |
+| Mac / Linux | `curl -fsSo neo9-pc.py https://suzumrnob.github.io/neo9/pc/neo9-pc.py && python3 neo9-pc.py` | Python 3 |
+
+Chrome は、最初につなぐときに「このデバイス上のほかのアプリへのアクセス」の許可を聞きます。
+
+**許したものだけが動きます**
+
+- 知らないプログラムを頼まれると、橋の窓に中身が出て、`y` 今回だけ、`s` 同じ頼みはいつも、`a` このプログラムはいつも、`n` 断る、から選べます。neo9 の側からは許可できません。
+- 橋は、このパソコンの中からの、公式のページからの、合言葉の合うつなぎだけを受けます。シェルは通しません。
+- `cmd` `powershell` `bash` `python` などを `a` で許すと、neo9 のプログラムがパソコンで何でもできるようになります。`y` か `s` をすすめます。
+- 許可は `%APPDATA%\neo9-pc.txt` (Mac と Linux は `~/.neo9-pc.txt`) に 1 行ずつ入ります。行を消して橋を動かし直すと取り消せます。
+
+**文字のプログラムと、窓のアプリ**: Windows のプログラムのうち `sort` `findstr` `clip` `curl` などはパイプでつながりますが、メモ帳や Excel などの窓のアプリは、ふつう標準入出力を使わないので開くだけです。`pc -t 名前` で、動かさずに見分けられます。`dir` などの cmd の中の命令は `pc cmd /c dir` と書きます。
+
 ## パッケージ
 
 ゲーム、言語、ライブラリー、データを、1 行で入れられます。画面の「パッケージ」の板からも同じことができます。
@@ -347,6 +379,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `samples/` | 見本 (`/h0/SAMPLES`) |
 | `sdl/` `tools/mksdl.mjs` | SDL2 を neo9 のモジュールにする部品と組み立て |
 | `qt/` `tools/qtport.mjs` `tools/qtconf.sh` | Qt の neo9 用の部品、小さな変更、組み立ての設定 |
+| `pc.js` `pc/` `cmds/pc.c` | パソコンとの橋 (ページの側、パソコンの側、命令) |
 | `ring.js` | 音のスレッド (AudioWorklet) |
 | `cc/` | LLVM、標準ライブラリー、SDL2。利用条件は `LICENSES/` |
 | `tools/stamp.mjs` → `version.json` | 公開したファイルの版。新旧が混ざらないようにする |
@@ -364,6 +397,7 @@ node test/gfx.test.mjs
 node test/sdl.test.mjs
 node test/pkg.test.mjs
 python3 test/gl.test.py     # 3D。Chrome と playwright が要る
+node test/pc.test.mjs       # パソコンとの橋
 python3 test/qt.test.py     # Qt。同じく
 python3 -m http.server      # http://localhost:8000/ で開く
 ```
@@ -377,5 +411,5 @@ python3 -m http.server      # http://localhost:8000/ で開く
 5. パッケージの仕組み (できました)
 6. 3D (できました。WebGL2 の上の OpenGL ES 3.0。WebGPU は先の課題)
 7. Qt (できました。Core、Gui、Widgets、Xml)
-8. パソコンのプログラムとのパイプ (許したものだけ) ← 次はここ
-9. Goose 言語 (C を作る新しい言語。作った C が動くことは確かめました)
+8. パソコンのプログラムとのパイプ (できました。許したものだけ)
+9. Goose 言語 (C を作る新しい言語。作った C が動くことは確かめました) ← 次はここ

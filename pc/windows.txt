@@ -136,7 +136,7 @@ public static class Bridge {
                 if (f != null) { f = Environment.ExpandEnvironmentVariables(f).Trim('"'); if (File.Exists(f)) return f; }
             }
         if (bat != null) why = "これはバッチファイルです。  pc cmd /c " + bat + " …  と書いてください";
-        else if (Array.IndexOf("assoc call cd copy date del dir echo erase ftype md mkdir move path ren rename rd rmdir set start time title type ver vol".Split(' '), cmd.ToLowerInvariant()) >= 0) why = "これは cmd の中の命令です。  pc cmd /c " + cmd + " …  と書いてください";
+        else if (Array.IndexOf("assoc call cd copy date del dir echo erase ftype md mkdir mklink move path ren rename rd rmdir set start time title type ver vol".Split(' '), cmd.ToLowerInvariant()) >= 0) why = "これは cmd の中の命令です。  pc cmd /c " + cmd + " …  と書いてください";
         return null;
     }
 }
