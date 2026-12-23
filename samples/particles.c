@@ -1,5 +1,7 @@
 // 計算シェーダーの見本: 100 万個の粒を、GPU だけで動かして描く。マウスに集まり、押すと散る
 //   cc particles.c -lwebgpu -o particles; particles        (particles 個数 で増やせる)
+// run: cc particles.c -lwebgpu -o particles; particles
+// WebGPU を使わず、CPU だけで同じことをするのが particles_cpu.c。速さを比べられる
 #include <gfx.h>
 #include <stdio.h>
 #include <stdlib.h>
