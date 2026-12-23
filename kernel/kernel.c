@@ -20,15 +20,20 @@ static inline void zero(void*d,u32 n){if(n)__builtin_memset(d,0,n);}
 // ----- 鍵と眠り -----
 static u32 klock;
 static inline i32 cas(u32*p,u32 a,u32 b){return __sync_val_compare_and_swap(p,a,b)==a;}
-static void lock(){u32 c=__sync_val_compare_and_swap(&klock,0,1);if(!c)return;do{if(c==2||__sync_val_compare_and_swap(&klock,1,2)!=0)__builtin_wasm_memory_atomic_wait32((int*)&klock,2,-1);}while((c=__sync_val_compare_and_swap(&klock,0,2))!=0);}
+static void lock();
+// 画面側が Worker を止めても、すぐには止まらないことがある。止めた印のある Worker は、鍵を取れた所で永久に眠らせ、カーネルの中を触らせない
+static u32 dead[64];static u32 self();
+static void lock0(){u32 c=__sync_val_compare_and_swap(&klock,0,1);if(!c)return;do{if(c==2||__sync_val_compare_and_swap(&klock,1,2)!=0)__builtin_wasm_memory_atomic_wait32((int*)&klock,2,-1);}while((c=__sync_val_compare_and_swap(&klock,0,2))!=0);}
 static void unlock(){if(__sync_fetch_and_sub(&klock,1)!=1){__atomic_store_n(&klock,0,__ATOMIC_SEQ_CST);__builtin_wasm_memory_atomic_notify((int*)&klock,1);}}
+static void lock(){lock0();u32 i=self();if(i<64&&dead[i]){unlock();for(;;)__builtin_wasm_memory_atomic_wait32((int*)&dead[i],dead[i],-1);}}
 // 画面側 (眠れない) 用
 EX(m_lock) void m_lock(){while(!cas(&klock,0,2));}
 EX(k_lockw) void k_lockw(){lock();}
 EX(m_unlock) void m_unlock(){unlock();}
 // ----- 表 -----
 typedef struct{u32 type,ref,mode,obj;u64 pos;}Path;             // obj: RBF=FD の番号 PIPE/TERM=番号
-typedef struct{u32 state,ppid,mod,fut,wait,sig,icpt,status,prio;u32 cwd,cxd;u32 xa,xl;u32 plen,mem;u32 t0lo;double t0,cpu;u32 sigt,worker,calls;u8 name[32];u16 path[NPP];u8 cwds[256],cxds[256];}Proc;
+typedef struct{u32 state,ppid,mod,fut,wait,sig,icpt,status,prio;u32 cwd,cxd;u32 xa,xl;u32 plen,mem;u32 lead;double t0,cpu;u32 sigt,worker,calls;u8 name[32];u16 path[NPP];u8 cwds[256],cxds[256];}Proc;
+// lead: スレッドなら親のプロセスの番号、普通のプロセスなら 0。スレッドは番号と状態を自分で持ち、パスと作業ディレクトリは親のものを使う
 _Static_assert(sizeof(Proc)==704&&__builtin_offsetof(Proc,name)==92,"Proc");
 enum{P_FREE,P_QUEUE,P_RUN,P_ZOMB};
 typedef struct{u32 used,ptr,size,link,type,attr,ed,crc,mem;u8 name[32];}Mod;
@@ -40,6 +45,9 @@ typedef struct{u32 ch,at;}Cell;
 typedef struct{u32 used,cells,cols,rows,x,y,fg,bg,fl,top,bot,base,lines,seq,curon,st,np,p[16],priv,sx,sy,u8n,u8c,krd,kwr,echo,lpid,nref,wrap,title,mouse;u8 kq[KQ],hist[8192];u32 hn,hp,fgm[2];}Term; // base=画面の一番上の行 (輪の番号)
 static Proc procs[NPROC];static Path paths[NPATH];static Mod mods[NMOD];static Pipe pipes[64];static Term terms[NTERM];
 static u8 xbuf[NPROC][XBUF] __attribute__((aligned(16)));static u8 kstack[NPROC+4][32768] __attribute__((aligned(16)));
+static u32 self(){u32 a;__asm__("global.get __stack_pointer\nlocal.set %0":"=r"(a));return(a-1-(u32)kstack)>>15;}
+static u32 L(u32 p){return procs[p].lead?procs[p].lead:p;}
+static u32 apf[NPROC];                                           // 追記で開いたパスの印
 static u32 runseq,idle,want;static double now0;
 static u32 heap0,heap1,disk0;                                    // ヒープの範囲、ディスクの始まり
 EX(k_xbuf) u32 k_xbuf(u32 p){return(u32)xbuf[p];}EX(k_stack) u32 k_stack(u32 i){return(u32)kstack[i]+32768;}EX(k_procs) u32 k_procs(){return(u32)procs;}EX(k_psize) u32 k_psize(){return sizeof(Proc);}
@@ -152,21 +160,21 @@ else if(c>=32||c==9){u8 q[64];u32 k=0;if(c==9){k=complete(p,b,cur,q);if(!k)conti
 // ===== プロセス =====
 static u32 complete(u32 p,u8*b,u32 cur,u8*add){u32 s=cur;while(s&&!(b[s-1]==' '||b[s-1]=='<'||b[s-1]=='>'||b[s-1]=='!'||b[s-1]==';'||b[s-1]=='('||b[s-1]=='='))s--;u32 k=s;while(k&&b[k-1]==' ')k--;i32 cmd=!k||b[k-1]=='!'||b[k-1]==';'||b[k-1]=='(',tries=cmd?2:1;u32 sl=cur;while(sl>s&&b[sl-1]!='/')sl--;u8 d[256],pre[56];u32 dn=sl-s;if(dn>250||cur-sl>54)return 0;cpy(d,b+s,dn);d[dn]=0;cpy(pre,b+sl,cur-sl);u32 pn=cur-sl;
 for(int g=0;g<tries;g++){u32 base=cmd&&!g?procs[p].cxd:procs[p].cwd;i32 e=0;u32 f=dn?resolve(base,d,&e):base;if(e||!f||!(fdp(f)->attr&A_D))continue;u8 best[56];u32 bl=0,hits=0,dir=0;u32 c=fdp(f)->size/64;for(u32 i=0;i<c;i++){De*x=dent(fdp(f),i);if(!x->fd||x->name[0]=='.')continue;u32 j=0;while(j<pn&&x->name[j]&&lc(x->name[j])==lc(pre[j]))j++;if(j<pn)continue;if(!hits++){cpy(best,x->name,56);bl=len(best);dir=fdp(x->fd)->attr&A_D;}else{u32 q=0;while(q<bl&&lc(best[q])==lc(x->name[q]))q++;bl=q;}}if(!hits)continue;u32 n=0;for(u32 i=pn;i<bl;i++)add[n++]=best[i];if(hits==1)add[n++]=dir?'/':' ';return n;}return 0;}
-static i32 newpath(u32 p,u32*ix){Proc*q=&procs[p];u32 i=0;for(;i<NPP&&q->path[i];i++);if(i==NPP)return E_PthFul;u32 k=1;for(;k<NPATH&&paths[k].ref;k++);if(k==NPATH)return E_PthFul;zero(&paths[k],sizeof(Path));paths[k].ref=1;q->path[i]=k;*ix=i;return 0;}
-static Path*gp(u32 p,u32 n){if(n>=NPP||!procs[p].path[n])return 0;return&paths[procs[p].path[n]];}
+static i32 newpath(u32 p,u32*ix){Proc*q=&procs[L(p)];u32 i=0;for(;i<NPP&&q->path[i];i++);if(i==NPP)return E_PthFul;u32 k=1;for(;k<NPATH&&paths[k].ref;k++);if(k==NPATH)return E_PthFul;zero(&paths[k],sizeof(Path));paths[k].ref=1;q->path[i]=k;*ix=i;return 0;}
+static Path*gp(u32 p,u32 n){p=L(p);if(n>=NPP||!procs[p].path[n])return 0;return&paths[procs[p].path[n]];}
 static void pclose(u32 k){Path*q=&paths[k];if(--q->ref)return;if(q->type==T_PIPE){Pipe*z=&pipes[q->obj];if(q->mode&1)z->nr--;if(q->mode&2)z->nw--;wake(z);if(!z->nr&&!z->nw){kfree(z->buf);z->used=0;}}else if(q->type==T_RBF){Fd*f=fdp(q->obj);u32 k2=(u32)(f->size+BSZ-1>>12);if(q->mode&2&&fcap(f)>k2)ftrim(q->obj,k2);if(!f->links){for(int i=0;i<NPATH;i++)if(paths[i].ref&&paths[i].type==T_RBF&&paths[i].obj==q->obj)return;ftrim(q->obj,0);setb(q->obj,0);}}else if(q->type==T_TERM)terms[q->obj].nref--;q->type=0;}
 // ファイルや装置を開く。create=1 なら作る
-static i32 popen(u32 p,const u8*s,u32 mode,u32 attr,i32 create){Proc*q=&procs[p];u32 par,dt,o,ix;u8 l[56];u32 base=mode&4?q->cxd:q->cwd;i32 e=walk(base,s,&par,l,&dt,&o);if(e)return-e;u32 fd=0;if(dt==T_RBF){if(!l[0]){fd=par;}else fd=dfind(par,l,0);if(create){if(fd){Fd*f=fdp(fd);if(f->attr&A_D||create!=2||!(f->attr&A_W))return-(create==2||f->attr&A_D?E_FNA:E_CEF);ftrim(fd,0);f->size=0;}else{if(!l[0])return-E_BPNam;fd=newfd(attr?attr&0x7f:A_R|A_W|A_PR);if(!fd)return-E_Full;if((e=dadd(par,l,fd)))return-e;}}else if(!fd)return-E_PNNF;Fd*f=fdp(fd);if(f->attr&A_D&&!(mode&128))return-E_FNA;if(!(f->attr&A_D)&&mode&128)return-E_FNA;if(!create&&(mode&1&&!(f->attr&A_R)||mode&2&&!(f->attr&A_W)&&!(f->attr&A_D)))return-E_FNA;}
+static i32 popen(u32 p,const u8*s,u32 mode,u32 attr,i32 create){Proc*q=&procs[L(p)];u32 par,dt,o,ix;u8 l[56];u32 base=mode&4?q->cxd:q->cwd;i32 e=walk(base,s,&par,l,&dt,&o);if(e)return-e;u32 fd=0;if(dt==T_RBF){if(!l[0]){fd=par;}else fd=dfind(par,l,0);if(create){if(fd){Fd*f=fdp(fd);if(f->attr&A_D||create!=2||!(f->attr&A_W))return-(create==2||f->attr&A_D?E_FNA:E_CEF);ftrim(fd,0);f->size=0;}else{if(!l[0])return-E_BPNam;fd=newfd(attr?attr&0x7f:A_R|A_W|A_PR);if(!fd)return-E_Full;if((e=dadd(par,l,fd)))return-e;}}else if(!fd)return-E_PNNF;Fd*f=fdp(fd);if(f->attr&A_D&&!(mode&128))return-E_FNA;if(!(f->attr&A_D)&&mode&128)return-E_FNA;if(!create&&(mode&1&&!(f->attr&A_R)||mode&2&&!(f->attr&A_W)&&!(f->attr&A_D)))return-E_FNA;}
 if(dt==T_TERM&&o==9){for(o=1;o<NTERM&&terms[o].nref;o++);if(o==NTERM)return-E_PthFul;}if(dt==T_TERM&&(e=topen(o)))return-e;if((e=newpath(p,&ix)))return-e;Path*z=&paths[q->path[ix]];z->type=dt;z->mode=mode&131;z->obj=dt==T_RBF?fd:o;if(dt==T_TERM)terms[o].nref++;
 if(dt==T_PIPE){u32 k=0;for(;k<64&&pipes[k].used;k++);u32 b=k<64?kalloc(XBUF):0;if(!b){q->path[ix]=0;z->ref=0;return-E_MemFul;}Pipe*w=&pipes[k];zero(w,sizeof*w);w->used=1;w->buf=b;w->cap=XBUF;w->nr=w->nw=1;z->mode=3;z->obj=k;}return ix;}
 #define P(n) Path*q=gp(p,n);if(!q)return-E_BPNum
 EX(k_open) i32 k_open(u32 p,u32 mode){lock();i32 r=popen(p,xbuf[p],mode,0,0);unlock();return r;}
 EX(k_create) i32 k_create(u32 p,u32 mode,u32 attr){lock();i32 r=popen(p,xbuf[p],mode|2,attr,attr&0x100?2:1);unlock();return r;}
-EX(k_close) i32 k_close(u32 p,u32 n){lock();if(n>=NPP||!procs[p].path[n]){unlock();return-E_BPNum;}u32 k=procs[p].path[n];procs[p].path[n]=0;pclose(k);unlock();return 0;}
-EX(k_dup) i32 k_dup(u32 p,u32 n){lock();Path*q=gp(p,n);i32 r=-E_BPNum;if(q){Proc*z=&procs[p];r=-E_PthFul;for(u32 i=0;i<NPP;i++)if(!z->path[i]){z->path[i]=z->path[n];q->ref++;r=i;break;}}unlock();return r;}
+EX(k_close) i32 k_close(u32 p,u32 n){lock();p=L(p);if(n>=NPP||!procs[p].path[n]){unlock();return-E_BPNum;}u32 k=procs[p].path[n];procs[p].path[n]=0;pclose(k);unlock();return 0;}
+EX(k_dup) i32 k_dup(u32 p,u32 n){lock();Path*q=gp(p,n);i32 r=-E_BPNum;if(q){Proc*z=&procs[L(p)];r=-E_PthFul;for(u32 i=0;i<NPP;i++)if(!z->path[i]){z->path[i]=z->path[n];q->ref++;r=i;break;}}unlock();return r;}
 EX(k_ptype) i32 k_ptype(u32 p,u32 n){P(n);return q->type;}
 // パイプを 2 つのパスにする (読み用と書き用): 書き用を別の番号へ
-EX(k_pipe) i32 k_pipe(u32 p){lock();scpy(xbuf[p],(u8*)"/pipe",8);i32 a=popen(p,xbuf[p],3,0,0);if(a<0){unlock();return a;}u32 ix;i32 e=newpath(p,&ix);if(e){u32 k=procs[p].path[a];procs[p].path[a]=0;pclose(k);unlock();return-e;}Path*r=gp(p,a),*w=gp(p,ix);*w=*r;w->ref=1;r->mode=1;w->mode=2;unlock();return a|ix<<8;}
+EX(k_pipe) i32 k_pipe(u32 p){lock();scpy(xbuf[p],(u8*)"/pipe",8);i32 a=popen(p,xbuf[p],3,0,0);if(a<0){unlock();return a;}u32 ix;i32 e=newpath(p,&ix);if(e){u32 k=procs[L(p)].path[a];procs[L(p)].path[a]=0;pclose(k);unlock();return-e;}Path*r=gp(p,a),*w=gp(p,ix);*w=*r;w->ref=1;r->mode=1;w->mode=2;unlock();return a|ix<<8;}
 // 読む。RBF は 1 (鍵をかけたまま、xa から xl バイトを写して k_iodone)。ほかは 0 で xbuf に入っている
 EX(k_read) i32 k_read(u32 p,u32 n,u32 max,u32 line){Proc*z=&procs[p];z->calls++;lock();Path*q=gp(p,n);if(!q){unlock();return-E_BPNum;}if(!(q->mode&1)){unlock();return-E_BMode;}z->xl=0;switch(q->type){case T_RBF:{Fd*f=fdp(q->obj);if(q->pos>=f->size){unlock();return-E_EOF;}u32 r,b=bmap(f,(u32)(q->pos>>12),&r),off=q->pos&(BSZ-1);u64 m=(u64)r*BSZ-off;if(m>f->size-q->pos)m=f->size-q->pos;if(m>max)m=max;u8*s=blk(b)+off;if(line)for(u32 i=0;i<m;i++)if(s[i]==10){m=i+1;break;}z->xa=(u32)s;z->xl=m;return 1;}
 case T_PIPE:{Pipe*w=&pipes[q->obj];if(max>XBUF)max=XBUF;while(w->rd==w->wr){if(!w->nw||q->mode==3&&w->nr==1&&w->nw==1&&q->ref==1){unlock();return-E_EOF;}if(nap(p,w,-1)<0){unlock();return-E_Signal;}}u32 h=w->wr-w->rd,m=h<max?h:max,o=w->rd%w->cap,a=w->cap-o<m?w->cap-o:m;u8*s=(u8*)w->buf;if(line){for(u32 i=0;i<m;i++)if(s[(w->rd+i)%w->cap]==10){m=i+1;a=w->cap-o<m?w->cap-o:m;break;}}cpy(xbuf[p],s+o,a);cpy(xbuf[p]+a,s,m-a);u32 full=h>w->cap/2;w->rd+=m;if(full||w->rd==w->wr)wake(w);z->xa=(u32)xbuf[p];z->xl=m;unlock();return 0;}
@@ -181,25 +189,25 @@ EX(k_seek) double k_seek(u32 p,u32 n,double off,u32 wh){lock();Path*q=gp(p,n);do
 EX(k_time) void k_time(double t){now0=t;}
 // ----- 名前の操作 ----- xbuf に名前
 static i32 kdel(u32 p,u32 base){u32 par,dt,o,ix;u8 l[56];i32 e=walk(base,xbuf[p],&par,l,&dt,&o);if(e)return-e;if(dt!=T_RBF||!l[0]||l[0]=='.'&&(!l[1]||l[1]=='.'))return-E_BPNam;u32 f=dfind(par,l,&ix);if(!f)return-E_PNNF;Fd*d=fdp(f);if(d->attr&A_D){u32 c=d->size/64;for(u32 i=0;i<c;i++){De*x=dent(d,i);if(x->fd&&!(x->name[0]=='.'&&(!x->name[1]||x->name[1]=='.')))return-E_FNA;}for(int i=1;i<NPROC;i++)if(procs[i].state&&procs[i].state!=P_ZOMB&&(procs[i].cwd==f||procs[i].cxd==f))return-E_FNA;}De*x=dent(fdp(par),ix);x->fd=0;u32 r;mark(bmap(fdp(par),ix/64,&r));unref(f);return 0;}
-EX(k_delete) i32 k_delete(u32 p,u32 x){lock();i32 r=kdel(p,x?procs[p].cxd:procs[p].cwd);unlock();return r;}
-EX(k_makdir) i32 k_makdir(u32 p){lock();u32 par,dt,o;u8 l[56];i32 e=walk(procs[p].cwd,xbuf[p],&par,l,&dt,&o);if(!e&&(dt!=T_RBF||!l[0]))e=E_BPNam;if(!e)e=mkdirat(par,l);unlock();return-e;}
+EX(k_delete) i32 k_delete(u32 p,u32 x){lock();i32 r=kdel(p,x?procs[L(p)].cxd:procs[L(p)].cwd);unlock();return r;}
+EX(k_makdir) i32 k_makdir(u32 p){lock();u32 par,dt,o;u8 l[56];i32 e=walk(procs[L(p)].cwd,xbuf[p],&par,l,&dt,&o);if(!e&&(dt!=T_RBF||!l[0]))e=E_BPNam;if(!e)e=mkdirat(par,l);unlock();return-e;}
 static void pathof(u32 d,u8*o,u32 max){u8 t[256];u32 e=255;t[e]=0;while(d!=ID->root){u32 up=dfind(d,(u8*)"..",0);if(!up||up==d)break;Fd*f=fdp(up);u32 c=f->size/64;for(u32 i=0;i<c;i++){De*x=dent(f,i);if(x->fd==d&&x->name[0]!='.'){u32 n=len(x->name);if(n+1>e)goto out;e-=n;cpy(t+e,x->name,n);t[--e]='/';break;}}d=up;}
 out:scpy(o,(u8*)"/h0",max);if(max>3)scpy(o+3,t+e,max-3);}
-EX(k_chgdir) i32 k_chgdir(u32 p,u32 x){lock();Proc*q=&procs[p];i32 e=0;u32 f=resolve(x?q->cxd:q->cwd,xbuf[p],&e);if(!e&&!(fdp(f)->attr&A_D))e=E_BPNam;if(!e){if(x){q->cxd=f;pathof(f,q->cxds,256);}else{q->cwd=f;pathof(f,q->cwds,256);}}unlock();return-e;}
+EX(k_chgdir) i32 k_chgdir(u32 p,u32 x){lock();Proc*q=&procs[L(p)];i32 e=0;u32 f=resolve(x?q->cxd:q->cwd,xbuf[p],&e);if(!e&&!(fdp(f)->attr&A_D))e=E_BPNam;if(!e){if(x){q->cxd=f;pathof(f,q->cxds,256);}else{q->cwd=f;pathof(f,q->cwds,256);}}unlock();return-e;}
 // 名前を変える・移す: xbuf に「前\0後」
-EX(k_rename) i32 k_rename(u32 p){lock();u32 a,b,dt,o,ia;u8 la[56],lb[56];u8*s=xbuf[p],*t=s+len(s)+1;Proc*q=&procs[p];i32 e=walk(q->cwd,s,&a,la,&dt,&o);if(!e&&(dt!=T_RBF||!la[0]))e=E_BPNam;if(!e)e=walk(q->cwd,t,&b,lb,&dt,&o);if(!e&&(dt!=T_RBF||!lb[0]))e=E_BPNam;if(!e){u32 f=dfind(a,la,&ia);if(!f)e=E_PNNF;else{u32 g=dfind(b,lb,0);if(g&&g!=f){if(fdp(g)->attr&A_D){b=g;cpy(lb,la,56);if(dfind(b,lb,0))e=E_CEF;}else e=E_CEF;}if(!e){for(u32 d=b;;){if(d==f){e=E_FNA;break;}u32 u=dfind(d,(u8*)"..",0);if(!u||u==d)break;d=u;}}if(!e){De*x=dent(fdp(a),ia);u32 r;if(a==b){scpy(x->name,lb,56);mark(bmap(fdp(a),ia/64,&r));}else{x->fd=0;mark(bmap(fdp(a),ia/64,&r));e=dadd(b,lb,f);if(!e&&fdp(f)->attr&A_D){u32 i;if(dfind(f,(u8*)"..",&i)){dent(fdp(f),i)->fd=b;mark(bmap(fdp(f),i/64,&r));}}}}}}unlock();return-e;}
+EX(k_rename) i32 k_rename(u32 p){lock();u32 a,b,dt,o,ia;u8 la[56],lb[56];u8*s=xbuf[p],*t=s+len(s)+1;Proc*q=&procs[L(p)];i32 e=walk(q->cwd,s,&a,la,&dt,&o);if(!e&&(dt!=T_RBF||!la[0]))e=E_BPNam;if(!e)e=walk(q->cwd,t,&b,lb,&dt,&o);if(!e&&(dt!=T_RBF||!lb[0]))e=E_BPNam;if(!e){u32 f=dfind(a,la,&ia);if(!f)e=E_PNNF;else{u32 g=dfind(b,lb,0);if(g&&g!=f){if(fdp(g)->attr&A_D){b=g;cpy(lb,la,56);if(dfind(b,lb,0))e=E_CEF;}else e=E_CEF;}if(!e){for(u32 d=b;;){if(d==f){e=E_FNA;break;}u32 u=dfind(d,(u8*)"..",0);if(!u||u==d)break;d=u;}}if(!e){De*x=dent(fdp(a),ia);u32 r;if(a==b){scpy(x->name,lb,56);mark(bmap(fdp(a),ia/64,&r));}else{x->fd=0;mark(bmap(fdp(a),ia/64,&r));e=dadd(b,lb,f);if(!e&&fdp(f)->attr&A_D){u32 i;if(dfind(f,(u8*)"..",&i)){dent(fdp(f),i)->fd=b;mark(bmap(fdp(f),i/64,&r));}}}}}}unlock();return-e;}
 // ----- GetStt / SetStt ----- 結果は xbuf に
 typedef struct{u32 attr,links,nseg,fd;double size,mtime,ctime;}Stat;
 EX(k_getstt) i32 k_getstt(u32 p,u32 n,u32 code){lock();Path*q=gp(p,n);i32 r=-E_BPNum;if(q){r=0;switch(code){case 0:{u32*o=(u32*)xbuf[p];o[0]=q->type;o[1]=q->obj;if(q->type==T_TERM){o[2]=terms[q->obj].cols;o[3]=terms[q->obj].rows;o[4]=terms[q->obj].echo;}break;}case 1:if(q->type==T_TERM){Term*t=&terms[q->obj];r=(t->kwr-t->krd+KQ)%KQ;}else if(q->type==T_PIPE)r=pipes[q->obj].wr-pipes[q->obj].rd;else if(q->type==T_RBF)r=q->pos<fdp(q->obj)->size?1:0;break;case 6:r=q->type==T_RBF&&q->pos>=fdp(q->obj)->size;break;
 case 15:if(q->type!=T_RBF){r=-E_UnkSvc;break;}{Fd*f=fdp(q->obj);Stat*s=(Stat*)xbuf[p];s->attr=f->attr;s->links=f->links;s->nseg=f->nseg;s->fd=q->obj;s->size=f->size;s->mtime=f->mtime;s->ctime=f->ctime;}break;default:r=-E_UnkSvc;}}unlock();return r;}
 EX(k_setstt) i32 k_setstt(u32 p,u32 n,u32 code,u32 v){lock();Path*q=gp(p,n);i32 r=-E_BPNum;if(q){r=0;switch(code){case 0:if(q->type==T_TERM)terms[q->obj].echo=v;break;case 2:if(q->type==T_RBF){Fd*f=fdp(q->obj);if(v<f->size){f->size=v;ftrim(q->obj,(v+BSZ-1)>>12);}else if((r=fgrow(q->obj,(v+BSZ-1)>>12)))r=-r;}break;case 28:if(q->type==T_RBF){Fd*f=fdp(q->obj);f->attr=f->attr&A_D|v&127;mark(q->obj);}break;case 64:if(q->type==T_TERM&&v<NPROC)terms[q->obj].fgm[v>>5]|=1u<<(v&31);break;default:r=-E_UnkSvc;}}unlock();return r;}
 // 名前で調べる → Stat
-EX(k_stat) i32 k_stat(u32 p,u32 x){lock();i32 e=0;u32 f=resolve(x?procs[p].cxd:procs[p].cwd,xbuf[p],&e);if(!e){Fd*d=fdp(f);Stat*s=(Stat*)xbuf[p];s->attr=d->attr;s->links=d->links;s->nseg=d->nseg;s->fd=f;s->size=d->size;s->mtime=d->mtime;s->ctime=d->ctime;}unlock();return-e;}
-EX(k_setattr) i32 k_setattr(u32 p,u32 v){lock();i32 e=0;u32 f=resolve(procs[p].cwd,xbuf[p],&e);if(!e){Fd*d=fdp(f);d->attr=d->attr&A_D|v&127;mark(f);}unlock();return-e;}
+EX(k_stat) i32 k_stat(u32 p,u32 x){lock();i32 e=0;u32 f=resolve(x?procs[L(p)].cxd:procs[L(p)].cwd,xbuf[p],&e);if(!e){Fd*d=fdp(f);Stat*s=(Stat*)xbuf[p];s->attr=d->attr;s->links=d->links;s->nseg=d->nseg;s->fd=f;s->size=d->size;s->mtime=d->mtime;s->ctime=d->ctime;}unlock();return-e;}
+EX(k_setattr) i32 k_setattr(u32 p,u32 v){lock();i32 e=0;u32 f=resolve(procs[L(p)].cwd,xbuf[p],&e);if(!e){Fd*d=fdp(f);d->attr=d->attr&A_D|v&127;mark(f);}unlock();return-e;}
 // ----- モジュール -----
-static i32 mlink(u32 p,const u8*n,i32 load){i32 k=mfind(n);if(k<0&&load){i32 e=0;Proc*q=&procs[p];u32 f=resolve(q->cxd,n,&e);if(!f){e=0;f=resolve(q->cwd,n,&e);if(f&&!(fdp(f)->attr&A_E))f=0,e=E_PNNF;}if(!f)return-(e==E_PNNF?E_MNF:e);k=mload(f);}if(k>=0)mods[k].link++;return k<0?k==-1?-E_MNF:k:k;}
+static i32 mlink(u32 p,const u8*n,i32 load){i32 k=mfind(n);if(k<0&&load){i32 e=0;Proc*q=&procs[L(p)];u32 f=resolve(q->cxd,n,&e);if(!f){e=0;f=resolve(q->cwd,n,&e);if(f&&!(fdp(f)->attr&A_E))f=0,e=E_PNNF;}if(!f)return-(e==E_PNNF?E_MNF:e);k=mload(f);}if(k>=0)mods[k].link++;return k<0?k==-1?-E_MNF:k:k;}
 EX(k_link) i32 k_link(u32 p,u32 load){lock();i32 r=mlink(p,xbuf[p],load);unlock();return r;}
-EX(k_load) i32 k_load(u32 p){lock();i32 e=0;Proc*q=&procs[p];u32 f=resolve(q->cxd,xbuf[p],&e);if(!f){e=0;f=resolve(q->cwd,xbuf[p],&e);}i32 r=f?mload(f):-e;if(r>=0)mods[r].link++;unlock();return r;}
+EX(k_load) i32 k_load(u32 p){lock();i32 e=0;Proc*q=&procs[L(p)];u32 f=resolve(q->cxd,xbuf[p],&e);if(!f){e=0;f=resolve(q->cwd,xbuf[p],&e);}i32 r=f?mload(f):-e;if(r>=0)mods[r].link++;unlock();return r;}
 EX(k_unlink) i32 k_unlink(u32 p,i32 k){lock();i32 r=0;if(k<0)k=mfind(xbuf[p]);if(k<0||k>=NMOD||!mods[k].used)r=-E_MNF;else{if(mods[k].link)mods[k].link--;if(!mods[k].link)mkill(k);}unlock();return r;}
 _Static_assert(sizeof(Mod)==68,"Mod");
 EX(k_modinfo) u32 k_modinfo(u32 k){return(u32)&mods[k];}
@@ -209,21 +217,30 @@ EX(k_mods) i32 k_mods(u32 p){lock();u32 n=0;Mod*o=(Mod*)xbuf[p];for(int i=0;i<NM
 typedef struct{u32 type,pid,ppid,st;double t;u8 name[32];}Ev;static Ev evs[1024];static u32 evn;
 static void ev(u32 ty,u32 p,u32 st){Ev*e=&evs[evn%1024];e->type=ty;e->pid=p;e->ppid=procs[p].ppid;e->st=st;e->t=now0;cpy(e->name,procs[p].name,32);evn++;}
 EX(m_evs) u32 m_evs(){return(u32)evs;}EX(m_evn) u32 m_evn(){return evn;}
-static i32 fork_(u32 p,u32 plen,u32 mem){Proc*q=&procs[p];i32 k=mlink(p,xbuf[p],1);if(k<0){return k;}if((mods[k].type>>4)!=1){mods[k].link--;mkill(k);return-E_BTyp;}u32 c=1;for(;c<NPROC&&procs[c].state;c++);if(c==NPROC){mods[k].link--;return-E_PrcFul;}Proc*n=&procs[c];u32 fut=n->fut;zero(n,sizeof*n);n->fut=fut;n->ppid=p;n->mod=k;n->prio=q->prio;n->cwd=q->cwd;n->cxd=q->cxd;cpy(n->cwds,q->cwds,256);cpy(n->cxds,q->cxds,256);n->t0=now0;n->mem=mem;scpy(n->name,mods[k].name,32);for(int i=0;i<3;i++)if(q->path[i]){n->path[i]=q->path[i];paths[q->path[i]].ref++;}
-u32 o=len(xbuf[p])+1;if(plen>XBUF-1)plen=XBUF-1;for(u32 i=0;i<plen;i++)xbuf[c][i]=xbuf[p][o+i];xbuf[c][plen]=0;n->plen=plen;n->state=P_QUEUE;ev(1,c,0);if(idle)idle--;else __sync_fetch_and_add(&want,1);__sync_fetch_and_add(&runseq,1);__builtin_wasm_memory_atomic_notify((int*)&runseq,1);return c;}
+static void kick(){if(idle)idle--;else __sync_fetch_and_add(&want,1);__sync_fetch_and_add(&runseq,1);__builtin_wasm_memory_atomic_notify((int*)&runseq,1);}
+static i32 fork_(u32 p,u32 plen,u32 mem){Proc*q=&procs[L(p)];i32 k=mlink(p,xbuf[p],1);if(k<0){return k;}if((mods[k].type>>4)!=1){mods[k].link--;mkill(k);return-E_BTyp;}u32 c=1;for(;c<NPROC&&procs[c].state;c++);if(c==NPROC){mods[k].link--;return-E_PrcFul;}Proc*n=&procs[c];u32 fut=n->fut;zero(n,sizeof*n);n->fut=fut;apf[c]=0;n->worker=~0u;n->ppid=L(p);n->mod=k;n->prio=q->prio;n->cwd=q->cwd;n->cxd=q->cxd;cpy(n->cwds,q->cwds,256);cpy(n->cxds,q->cxds,256);n->t0=now0;n->mem=mem;scpy(n->name,mods[k].name,32);for(int i=0;i<3;i++)if(q->path[i]){n->path[i]=q->path[i];paths[q->path[i]].ref++;}
+u32 o=len(xbuf[p])+1;if(plen>XBUF-1)plen=XBUF-1;for(u32 i=0;i<plen;i++)xbuf[c][i]=xbuf[p][o+i];xbuf[c][plen]=0;n->plen=plen;n->state=P_QUEUE;ev(1,c,0);kick();return c;}
+// ----- スレッド ----- 親とメモリーを分け合う、軽いプロセス。番号を持ち、一覧に並び、シグナルも受け取る。arg は始めの場所 (標準ライブラリーが決める)
+#define MAXRUN 56                                                // Worker の数の上限より少なく。始まらないスレッドを待って固まらないように
+EX(k_thread) i32 k_thread(u32 p,u32 arg){lock();u32 g=L(p),c=0,n=0;for(u32 i=1;i<NPROC;i++)if(!procs[i].state){if(!c)c=i;}else if(procs[i].state!=P_ZOMB)n++;if(!c||n>=MAXRUN){unlock();return-E_PrcFul;}Proc*q=&procs[g],*t=&procs[c];u32 fut=t->fut;zero(t,sizeof*t);t->fut=fut;t->worker=~0u;t->lead=t->ppid=g;t->mod=q->mod;mods[q->mod].link++;t->prio=q->prio;t->t0=now0;t->mem=q->mem;t->xa=arg;scpy(t->name,q->name,32);t->state=P_QUEUE;ev(1,c,0);kick();unlock();return c;}
+EX(k_threads) i32 k_threads(u32 p){lock();i32 n=0;for(int i=1;i<NPROC;i++)if(procs[i].state&&procs[i].lead==p)n++;unlock();return n;}
+// 追記の印: op 0 消す 1 付ける 2 調べる。fd が -1 なら全部消す
+EX(k_app) u32 k_app(u32 p,u32 fd,u32 op){u32*a=&apf[L(p)];if(fd==~0u){*a=0;return 0;}if(fd>31)return 0;if(op==1)__sync_fetch_and_or(a,1u<<fd);else if(!op)__sync_fetch_and_and(a,~(1u<<fd));return*a>>fd&1;}
+// 画面側: Worker に止めた印を付ける・消す
+EX(m_dead) void m_dead(u32 id,u32 v){if(id<64)__atomic_store_n(&dead[id],v,__ATOMIC_SEQ_CST);}
 EX(k_fork) i32 k_fork(u32 p,u32 plen,u32 mem){lock();i32 r=fork_(p,plen,mem);unlock();return r;}
 // 今のプロセスを別のモジュールに入れ替える
 EX(k_chain) i32 k_chain(u32 p,u32 plen,u32 mem){lock();Proc*q=&procs[p];i32 k=mlink(p,xbuf[p],1);if(k>=0&&(mods[k].type>>4)!=1){mods[k].link--;mkill(k);k=-E_BTyp;}if(k<0){unlock();return k;}if(--mods[q->mod].link==0)mkill(q->mod);q->mod=k;q->icpt=0;q->mem=mem;scpy(q->name,mods[k].name,32);u32 o=len(xbuf[p])+1;for(u32 i=0;i<plen;i++)xbuf[p][i]=xbuf[p][o+i];xbuf[p][plen]=0;q->plen=plen;ev(3,p,0);unlock();return 0;}
 // 仕事を待つ (空いている Worker)
-EX(k_getwork) i32 k_getwork(){lock();for(;;){for(int i=1;i<NPROC;i++)if(procs[i].state==P_QUEUE){procs[i].state=P_RUN;unlock();return i;}u32 s=runseq;unlock();__builtin_wasm_memory_atomic_wait32((int*)&runseq,s,-1);lock();}}
+EX(k_getwork) i32 k_getwork(u32 w){lock();for(;;){for(int i=1;i<NPROC;i++)if(procs[i].state==P_QUEUE){procs[i].state=P_RUN;procs[i].worker=w;unlock();return i;}u32 s=runseq;unlock();__builtin_wasm_memory_atomic_wait32((int*)&runseq,s,-1);lock();}}
 // Worker が足りないぶんの調整: 起動した Worker が最初に取るとき want を減らす
 EX(k_newworker) void k_newworker(){lock();if(want)want--;else idle++;unlock();}
-static void pexit(u32 p,u32 st){Proc*q=&procs[p];ev(2,p,st);for(u32 i=0;i<NPP;i++)if(q->path[i]){u32 k=q->path[i];q->path[i]=0;pclose(k);}if(mods[q->mod].used&&mods[q->mod].link){mods[q->mod].link--;if(!mods[q->mod].link)mkill(q->mod);}for(int i=1;i<NPROC;i++)if(procs[i].state&&procs[i].ppid==p){procs[i].ppid=0;if(procs[i].state==P_ZOMB)procs[i].state=P_FREE;}for(int i=0;i<NTERM;i++)terms[i].fgm[p>>5]&=~(1u<<(p&31));q->status=st;if(q->ppid){q->state=P_ZOMB;wake(&procs[q->ppid].status);}else q->state=P_FREE;}
+static void pexit(u32 p,u32 st){Proc*q=&procs[p];ev(2,p,st);for(u32 i=0;i<NPP;i++)if(q->path[i]){u32 k=q->path[i];q->path[i]=0;pclose(k);}if(mods[q->mod].used&&mods[q->mod].link){mods[q->mod].link--;if(!mods[q->mod].link)mkill(q->mod);}for(int i=1;i<NPROC;i++)if(procs[i].state&&procs[i].ppid==p){procs[i].ppid=0;if(procs[i].lead==p)procs[i].lead=i;if(procs[i].state==P_ZOMB)procs[i].state=P_FREE;}for(int i=0;i<NTERM;i++)terms[i].fgm[p>>5]&=~(1u<<(p&31));q->status=st;if(q->ppid&&!q->lead){q->state=P_ZOMB;wake(&procs[q->ppid].status);}else q->state=P_FREE;}
 EX(k_exit) void k_exit(u32 p,u32 st,u32 back){lock();pexit(p,st);if(back){if(want)want--;else idle++;}unlock();}
-EX(k_wait) i32 k_wait(u32 p){Proc*q=&procs[p];lock();for(;;){i32 any=0;for(int i=1;i<NPROC;i++)if(procs[i].state&&procs[i].ppid==p){any=1;if(procs[i].state==P_ZOMB){u32 s=procs[i].status;procs[i].state=P_FREE;unlock();return i|s<<8;}}if(!any){unlock();return-E_NoChld;}if(nap(p,&q->status,-1)<0){unlock();return-E_Signal;}}}
+EX(k_wait) i32 k_wait(u32 p){lock();Proc*q=&procs[L(p)];u32 g=L(p);for(;;){i32 any=0;for(int i=1;i<NPROC;i++)if(procs[i].state&&procs[i].ppid==g&&!procs[i].lead){any=1;if(procs[i].state==P_ZOMB){u32 s=procs[i].status;procs[i].state=P_FREE;unlock();return i|s<<8;}}if(!any){unlock();return-E_NoChld;}if(nap(p,&q->status,-1)<0){unlock();return-E_Signal;}}}
 EX(k_sleep) i32 k_sleep(u32 p,double ms){Proc*q=&procs[p];lock();if(!q->sig){nap(p,&q->sigt,ms<=0?-1:(i64)(ms*1e6));}unlock();return 0;}
 static i32 ksend(u32 to,u32 sig){if(to>=NPROC||!to||!procs[to].state||procs[to].state==P_ZOMB)return E_IPrcID;Proc*q=&procs[to];if(sig==1){if(!q->sig&&q->wait){q->wait=0;__sync_fetch_and_add(&q->fut,1);__builtin_wasm_memory_atomic_notify((int*)&q->fut,1);}return 0;}if(!sig)q->icpt=0;q->sig=sig?sig:0x100;q->sigt=0;__sync_fetch_and_add(&q->fut,1);__builtin_wasm_memory_atomic_notify((int*)&q->fut,1);return 0;}
-EX(k_send) i32 k_send(u32 p,u32 to,u32 sig){lock();i32 r=0;if(!to){for(int i=2;i<NPROC;i++)if(i!=p&&procs[i].state==P_RUN)ksend(i,sig);}else r=ksend(to,sig);unlock();return-r;}
+EX(k_send) i32 k_send(u32 p,u32 to,u32 sig){lock();i32 r=0;if(!to){for(int i=2;i<NPROC;i++)if(i!=p&&i!=L(p)&&!procs[i].lead&&procs[i].state==P_RUN)ksend(i,sig);}else r=ksend(to,sig);unlock();return-r;}
 EX(k_icpt) void k_icpt(u32 p,u32 f){procs[p].icpt=f;}
 // 届いているシグナルを取り出す
 EX(k_getsig) u32 k_getsig(u32 p){lock();u32 s=procs[p].sig;procs[p].sig=0;unlock();return s;}
@@ -248,7 +265,7 @@ EX(m_key) void m_key(u32 i,u32 c){m_lock();Term*t=&terms[i];if(t->used){if((c==3
 EX(m_resize) void m_resize(u32 i,u32 c,u32 r){m_lock();Term*t=&terms[i];if(c>TW-2)c=TW-2;if(c<20)c=20;if(r<4)r=4;if(r>200)r=200;if(t->used&&(c!=t->cols||r!=t->rows)){u32 o=t->rows;if(r<o){if(t->y>=r){u32 s=t->y-r+1;t->base=(t->base+s)%TH;t->lines+=s;t->y-=s;}}else{u32 a=r-o;if(a>t->lines)a=t->lines;t->base=(t->base+TH-a)%TH;t->lines-=a;t->y+=a;t->rows=r;for(u32 y=o+a;y<r;y++)tblank(t,y,0,TW);}t->rows=r;t->cols=c;t->top=0;t->bot=r-1;if(t->x>=c)t->x=c-1;t->wrap=0;t->seq++;}else if(!t->used){t->cols=c;t->rows=r;}unlock();}
 EX(m_echo) void m_echo(u32 i,u32 n){m_lock();if(terms[i].used)tout(&terms[i],xbuf[0],n);unlock();}
 // 止まらないプロセスを片付ける。鍵を持ったまま Worker を止めてから呼ぶ
-EX(m_reap) void m_reap(u32 p,u32 st){if(procs[p].state==P_RUN)pexit(p,st);}
+EX(m_reap) void m_reap(u32 p,u32 st){if(procs[p].state==P_RUN)pexit(p,st);else if(procs[p].state==P_QUEUE){pexit(p,st);if(want)want--;else idle++;}}
 EX(m_send) i32 m_send(u32 p,u32 s){m_lock();i32 r=ksend(p,s);unlock();return r;}
 EX(m_mods) u32 m_mods(){return(u32)mods;}
 EX(m_msize) u32 m_msize(){return sizeof(Mod);}
