@@ -1,7 +1,7 @@
 // cc: C と C++ のコンパイラー。中身は LLVM (clang と wasm-ld)。ファイルごとに別のプロセスで同時にコンパイルし、つないで neo9 のモジュールにする
 #include "os9.h"
 #define VER "22.1.6-2"
-#define SDLVER "2.32.10-2"
+#define SDLVER "2.32.10-3"
 #define MTVER "32.0-1"
 #define LIB "/h0/LIB/cc"
 static char buf[60000];static int n;static void add(const char*s){int q=strchr(s,' ')||!*s;if(n+(int)strlen(s)+4>(int)sizeof buf)die(E_MemFul,"cc");n+=sprintf(buf+n,q?"%s\"%s\"":"%s%s",n?" ":"",s);}
