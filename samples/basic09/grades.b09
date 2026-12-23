@@ -1,0 +1,34 @@
+PROCEDURE grades
+REM TYPE で自分の型を作る
+TYPE student=name:STRING[10]; score(3):INTEGER; total:INTEGER
+DIM s(5),work:student
+DIM i,j,n:INTEGER
+n:=5
+FOR i:=1 TO n
+  READ s(i).name
+  s(i).total:=0
+  FOR j:=1 TO 3
+    READ s(i).score(j)
+    s(i).total:=s(i).total+s(i).score(j)
+  NEXT j
+NEXT i
+REM 合計の大きい順に並べる
+FOR i:=1 TO n-1
+  FOR j:=i+1 TO n
+    IF s(j).total>s(i).total THEN
+      work:=s(i)
+      s(i):=s(j)
+      s(j):=work
+    ENDIF
+  NEXT j
+NEXT i
+PRINT "NAME        ENG MATH  SCI  TOTAL"
+FOR i:=1 TO n
+  PRINT USING "S10,3(I5>),I7>",s(i).name,s(i).score(1),s(i).score(2),s(i).score(3),s(i).total
+NEXT i
+END
+DATA "Akira",72,88,65
+DATA "Emi",91,78,84
+DATA "Ken",55,62,70
+DATA "Noriko",85,95,90
+DATA "Taro",68,71,77

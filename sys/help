@@ -5,7 +5,7 @@
 プロセス   procs  kill  setpr  sleep  spin  w  mfree
 シェル     chd  chx  pd  ex  i=/w1  * メモ
 遊び       bench  mandel  plot fsin
-コンパイル cc  fixmod
+言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
 くわしくは help dir のように打ちます。
@@ -104,6 +104,22 @@ cc [-O0..-O3] [-o 名前] [-sub] [-c] [-S] [-v] ファイル.c ...
   -sub で、F$Link でつなぐ副プログラムのモジュールになります。
   -Idir -Dname=値 -Wall -ffast-math -c -S も使えます。見本は /h0/SAMPLES にあります。
   neo9 のシステムコールは #include <os9.h> で使えます。
+@basic09
+basic09 [-o 名前] [-c] [-sub] ファイル.b09 [手続き]
+  コンパイルして、実行できるモジュールにします。-c は途中の C を見る、
+  -sub は、ほかの BASIC09 から RUN でつなげる副プログラムにする。
+basic09
+  対話で始めます。E 名前 編集 (空白で始めて行を入れる、L* 一覧、D 消す、Q 終わり)、
+  RUN、LIST、LOAD、SAVE、DIR、KILL、RENAME、PACK (モジュールにする)、$命令、BYE。
+@pascal
+pascal [-o 名前] [-c] ファイル.pas
+  Turbo Pascal 3 の書き方の Pascal。integer は 32 ビット、real は 64 ビットです。
+@m2
+m2 [-o 名前] [-r] [-c] ファイル.mod
+  Modula-2。1 つのファイルに、いくつもの MODULE を書けます。標準の MODULE の定義は
+  /h0/LIB/m2 にあります。-r は実行中の検査を省きます。
+@time
+time 命令 [引数...]   命令を実行して、かかった時間を出します。
 @fixmod
 fixmod [-sub] ファイル.wasm [名前]
   ほかで作った WASI のプログラムなどを、neo9 のモジュールにします。

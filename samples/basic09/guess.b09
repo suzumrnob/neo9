@@ -1,0 +1,16 @@
+PROCEDURE guess
+DIM answer,try,count:INTEGER
+answer:=FIX(RND(-VAL(RIGHT$(DATE$,2))))
+answer:=INT(RND(100))+1
+count:=0
+PRINT "I am thinking of a number from 1 to 100."
+REPEAT
+  INPUT "your guess? ",try
+  count:=count+1
+  IF try<answer THEN PRINT "too small"
+  ENDIF
+  IF try>answer THEN PRINT "too big"
+  ENDIF
+UNTIL try=answer
+PRINT "Right! It took "; count; " guesses."
+END

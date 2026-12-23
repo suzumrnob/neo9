@@ -1,0 +1,33 @@
+PROCEDURE phones
+TYPE entry=name:STRING[12]; tel:STRING[14]
+DIM e:entry; path,i:INTEGER; key:STRING[12]
+ON ERROR GOTO 100
+DELETE "phones.dat"
+10 ON ERROR
+CREATE #path,"phones.dat":WRITE
+FOR i:=1 TO 4
+  READ e.name,e.tel
+  PUT #path,e
+NEXT i
+CLOSE #path
+
+OPEN #path,"phones.dat":UPDATE
+PRINT "3rd entry: ";
+SEEK #path,SIZE(e)*2
+GET #path,e
+PRINT e.name, e.tel
+INPUT "name to find? ",key
+SEEK #path,0
+WHILE NOT(EOF(#path)) DO
+  GET #path,e
+  IF SUBSTR(key,e.name)>0 THEN
+    PRINT e.name, e.tel
+  ENDIF
+ENDWHILE
+CLOSE #path
+END
+100 REM ファイルがまだないときはここへ来る
+IF ERR=216 THEN 10
+STOP "disk error"
+DATA "ichiro","0762-11-1111","jiro","0762-22-2222"
+DATA "saburo","0762-33-3333","shiro","0762-44-4444"

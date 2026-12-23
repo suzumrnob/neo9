@@ -1,0 +1,11 @@
+DEFINITION MODULE Terminal;
+(* The keyboard and the screen, one character at a time, without echo *)
+PROCEDURE Read(VAR ch: CHAR);
+PROCEDURE BusyRead(VAR ch: CHAR);      (* 0C if no key is pressed *)
+PROCEDURE Write(ch: CHAR);
+PROCEDURE WriteLn;
+PROCEDURE WriteString(s: ARRAY OF CHAR);
+PROCEDURE ClearScreen;
+PROCEDURE GotoXY(x, y: CARDINAL);      (* 0..79, 0..24 *)
+PROCEDURE Color(c: CARDINAL);          (* 0..7 *)
+END Terminal.

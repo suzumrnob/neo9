@@ -1,0 +1,12 @@
+DEFINITION MODULE Strings;
+PROCEDURE Length(s: ARRAY OF CHAR): CARDINAL;
+PROCEDURE Assign(s: ARRAY OF CHAR; VAR d: ARRAY OF CHAR);            (* d := s *)
+PROCEDURE Concat(a, b: ARRAY OF CHAR; VAR d: ARRAY OF CHAR);         (* d := a + b *)
+PROCEDURE Append(s: ARRAY OF CHAR; VAR d: ARRAY OF CHAR);            (* d := d + s *)
+PROCEDURE Copy(s: ARRAY OF CHAR; pos, len: CARDINAL; VAR d: ARRAY OF CHAR);
+PROCEDURE Insert(s: ARRAY OF CHAR; VAR d: ARRAY OF CHAR; pos: CARDINAL);
+PROCEDURE Delete(VAR d: ARRAY OF CHAR; pos, len: CARDINAL);
+PROCEDURE Pos(sub, s: ARRAY OF CHAR): CARDINAL;       (* HIGH(s)+1 if absent *)
+PROCEDURE CompareStr(a, b: ARRAY OF CHAR): INTEGER;   (* -1, 0, 1 *)
+PROCEDURE CAPS(VAR s: ARRAY OF CHAR);
+END Strings.

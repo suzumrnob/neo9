@@ -55,6 +55,30 @@ cc -sub curve.c ; plot curve
 
 まだできないこと: C++ の例外 (`throw`)、スレッド (`pthread`)。並列に動かすときは `F$Fork` を使います (`/h0/SAMPLES/parallel.c`)。
 
+## BASIC09、Pascal、Modula-2
+
+どれも、いったん C に直してから同じ LLVM で `-O3` のモジュールにします。解釈しながら動かすのではないので、C とほぼ同じ速さです。
+
+```
+basic09 hanoi.b09 ; hanoi        引数なしの basic09 で対話 (E 名前、RUN、LIST、SAVE、PACK、BYE)
+pascal primes.pas ; primes       Turbo Pascal 3 の書き方
+m2 Queens.mod ; Queens           標準の MODULE の定義は /h0/LIB/m2
+time hanoi                       かかった時間
+```
+
+見本は `/h0/SAMPLES/BASIC09` `PASCAL` `MODULA2` にあります。`-c` を付けると、途中の C が見られます。
+
+動いているあいだに別のモジュールをつなぐこともできます。
+
+- **BASIC09**: 自分のファイルにない手続きを `RUN` すると、同じ名前のモジュールを探してつなぎます。副プログラムは `basic09 -sub` で作ります。
+- **Modula-2**: `Loader` で `IMPLEMENTATION MODULE` をあとからつなぎます (見本の `Talk.mod`)。
+
+昔のものとの違い:
+
+- 整数は 32 ビット、実数は 64 ビットです (BASIC09 の `INTEGER`、Pascal の `integer`、Modula-2 の `INTEGER` と `CARDINAL`)。Modula-2 の `LONGINT` は 64 ビットです。
+- Pascal の `INLINE`、`BDOS`、`PORT`、`EXTERNAL` と、Modula-2 のコルーチン (`NEWPROCESS`、`TRANSFER`) は使えません。使うとエラーで知らせます。
+- 機械語を呼ぶ BASIC09 のプログラム (`syscall`、`inkey`) は動きません。
+
 ## 速さ
 
 `bench` で測れます。開発に使った 2 コアの仮想マシンの Chrome では、次のくらいでした (機械によって変わります)。
@@ -78,6 +102,17 @@ cc -sub curve.c ; plot curve
 | マンデルブロ | 79 ms | 93〜170 ms |
 | qsort 400 万個 | 638 ms | 496〜1240 ms |
 | 整数の長いループ | 401 ms | 459〜703 ms |
+
+言語どうしの比べです。同じ計算 (fib(38)、素数のふるい、行列、1 億回のループ) を 4 つの言語で書き、`time` で測りました。同じ機械の Chrome で、何度か測った中の幅です。
+
+| 言語 | 見本 | 合計 |
+|---|---|---|
+| C | `langs.c` | 340〜490 ms |
+| Modula-2 | `MODULA2/Speed.mod` | 335〜365 ms |
+| Pascal | `PASCAL/speed.pas` | 345〜400 ms |
+| BASIC09 | `BASIC09/speed.b09` | 635〜650 ms |
+
+BASIC09 の差は、ほとんどが手続きの呼び出しです。`RUN` は引数を番地で渡す決まりなので、その分だけ C より重くなります。
 
 V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムをまず簡単な翻訳で動かし、あとから最適化します。そのままだと、1 回だけ呼ばれて長く回る関数が 2〜3 倍遅いまま終わります。そこで `cc` は、ループを持つ関数に短い「準備運動」を仕込み、最初の実行の直前にそれだけを回して、最適化を先に始めさせます (`lib/warm.c`)。計算の結果は変わりません。
 
@@ -118,7 +153,8 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `proc.js` | プロセスを走らせる Worker |
 | `machine.js` | カーネルと Worker をそろえる側 |
 | `term.js` `main.js` `index.html` `style.css` | 画面 |
-| `samples/` | C と C++ の見本 (`/h0/SAMPLES`) |
+| `lang/` | BASIC09、Pascal、Modula-2 を C に直すコンパイラーと、実行時の部品 |
+| `samples/` | 見本 (`/h0/SAMPLES`) |
 | `cc/` | LLVM と標準ライブラリー。利用条件は `LICENSES/` |
 | `saver.js` `sw.js` | ディスクの保存係、サービスワーカー |
 | `test/` | テスト |
@@ -129,14 +165,15 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 node tools/build.mjs
 node test/os.test.mjs
 node test/cc.test.mjs
+node test/lang.test.mjs
 python3 -m http.server      # http://localhost:8000/ で開く
 ```
 
 ## これから
 
 1. OS の芯 (できました)
-2. neo9 の中で使う言語 ← 今ここ。C と C++ ができました。続いて BASIC09、Modula-2、Pascal
-3. 窓と 2D の絵、音、マウス
+2. neo9 の中で使う言語 (できました。C、C++、BASIC09、Pascal、Modula-2)
+3. 窓と 2D の絵、音、マウス ← 次はここ。絵と音は、どの言語からもつなげる副プログラムのモジュールにする予定です
 4. SDL
 5. 3D (WebGL、WebGPU)
 6. Qt

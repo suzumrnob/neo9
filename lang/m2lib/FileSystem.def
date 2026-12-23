@@ -1,0 +1,23 @@
+DEFINITION MODULE FileSystem;
+(* Files, a small part of N. Wirth's FileSystem *)
+FROM SYSTEM IMPORT WORD, BYTE;
+TYPE Response = (done, notdone);
+     File = RECORD res: Response; eof: BOOLEAN; path: INTEGER; pos: LONGINT END;
+
+PROCEDURE Lookup(VAR f: File; name: ARRAY OF CHAR; new: BOOLEAN);  (* new: create if absent *)
+PROCEDURE Create(VAR f: File; name: ARRAY OF CHAR);                (* empty file *)
+PROCEDURE Close(VAR f: File);
+PROCEDURE Delete(name: ARRAY OF CHAR; VAR ok: BOOLEAN);
+PROCEDURE ReadChar(VAR f: File; VAR ch: CHAR);                     (* 0C and eof at the end *)
+PROCEDURE WriteChar(VAR f: File; ch: CHAR);
+PROCEDURE ReadLine(VAR f: File; VAR s: ARRAY OF CHAR);
+PROCEDURE WriteString(VAR f: File; s: ARRAY OF CHAR);
+PROCEDURE WriteLn(VAR f: File);
+PROCEDURE ReadWord(VAR f: File; VAR w: WORD);
+PROCEDURE WriteWord(VAR f: File; w: WORD);
+PROCEDURE ReadBlock(VAR f: File; VAR b: ARRAY OF BYTE);            (* any variable *)
+PROCEDURE WriteBlock(VAR f: File; b: ARRAY OF BYTE);
+PROCEDURE SetPos(VAR f: File; pos: LONGINT);
+PROCEDURE GetPos(VAR f: File; VAR pos: LONGINT);
+PROCEDURE Length(VAR f: File; VAR len: LONGINT);
+END FileSystem.

@@ -1,0 +1,33 @@
+PROCEDURE io
+TYPE rec=no:INTEGER; nm:STRING[8]; v:REAL
+DIM r,x:rec; p,q,i:INTEGER; line:STRING[80]; a(4):INTEGER; k:STRING[1]; b:BYTE
+PRINT USING "I5,I5<,I5>,I5^",42,42,42,42; \ PRINT "|"
+PRINT USING "I5<,I5>,I5^",-42,-42,-42; \ PRINT "|"
+PRINT USING "R8.2,R8.2>,R8.2^",3.14159,-3.14159,-3.14159; \ PRINT "|"
+PRINT USING "E12.3,E12.3>",12345.678,-.00123; \ PRINT "|"
+PRINT USING "S6,S6>,S6^,'[',B6,']'","abc","abc","ab",TRUE; \ PRINT "|"
+PRINT USING "H4,X2,H2,X1,H6",255,b,"AB"; \ PRINT "|"
+PRINT USING "'n=',I4,T12,R7.1",5,2.25
+PRINT USING "2(X2,I3),'!'",1,2,3,4
+PRINT USING "I2,X1,S3",12345,"toolong"
+CREATE #p,"t.dat":WRITE
+FOR i:=1 TO 3 \ r.no:=i \ r.nm:="name"+STR$(i) \ r.v:=i/4. \ PUT #p,r \ NEXT i
+CLOSE #p
+OPEN #p,"t.dat":UPDATE
+SEEK #p,SIZE(r)*2 \ GET #p,x \ PRINT x.no; " "; x.nm; " "; x.v
+SEEK #p,SIZE(r) \ x.v:=9.5 \ PUT #p,x \ SEEK #p,0
+WHILE NOT(EOF(#p)) DO GET #p,x \ PRINT x.no; ","; x.nm; ","; x.v; " "; \ ENDWHILE \ PRINT
+CLOSE #p \ DELETE "t.dat"
+CREATE #p,"t.txt" \ PRINT #p,"first line" \ WRITE #p,12,"two words",3.5,TRUE \ PRINT #p,"7,8 9" \ CLOSE #p
+OPEN #p,"t.txt":READ \ READ #p,line \ PRINT line \ DIM w:REAL; f:BOOLEAN
+READ #p,i,line,w,f \ PRINT i; "/"; line; "/"; w; "/"; f
+READ #p,a(1),a(2),a(3) \ PRINT a(1)+a(2)+a(3)
+ON ERROR GOTO 10 \ READ #p,line \ PRINT "no"
+10 PRINT "err "; ERR \ CLOSE #p \ ON ERROR GOTO 20 \ OPEN #p,"none":READ
+20 PRINT "err "; ERR \ ON ERROR GOTO 30 \ RUN nothere(1)
+30 PRINT "err "; ERR \ ON ERROR
+SHELL "echo from the shell"
+DELETE "t.txt"
+PRINT SUBSTR("/",DATE$)
+POKE ADDR(i),1 \ POKE ADDR(i)+1,2 \ PRINT PEEK(ADDR(i)); PEEK(ADDR(i)+1)
+STOP "stopped"

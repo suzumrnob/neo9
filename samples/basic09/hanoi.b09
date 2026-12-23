@@ -1,0 +1,17 @@
+PROCEDURE hanoi
+DIM n,moves:INTEGER
+n:=4 \ moves:=0
+RUN move(n,"left","right","center",moves)
+PRINT moves; " moves"
+END
+
+PROCEDURE move
+PARAM n:INTEGER; from,dest,other:STRING[8]
+PARAM moves:INTEGER
+IF n>0 THEN
+  RUN move(n-1,from,other,dest,moves)
+  moves:=moves+1
+  PRINT "disc "; n; ": "; from; " -> "; dest
+  RUN move(n-1,other,dest,from,moves)
+ENDIF
+END

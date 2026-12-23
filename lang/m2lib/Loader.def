@@ -1,0 +1,8 @@
+DEFINITION MODULE Loader;
+(* Dynamic linking under program control: load an implementation module by its
+   name, and find its procedures by their names. The caller must know the type. *)
+FROM SYSTEM IMPORT WORD;
+TYPE Module = INTEGER;
+PROCEDURE Load(name: ARRAY OF CHAR; VAR m: Module; VAR ok: BOOLEAN);
+PROCEDURE Lookup(m: Module; proc: ARRAY OF CHAR; VAR p: ARRAY OF WORD; VAR ok: BOOLEAN);
+END Loader.

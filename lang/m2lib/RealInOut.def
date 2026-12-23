@@ -1,0 +1,10 @@
+DEFINITION MODULE RealInOut;
+VAR Done: BOOLEAN;
+PROCEDURE ReadReal(VAR x: REAL);
+PROCEDURE WriteReal(x: REAL; n: CARDINAL);        (* with an exponent *)
+PROCEDURE WriteFix(x: REAL; n, d: CARDINAL);      (* d digits after the point *)
+PROCEDURE ReadLongReal(VAR x: LONGREAL);
+PROCEDURE WriteLongReal(x: LONGREAL; n, d: CARDINAL);
+PROCEDURE RealToString(x: LONGREAL; d: CARDINAL; VAR s: ARRAY OF CHAR);
+PROCEDURE StringToReal(s: ARRAY OF CHAR; VAR x: LONGREAL; VAR ok: BOOLEAN);
+END RealInOut.

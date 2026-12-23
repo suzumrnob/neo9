@@ -1,0 +1,14 @@
+DEFINITION MODULE OS9;
+(* Services of the operating system *)
+PROCEDURE ArgCount(): CARDINAL;                             (* the program itself is 0 *)
+PROCEDURE GetArg(n: CARDINAL; VAR s: ARRAY OF CHAR);
+PROCEDURE Shell(command: ARRAY OF CHAR; VAR status: INTEGER);
+PROCEDURE Fork(name, param: ARRAY OF CHAR; VAR id: INTEGER); (* id < 0: error *)
+PROCEDURE Wait(VAR id, status: INTEGER);
+PROCEDURE Kill(id, signal: INTEGER; VAR ok: BOOLEAN);
+PROCEDURE Sleep(ticks: CARDINAL);                           (* 60 = 1 second *)
+PROCEDURE ProcessId(): INTEGER;
+PROCEDURE GetTime(VAR year, month, day, hour, minute, second: CARDINAL);
+PROCEDURE ChangeDir(path: ARRAY OF CHAR; VAR ok: BOOLEAN);
+PROCEDURE Ticks(): REAL;                                    (* fine clock, milliseconds *)
+END OS9.

@@ -1,0 +1,12 @@
+DEFINITION MODULE Shapes;
+EXPORT QUALIFIED Kind, F, count, title, Bump, Area, Show, Recur, Stack, Push, Pop, New;
+TYPE Kind = (square, round); F = PROCEDURE (INTEGER): INTEGER; Stack;
+VAR count: INTEGER; title: ARRAY [0..7] OF CHAR;
+PROCEDURE Bump;
+PROCEDURE Area(r: INTEGER): INTEGER;
+PROCEDURE Show;
+PROCEDURE Recur(n: INTEGER; f: F): INTEGER;
+PROCEDURE New(VAR s: Stack);
+PROCEDURE Push(VAR s: Stack; x: INTEGER);
+PROCEDURE Pop(VAR s: Stack): INTEGER;
+END Shapes.

@@ -1,0 +1,15 @@
+PROCEDURE average
+REM 数を入れると合計と平均を出す。0 で終わり
+DIM count:INTEGER; n,total:REAL
+count:=0 \ total:=0
+LOOP
+  INPUT "number (0 to end)? ",n
+EXITIF n=0 THEN
+ENDEXIT
+  count:=count+1
+  total:=total+n
+ENDLOOP
+IF count>0 THEN
+  PRINT count; " numbers, total "; total; ", average "; total/count
+ENDIF
+END

@@ -1,0 +1,25 @@
+PROCEDURE menu
+REM addup と timesup は別々のモジュールになって /h0/CMDS に入る。
+REM menu は、文字列で名前を決めて、実行中に読み込んで呼ぶ
+DIM name(2):STRING[10]; i:INTEGER; r:REAL
+name(1):="addup" \ name(2):="timesup"
+FOR i:=1 TO 2
+  RUN name(i)(10,r)
+  PRINT name(i); ": "; r
+  KILL name(i)
+NEXT i
+END
+
+PROCEDURE addup
+PARAM n:INTEGER; result:REAL
+DIM i:INTEGER
+result:=0
+FOR i:=1 TO n \ result:=result+i \ NEXT i
+END
+
+PROCEDURE timesup
+PARAM n:INTEGER; result:REAL
+DIM i:INTEGER
+result:=1
+FOR i:=1 TO n \ result:=result*i \ NEXT i
+END

@@ -1,0 +1,51 @@
+PROCEDURE speed
+REM run: basic09 speed.b09; time speed
+REM 速さの測定。langs.c、speed.pas、Speed.mod と同じ計算
+DIM i,j,k,n,count,h:INTEGER; s,x:REAL
+DIM flag(1000001):BOOLEAN; a(256,256),b(256,256),c(256,256):REAL
+BASE 1
+PRINT "BASIC09"
+PRINT "fib(38)"
+RUN fib(38,n)
+PRINT n
+PRINT "sieve x20"
+FOR k=1 TO 20
+  FOR i=1 TO 1000000 \ flag(i)=TRUE \ NEXT i
+  count=0
+  FOR i=2 TO 1000000
+    IF flag(i) THEN
+      count=count+1
+      FOR j=i+i TO 1000000 STEP i \ flag(j)=FALSE \ NEXT j
+    ENDIF
+  NEXT i
+NEXT k
+PRINT count
+PRINT "matrix 256 x5"
+FOR i=1 TO 256 \ FOR j=1 TO 256
+  a(i,j)=i+j \ b(i,j)=i-j
+NEXT j \ NEXT i
+FOR n=1 TO 5
+  FOR i=1 TO 256 \ FOR j=1 TO 256 \ c(i,j)=0 \ NEXT j \ NEXT i
+  FOR i=1 TO 256 \ FOR k=1 TO 256
+    x=a(i,k)
+    FOR j=1 TO 256 \ c(i,j)=c(i,j)+x*b(k,j) \ NEXT j
+  NEXT k \ NEXT i
+NEXT n
+PRINT c(4,6)
+PRINT "loop 100M"
+s=0
+FOR i=1 TO 100000000 \ s=s+1/(FLOAT(i)*i) \ NEXT i
+PRINT SQRT(s*6)
+END
+
+PROCEDURE fib
+PARAM n,r:INTEGER
+DIM a,b:INTEGER
+IF n<2 THEN
+  r=n
+ELSE
+  RUN fib(n-1,a)
+  RUN fib(n-2,b)
+  r=a+b
+ENDIF
+END

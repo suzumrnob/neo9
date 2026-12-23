@@ -1,0 +1,10 @@
+PROCEDURE table
+DIM i:INTEGER; r:REAL
+PRINT "  N   SQUARE     ROOT      SIN       CIRCLE AREA"
+FOR i:=1 TO 12
+  r:=i
+  PRINT USING "I3>,X2,I6>,X2,R9.4>,X2,R8.4>,X2,R12.3>",i,i*i,SQRT(r),SIN(r),PI*r*r
+NEXT i
+PRINT
+PRINT "PI ="; PI, "2^20 ="; 2^20
+END
