@@ -10,10 +10,10 @@ const MAX = 400;
 
 // y 番目の横 1 列を計算して、row に入れる
 fn render(row: u32[:], y: i64, cx: f64, cy: f64, zoom: f64) {
-    let scale = 3.2 / (W as f64 * zoom);
-    let b = cy + (y - H / 2) as f64 * scale;
+    let scale = 3.2 / (W * zoom);
+    let b = cy + (y - H / 2) * scale;
     for &c, x in row {
-        let a = cx + (x - W / 2) as f64 * scale;
+        let a = cx + (x - W / 2) * scale;
         var p = 0.0;
         var q = 0.0;
         var n = 0;
@@ -23,7 +23,7 @@ fn render(row: u32[:], y: i64, cx: f64, cy: f64, zoom: f64) {
             p = t;
             n++;
         }
-        c = if n == MAX { 0 as u32 } else {
+        c = if n == MAX { 0 } else {
             let v = n * 7;
             ((v * 2 & 255) << 16 | (v & 255) << 8 | (120 + v / 2 & 255)) as u32
         };
