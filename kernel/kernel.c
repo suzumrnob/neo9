@@ -84,7 +84,7 @@ static u32 balloc(u32 at,u32 n,u32*got){u32 N=ID->blocks,b=0;if(at&&at<N&&!used(
 static Fd*fdp(u32 f){return(Fd*)blk(f);}
 static u32 fcap(Fd*f){u32 n=0;for(u32 i=0;i<f->nseg;i++)n+=f->seg[i].n;return n;}
 static u32 bmap(Fd*f,u32 b,u32*run){for(u32 i=0;i<f->nseg;i++){if(b<f->seg[i].n){*run=f->seg[i].n-b;return f->seg[i].lsn+b;}b-=f->seg[i].n;}return 0;}
-static i32 fgrow(u32 fd,u32 want){Fd*f=fdp(fd);u32 c=fcap(f);while(c<want){u32 g,at=f->nseg?f->seg[f->nseg-1].lsn+f->seg[f->nseg-1].n:0,ask=want-c;if(ask<(c>>2))ask=c>>2;if(ask>4096&&want-c<4096)ask=4096;u32 m=balloc(at,ask,&g);if(!m)return E_Full;if(at==g&&f->nseg)f->seg[f->nseg-1].n+=m;else{if(f->nseg>=500)return E_Full;f->seg[f->nseg].lsn=g;f->seg[f->nseg++].n=m;}c+=m;}mark(fd);return 0;}
+static i32 fgrow(u32 fd,u32 want){Fd*f=fdp(fd);u32 c=fcap(f);while(c<want){u32 g,at=f->nseg?f->seg[f->nseg-1].lsn+f->seg[f->nseg-1].n:0,ask=want-c;if(ask<(c>>2))ask=c>>2;if(ask>4096&&want-c<4096)ask=4096;u32 m=balloc(at,ask,&g);if(!m)return E_Full;if(at==g&&f->nseg)f->seg[f->nseg-1].n+=m;else{if(f->nseg>=500){for(u32 i=0;i<m;i++)setb(g+i,0);return E_Full;}f->seg[f->nseg].lsn=g;f->seg[f->nseg++].n=m;}c+=m;}mark(fd);return 0;}
 static void ftrim(u32 fd,u32 keep){Fd*f=fdp(fd);u32 c=0,i=0;for(;i<f->nseg;i++){u32 n=f->seg[i].n;if(c+n>keep){u32 k=keep>c?keep-c:0;for(u32 j=k;j<n;j++)setb(f->seg[i].lsn+j,0);f->seg[i].n=k;c+=k;}else c+=n;}u32 j=0;for(i=0;i<f->nseg;i++)if(f->seg[i].n)f->seg[j++]=f->seg[i];f->nseg=j;mark(fd);}
 // ディレクトリ
 static De*dent(Fd*d,u32 i){u32 r,b=bmap(d,i/64,&r);return(De*)blk(b)+i%64;}
@@ -253,6 +253,16 @@ EX(k_diskinfo) i32 k_diskinfo(u32 p){u32*o=(u32*)xbuf[p];o[0]=ID->blocks;o[1]=ID
 // ===== 画面側から呼ぶもの (鍵は回って待つ) =====
 EX(m_init) u32 m_init(u32 heapmb,u32 maxpages){heap0=(u32)__heap_base+65535&~65535;heap1=heap0+(heapmb<<20);disk0=heap1;((Hb*)heap0)->size=heap1-heap0;((Hb*)heap0)->free=1;Proc*q=&procs[0];q->state=P_RUN;q->prio=128;return disk0;}
 EX(m_format) i32 m_format(u32 blocks){if(!need(70))return-1;zero((void*)disk0,64*BSZ);Ident*d=ID;cpy(d->magic,"NEO9RBF1",8);d->blocks=blocks;d->bsz=BSZ;d->map=1;d->mapn=(blocks+32767)/32768;d->free=blocks;d->made=now0;scpy(d->name,(u8*)"NEO9",32);d->hint=1;if(!need(d->mapn+2))return-1;zero(blk(1),d->mapn*BSZ);for(u32 i=0;i<=d->mapn;i++)setb(i,1),mark(i);u32 r=newfd(A_D|0x3f);d->root=r;dadd(r,(u8*)"..",r);dadd(r,(u8*)".",r);mark(0);return 0;}
+// ----- 起動のときの点検 ----- 保存の途中でページが閉じると、どのファイルのものでもない領域が残る。根からたどり、空き表を実際の使い方に合わせる → 取り戻したブロックの数。おかしな所があれば何も変えずに -1
+static u8*cbit;static u32 cbad;
+static i32 inmem(u32 b){return b<ID->blocks&&(disk0>>16)+((b+1)*BSZ+65535>>16)<=__builtin_wasm_memory_size(0);}
+static i32 take(u32 b,u32 n){u32 N=ID->blocks;if(!n||b>=N||n>N-b)return 0;for(;n--;b++){if(cbit[b>>3]>>(b&7)&1)return 0;cbit[b>>3]|=1<<(b&7);}return 1;}
+static void cwalk(u32 fd,u32 dep){Fd*f=fdp(fd);if(f->nseg>500||dep>100){cbad++;return;}for(u32 i=0;i<f->nseg;i++)if(!take(f->seg[i].lsn,f->seg[i].n)||f->attr&A_D&&!inmem(f->seg[i].lsn+f->seg[i].n-1)){cbad++;return;}if(f->size>(u64)fcap(f)*BSZ){cbad++;return;}if(!(f->attr&A_D))return;
+u32 c=f->size/64;for(u32 i=0;i<c&&!cbad;i++){u32 b=dent(f,i)->fd;if(!b)continue;if(!inmem(b)){cbad++;return;}if(cbit[b>>3]>>(b&7)&1)continue;take(b,1);cwalk(b,dep+1);}}
+EX(m_check) i32 m_check(){Ident*d=ID;u32 N=d->blocks,z=d->mapn*BSZ,r=0,u=0;if(!N||N>262144||d->mapn<(N+32767)/32768||d->mapn>64||!inmem(d->map+d->mapn-1)||!inmem(d->root)||!(cbit=(u8*)kalloc(z)))return-1;zero(cbit,z);cbad=0;if(!take(0,1)||!take(d->map,d->mapn)||!take(d->root,1))cbad++;else cwalk(d->root,0);
+if(!cbad){for(u32 b=0;b<N;b++){u32 n=cbit[b>>3]>>(b&7)&1;u+=n;if(n!=(u32)used(b)){if(!n)r++;setb(b,n);}}d->free=N-u;d->hint=1;mark(0);}kfree((u32)cbit);return cbad?-1:(i32)r;}
+// ディスクを広げる。空き表が足りなければ、新しい所に作り直す
+EX(m_grow) i32 m_grow(u32 n){Ident*d=ID;u32 N=d->blocks,k=(n+32767)/32768,om=d->map,on=d->mapn;if(n>262144)return-1;if(n<=N)return 0;if(k<=on){d->blocks=n;d->free+=n-N;mark(0);return 1;}if(n<N+k||!need(N+k-1))return-1;zero(blk(N),k*BSZ);cpy(blk(N),blk(om),on*BSZ);d->map=N;d->mapn=k;d->blocks=n;d->free+=n-N;for(u32 i=0;i<k;i++)setb(N+i,1),mark(N+i);for(u32 i=0;i<on;i++)setb(om+i,0);mark(0);return 1;}
 EX(m_mount) i32 m_mount(){Ident*d=ID;static const char M[]="NEO9RBF1";for(int i=0;i<8;i++)if(d->magic[i]!=M[i])return-1;Proc*q=&procs[0];q->cwd=q->cxd=d->root;pathof(d->root,q->cwds,256);i32 e=0;u32 f=resolve(d->root,(u8*)"CMDS",&e);if(f){q->cxd=f;pathof(f,q->cxds,256);}return 0;}
 EX(m_mkdir) i32 m_mkdir(){m_lock();u32 par,dt,o;u8 l[56];i32 e=walk(ID->root,xbuf[0],&par,l,&dt,&o);if(!e)e=mkdirat(par,l);unlock();return e;}
 // ファイルを作り、n バイト分の場所を用意する → FD (続いていないこともあるので m_fmap で写す)
