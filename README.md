@@ -420,7 +420,8 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 - 優先度 (`setpr`) は記録だけです。どのスレッドをどのコアで動かすかは、ブラウザーと元の OS が決めます。
 - 利用者は 1 人だけです。ログインはありません。
 - プロセスは同時に 60 まで (スレッドも数え、スレッドを作れるのは合わせて 56 まで)、端末は 4 つまでです。
-- ディスクは最大 512 MB ほどで、メモリーの少ない端末では自動で小さくなります。
+- ディスクは最大 1 GB で、メモリーの少ない端末では自動で小さくなります。前からの小さいディスクは、中身をそのままに、開いたときに自動で広がります。
+- 開いたときに、どのファイルのものでもなくなった領域と、途中で止まった `cc` の残り (`/h0/TMP/cc…`) を片付けます。
 
 ## ファイル
 
@@ -457,6 +458,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 node tools/build.mjs
 node test/os.test.mjs
 node test/cc.test.mjs
+node test/disk.test.mjs     # ディスク (大きさ、点検、保存係)
 node test/thread.test.mjs   # スレッド
 node test/sdlmt.test.mjs    # SDL2 のスレッド
 node test/lang.test.mjs

@@ -7,7 +7,7 @@ const gz=async(b,t,max=Infinity)=>{const l=[];let n=0;const r=new Blob([b]).stre
 export class Machine{
 // o: {kmod, disk (disk.bin), spawn() → Worker, diskMB, spare}
 constructor(o){this.o=o;this.w=new Map();this.starting=0;this.mods=new Map();this.dead=new Map();this.spare=o.spare??4;
-let mb=o.diskMB??512;for(;;mb>>=1){try{this.kmem=new WebAssembly.Memory({initial:320,maximum:(mb+96)*16,shared:true});break;}catch(e){if(mb<=32)throw e;}}this.diskMB=mb;this.maxp=mb>=256?16384:4096;
+let mb=o.diskMB??1024;for(;;mb>>=1){try{this.kmem=new WebAssembly.Memory({initial:320,maximum:(mb+96)*16,shared:true});break;}catch(e){if(mb<=32)throw e;}}this.diskMB=mb;this.maxp=mb>=256?16384:4096;
 this.K=new WebAssembly.Instance(o.kmod,{env:{memory:this.kmem}}).exports;const K=this.K;K.__stack_pointer.value=K.k_stack(64);this.heapMB=o.heapMB??64;
 const base=(K.k_xbuf(63)>>>0)+65536,heap=this.heapMB;const need=Math.ceil((base+8*1048576+heap*1048576)/65536)+80;const cur=this.kmem.buffer.byteLength/65536;if(need>cur)this.kmem.grow(need-cur);this.view();
 K.k_time(Date.now());this.disk0=K.m_init(heap,0)>>>0;this.PR=K.k_procs()>>>0;this.PS=K.k_psize();this.xb=K.k_xbuf(0)>>>0;this.rpc=new SharedArrayBuffer(4*(256+1024));this.ri=new Int32Array(this.rpc);this.grave=new Set();}
@@ -15,9 +15,14 @@ view(){this.K?.memory;this.kmem.grow(0);this.u8=new Uint8Array(this.kmem.buffer)
 see(a){if(a>this.u8.length)this.view();}
 get blocks(){return Math.floor((this.kmem.buffer.byteLength>this.disk0?this.diskMB+96:0)*1048576-this.disk0>>>12)||0;}
 // ----- ディスク -----
-format(){const max=Math.min(262144,Math.floor(((this.diskMB+96)*1048576-this.disk0)/4096));const r=this.K.m_format(max);this.view();return r;}
+format(){const max=this.max();const r=this.K.m_format(max);this.view();return r;}
 // 保存してあったディスクの中身を戻す
-restore(buf){const u=new Uint8Array(buf);if(u.length<8192||dec.decode(u.subarray(0,8))!=='NEO9RBF1')return false;const max=Math.floor(((this.diskMB+96)*1048576-this.disk0)/4096);const want=new DataView(u.buffer,u.byteOffset).getUint32(8,true);if(u.length>max*4096)return false;const need=Math.ceil((this.disk0+u.length)/65536)-this.kmem.buffer.byteLength/65536;if(need>0)this.kmem.grow(need);this.view();this.u8.set(u,this.disk0);if(want>max)this.i32[this.disk0+8>>2]=want;return true;}
+restore(buf){const u=new Uint8Array(buf);if(this.room(u.subarray(0,4096),u.length)!==1)return false;this.u8.set(u,this.disk0);return true;}
+// 保存してあったディスク (先頭の 1 ブロックと、全体の大きさ) を入れる場所を用意する → 1 用意した 0 ディスクではない -1 大きすぎる
+room(head,size){if(size<8192||head.length<8||dec.decode(head.slice(0,8))!=='NEO9RBF1')return 0;if(size>this.max()*4096)return-1;const need=Math.ceil((this.disk0+size)/65536)-this.kmem.buffer.byteLength/65536;if(need>0)try{this.kmem.grow(need);}catch{return-1;}this.view();return 1;}
+max(){return Math.min(262144,Math.floor(((this.diskMB+96)*1048576-this.disk0)/4096));}
+// 読み込んだあとの手入れ: 迷子の領域と、途中で止まった cc の残りを片付け、今の大きさの上限まで広げる
+tidy(){const r=this.K.m_check();this.view();const x=(this.list('/h0/TMP')||[]).filter(f=>!f.dir&&/^cc\d+[-.]/.test(f.name));for(const f of x)this.del('/h0/TMP/'+f.name);const g=this.K.m_grow(this.max());this.view();return{lost:r,tmp:x.length,grown:g};}
 xstr(s,at=0){const b=enc.encode(s);this.u8.set(b,this.xb+at);this.u8[this.xb+at+b.length]=0;return b.length+1;}
 put(path,data,attr=0x0b){this.xstr(path);const f=this.K.m_put(data.length,attr);if(f<0)return f;this.view();let o=0;for(const[a,n]of this.segs(f,data.length)){this.u8.set(data.subarray(o,o+n),a);this.K.m_mark(a,n);o+=n;}return 0;}
 segs(f,size){this.see(this.K.m_fdp(f)+4096);const p=this.K.m_fdp(f)>>>0,n=this.i32[p+8>>2],r=[];for(let i=0;i<n&&size>0;i++){const a=this.disk0+(this.i32[p+64+i*8>>2]>>>0)*4096,l=Math.min(size,this.i32[p+68+i*8>>2]*4096);this.see(a+l);r.push([a,l]);size-=l;}return r;}
