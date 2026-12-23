@@ -47,6 +47,8 @@ static Proc procs[NPROC];static Path paths[NPATH];static Mod mods[NMOD];static P
 static u8 xbuf[NPROC][XBUF] __attribute__((aligned(16)));static u8 kstack[NPROC+4][32768] __attribute__((aligned(16)));
 static u32 self(){u32 a;__asm__("global.get __stack_pointer\nlocal.set %0":"=r"(a));return(a-1-(u32)kstack)>>15;}
 static u32 L(u32 p){return procs[p].lead?procs[p].lead:p;}
+static u32 dlp[NPROC];                                           // スレッドを使うプログラムの、つないだモジュールの帳面の場所 (プロセスのメモリーの中)
+EX(k_dlp) u32 k_dlp(){return(u32)dlp;}
 static u32 apf[NPROC];                                           // 追記で開いたパスの印
 static u32 runseq,idle,want;static double now0;
 static u32 heap0,heap1,disk0;                                    // ヒープの範囲、ディスクの始まり
@@ -218,7 +220,7 @@ typedef struct{u32 type,pid,ppid,st;double t;u8 name[32];}Ev;static Ev evs[1024]
 static void ev(u32 ty,u32 p,u32 st){Ev*e=&evs[evn%1024];e->type=ty;e->pid=p;e->ppid=procs[p].ppid;e->st=st;e->t=now0;cpy(e->name,procs[p].name,32);evn++;}
 EX(m_evs) u32 m_evs(){return(u32)evs;}EX(m_evn) u32 m_evn(){return evn;}
 static void kick(){if(idle)idle--;else __sync_fetch_and_add(&want,1);__sync_fetch_and_add(&runseq,1);__builtin_wasm_memory_atomic_notify((int*)&runseq,1);}
-static i32 fork_(u32 p,u32 plen,u32 mem){Proc*q=&procs[L(p)];i32 k=mlink(p,xbuf[p],1);if(k<0){return k;}if((mods[k].type>>4)!=1){mods[k].link--;mkill(k);return-E_BTyp;}u32 c=1;for(;c<NPROC&&procs[c].state;c++);if(c==NPROC){mods[k].link--;return-E_PrcFul;}Proc*n=&procs[c];u32 fut=n->fut;zero(n,sizeof*n);n->fut=fut;apf[c]=0;n->worker=~0u;n->ppid=L(p);n->mod=k;n->prio=q->prio;n->cwd=q->cwd;n->cxd=q->cxd;cpy(n->cwds,q->cwds,256);cpy(n->cxds,q->cxds,256);n->t0=now0;n->mem=mem;scpy(n->name,mods[k].name,32);for(int i=0;i<3;i++)if(q->path[i]){n->path[i]=q->path[i];paths[q->path[i]].ref++;}
+static i32 fork_(u32 p,u32 plen,u32 mem){Proc*q=&procs[L(p)];i32 k=mlink(p,xbuf[p],1);if(k<0){return k;}if((mods[k].type>>4)!=1){mods[k].link--;mkill(k);return-E_BTyp;}u32 c=1;for(;c<NPROC&&procs[c].state;c++);if(c==NPROC){mods[k].link--;return-E_PrcFul;}Proc*n=&procs[c];u32 fut=n->fut;zero(n,sizeof*n);n->fut=fut;apf[c]=dlp[c]=0;n->worker=~0u;n->ppid=L(p);n->mod=k;n->prio=q->prio;n->cwd=q->cwd;n->cxd=q->cxd;cpy(n->cwds,q->cwds,256);cpy(n->cxds,q->cxds,256);n->t0=now0;n->mem=mem;scpy(n->name,mods[k].name,32);for(int i=0;i<3;i++)if(q->path[i]){n->path[i]=q->path[i];paths[q->path[i]].ref++;}
 u32 o=len(xbuf[p])+1;if(plen>XBUF-1)plen=XBUF-1;for(u32 i=0;i<plen;i++)xbuf[c][i]=xbuf[p][o+i];xbuf[c][plen]=0;n->plen=plen;n->state=P_QUEUE;ev(1,c,0);kick();return c;}
 // ----- スレッド ----- 親とメモリーを分け合う、軽いプロセス。番号を持ち、一覧に並び、シグナルも受け取る。arg は始めの場所 (標準ライブラリーが決める)
 #define MAXRUN 56                                                // Worker の数の上限より少なく。始まらないスレッドを待って固まらないように
