@@ -10,8 +10,25 @@ typedef struct{
 #include "SDL_dynapi_procs.h"
 }T;
 #undef SDL_DYNAPI_PROC
-static T*t;static __attribute__((noinline,cold)) void ld(void){int m=F_Link("SDL2");if(m<0){I_Write(2,"SDL2: module not found\n",23);F_Exit(0x100|221);}t=((T*(*)(void))F_Entry(m,"api"))();}
+#ifdef _REENTRANT
+/* cc -pthread のとき (LIB/cc/mt/lib): 関数の表はスレッドごとなので、つなぐのもスレッドごと。スレッドを作る入口をモジュールに渡す */
+#include <pthread.h>
+#include <stdlib.h>
+#define TLS _Thread_local
+static void*go(void*);struct st{void(*f)(void*);void*p;};
+static int mk(void(*f)(void*),void*p,unsigned z,unsigned*o){struct st*s=malloc(sizeof*s);if(!s)return-1;s->f=f;s->p=p;pthread_attr_t a;pthread_attr_init(&a);pthread_attr_setstacksize(&a,!z?1<<20:z<1<<18?1<<18:(z+15&~15u));pthread_t t;int e=pthread_create(&t,&a,go,s);pthread_attr_destroy(&a);if(e)free(s);*o=(unsigned)t;return e;}
+static int tjoin(unsigned t){return pthread_join((pthread_t)t,0);}static int tdetach(unsigned t){return pthread_detach((pthread_t)t);}
+static const struct{int(*c)(void(*)(void*),void*,unsigned,unsigned*);int(*j)(unsigned),(*d)(unsigned);}H={mk,tjoin,tdetach};
+#define HOOK ((void(*)(const void*))F_Entry(m,"n9_threads"))(&H);
+#else
+#define TLS
+#define HOOK
+#endif
+static TLS T*t;static __attribute__((noinline,cold)) void ld(void){int m=F_Link("SDL2");if(m<0){I_Write(2,"SDL2: module not found\n",23);F_Exit(0x100|221);}HOOK t=((T*(*)(void))F_Entry(m,"api"))();}
 #define N if(__builtin_expect(!t,0))ld();
+#ifdef _REENTRANT
+static void*go(void*v){struct st s=*(struct st*)v;free(v);N s.f(s.p);return 0;}
+#endif
 #define SDL_DYNAPI_PROC_NO_VARARGS
 #define SDL_DYNAPI_PROC(rc,fn,params,args,ret) rc SDLCALL fn params{N ret t->fn args;}
 #include "n9procs.h"

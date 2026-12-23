@@ -29,7 +29,7 @@
 #define SDL_HIDAPI_DISABLED 1
 #define SDL_SENSOR_DUMMY 1
 #define SDL_LOADSO_DLOPEN 1
-#define SDL_THREADS_DISABLED 1
+#define SDL_THREAD_PTHREAD 1           /* 中身は neo9_thread.c */
 #define SDL_TIMER_UNIX 1
 #define SDL_FILESYSTEM_DUMMY 1
 #define SDL_POWER_HARDWIRED 1

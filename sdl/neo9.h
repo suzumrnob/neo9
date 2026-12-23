@@ -10,5 +10,5 @@ enum{WC_CLOSE=1,WC_TITLE,WC_SIZE,WC_CURSOR,WC_LOCK,WC_FULL,WC_RESIZABLE,WC_SCREE
 typedef struct{int type,a,b,c;}N9Event;
 /* 画面のスレッドと分け合う場所。mods/gfx.c の W と同じ並び */
 typedef struct{int ver,w,h,mode,dirty;uint32_t*back,*buf[3];int ready,frame,closed,mx,my,mb,head,tail,keepopen;const char*title;uint32_t hit[8];int rsv[5];uint32_t keys[8];N9Event ev[256];}N9Win;
-void NEO9_AudioPump(void);void NEO9_TimerPump(void);void NEO9_VSync(void);
+int NEO9_Threaded(void);void NEO9_AudioPump(void);void NEO9_TimerPump(void);void NEO9_VSync(void);
 #endif

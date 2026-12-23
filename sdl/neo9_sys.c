@@ -3,6 +3,8 @@
 #include "SDL_timer.h"
 #include "SDL_filesystem.h"
 #include "SDL_loadso.h"
+#include "SDL_thread.h"
+#include "../thread/SDL_systhread.h"
 #include "neo9.h"
 #include <stdio.h>
 /* ----- 時計 ----- */
@@ -10,12 +12,16 @@ static double t0;void SDL_TicksInit(void){if(!t0)t0=F_Tick();}void SDL_TicksQuit
 Uint64 SDL_GetTicks64(void){if(!t0)SDL_TicksInit();return(Uint64)(F_Tick()-t0);}Uint32 SDL_GetTicks(void){return(Uint32)SDL_GetTicks64();}
 Uint64 SDL_GetPerformanceCounter(void){return(Uint64)(F_Tick()*1e6);}Uint64 SDL_GetPerformanceFrequency(void){return 1000000000ull;}
 void SDL_Delay(Uint32 ms){double e=F_Tick()+ms;for(;;){NEO9_AudioPump();NEO9_TimerPump();double l=e-F_Tick();if(l<=0){F_ID();return;}F_Sleep(l>10?10:l);}}
-/* ----- タイマー ----- 時間が来ていれば、できごとの受け取りや待ちのときに呼ぶ */
-typedef struct T{int id;Uint32 iv;double at;SDL_TimerCallback f;void*p;struct T*next;}T;static T*timers;static int nid,inside;
-int SDL_TimerInit(void){return 0;}void SDL_TimerQuit(void){while(timers){T*t=timers;timers=t->next;SDL_free(t);}}
-SDL_TimerID SDL_AddTimer(Uint32 iv,SDL_TimerCallback f,void*p){T*t=SDL_calloc(1,sizeof*t);if(!t){SDL_OutOfMemory();return 0;}t->id=++nid;t->iv=iv;t->at=F_Tick()+iv;t->f=f;t->p=p;t->next=timers;timers=t;return t->id;}
-SDL_bool SDL_RemoveTimer(SDL_TimerID id){for(T**q=&timers;*q;q=&(*q)->next)if((*q)->id==id){T*t=*q;*q=t->next;SDL_free(t);return SDL_TRUE;}return SDL_FALSE;}
-void NEO9_TimerPump(void){if(inside||!timers)return;inside=1;double n=F_Tick();for(int g=0;g<64;g++){T*t;for(t=timers;t&&t->at>n;t=t->next);if(!t)break;int id=t->id;Uint32 r=t->f(t->iv,t->p);for(t=timers;t&&t->id!=id;t=t->next);if(!t)continue;if(!r)SDL_RemoveTimer(id);else{t->iv=r;t->at+=r;if(t->at<n-200)t->at=n+r;}}inside=0;}
+/* ----- タイマー ----- cc -pthread で作ったプログラムでは、専用のスレッド (TT) が呼ぶ。そうでなければ、できごとの受け取りや待ちのときに呼ぶ */
+typedef struct T{int id;Uint32 iv;double at;SDL_TimerCallback f;void*p;struct T*next;}T;static T*timers;static int nid,inside,tquit;static SDL_mutex*TM;static SDL_cond*TC;static SDL_Thread*TT;static SDL_SpinLock TL;
+static double timers_run(void);static int SDLCALL timerthread(void*u){SDL_LockMutex(TM);while(!tquit){double w=timers_run()-F_Tick();if(tquit)break;if(w>0)SDL_CondWaitTimeout(TC,TM,w>1e6?1000000:(Uint32)(w+.999));}SDL_UnlockMutex(TM);return 0;}
+int SDL_TimerInit(void){SDL_AtomicLock(&TL);if(!TM)TM=SDL_CreateMutex();if(NEO9_Threaded()&&!TT){if(!TC)TC=SDL_CreateCond();tquit=0;TT=SDL_CreateThreadInternal(timerthread,"SDLTimer",0,0);}SDL_AtomicUnlock(&TL);return 0;}
+void SDL_TimerQuit(void){if(TT){SDL_LockMutex(TM);tquit=1;SDL_CondSignal(TC);SDL_UnlockMutex(TM);SDL_WaitThread(TT,0);TT=0;}while(timers){T*t=timers;timers=t->next;SDL_free(t);}}
+SDL_TimerID SDL_AddTimer(Uint32 iv,SDL_TimerCallback f,void*p){T*t=SDL_calloc(1,sizeof*t);if(!t){SDL_OutOfMemory();return 0;}if(!TM||NEO9_Threaded()&&!TT)SDL_TimerInit();t->iv=iv;t->at=F_Tick()+iv;t->f=f;t->p=p;SDL_LockMutex(TM);int id=t->id=++nid;t->next=timers;timers=t;if(TT)SDL_CondSignal(TC);SDL_UnlockMutex(TM);return id;}
+SDL_bool SDL_RemoveTimer(SDL_TimerID id){SDL_bool r=SDL_FALSE;SDL_LockMutex(TM);for(T**q=&timers;*q;q=&(*q)->next)if((*q)->id==id){T*t=*q;*q=t->next;SDL_free(t);r=SDL_TRUE;break;}SDL_UnlockMutex(TM);return r;}
+/* 鍵を取って呼ぶ。コールバックの間は鍵を放す。次に呼ぶべき時刻を返す */
+void NEO9_TimerPump(void){if(TT||inside||!timers)return;inside=1;SDL_LockMutex(TM);timers_run();SDL_UnlockMutex(TM);inside=0;}
+static double timers_run(void){double n=F_Tick(),nx=1e300;for(int g=0;g<64;g++){T*t;for(t=timers;t&&t->at>n;t=t->next);if(!t)break;int id=t->id;Uint32 iv=t->iv;SDL_TimerCallback f=t->f;void*p=t->p;SDL_UnlockMutex(TM);Uint32 r=f(iv,p);SDL_LockMutex(TM);for(t=timers;t&&t->id!=id;t=t->next);if(!t)continue;if(!r)SDL_RemoveTimer(id);else{t->iv=r;t->at+=r;if(t->at<n-200)t->at=n+r;}}for(T*t=timers;t;t=t->next)if(t->at<nx)nx=t->at;return nx;}
 /* ----- ファイル ----- */
 struct N9FILE{int fd,err,rn,ri;double pos;unsigned char b[4096];};static struct N9FILE E={2};FILE*const n9_stderr=&E;
 FILE*fopen(const char*n,const char*m){char nb[600];if(!SDL_strncmp(n,"/tmp/",5)){SDL_snprintf(nb,sizeof nb,"/h0/TMP/%s",n+5);n=nb;}int up=SDL_strchr(m,'+')!=0,fd;if(*m=='r')fd=I_Open(n,up?3:1);else if(*m=='w')fd=I_Create(n,up?3:2,0x100|0x0b);else{fd=I_Open(n,up?3:2);if(fd<0)fd=I_Create(n,up?3:2,0x0b);else I_Seek(fd,0,2);}if(fd<0)return 0;FILE*f=SDL_calloc(1,sizeof*f);if(!f){I_Close(fd);return 0;}f->fd=fd;return f;}
