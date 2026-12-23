@@ -18,5 +18,6 @@ put('oob.goose','thread_fn w(n: i64) { var a: i32[>..] = [1]; print(a[n]); }\nfn
 put('over.goose','fn grow(a: u8[>..]&, n: i64) { a.resize(n, 1); }\nthread_fn w() { var a: u8[>..] = []; var n = 1000000; loop { grow(a, n); n += 1000000; } }\nfn main() { thread_wait(thread_spawn(w)); }\n');await T('goose over.goose',/data stack overflow: a value on worker 0's/);
 await T('goose run --debug thread_contained_many.goose',/200 returned, 100 aborted/);
 // 窓の見本
+for(const f of['hello','swarm','mandel_mt']){const r=await cmd(m,'goose build /h0/PKG/goose/samples/'+f+'.goose',60000);A(f+' に警告がない',/built/.test(r)&&!/warning/.test(r),r);}
 m.key(0,'goose /h0/PKG/goose/samples/mandel_mt.goose\r');for(let i=0;i<2000&&!(win?.n>5);i++)await sleep(20);A('窓に絵が出る',win?.n>5&&new Set(new Uint32Array(win.o.buffer)).size>50,win?.n);if(win){win.push(1,32,32,0);const n=win.n;for(let i=0;i<500&&win.n<n+3;i++)await sleep(20);A('切りかえ',win.n>=n+3,win.n);win.push(1,27,27,0);}A('ESC で終わる',await ready(m,0,8000),m.text().slice(-300));A('最後も残らない',await left());
 m.stop();console.log(`${ok} 成功, ${ng} 失敗`);process.exit(ng?1:0);
