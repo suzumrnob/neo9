@@ -153,7 +153,10 @@ SDL2。世の中のゲームやツールで広く使われている、窓・絵�
 初めてのときに、SDL の部品 (約 1.6 MB) を取り寄せます。SDL 本体は 1 つのモジュール SDL2 で、
 動くときに F$Link でつながります。画像・文字・音楽は、プログラムの中に入ります。
 SDL_Renderer の絵は GPU で描きます。OpenGL を使うプログラムは -lGL も付けます (help gl)。
-使えないもの: スレッド (SDL_CreateThread)、録音。
+スレッドは -pthread を付けます (SDL_CreateThread、鍵、セマフォなど)。
+  cc /h0/SAMPLES/mandel_mt.c -lSDL2 -pthread -o mandel_mt; mandel_mt
+  窓を開くことと描くことは main でします。
+使えないもの: 録音。
 @g3
 やさしい 3D。光、影、霧、つや、半透明、絵の貼り付けつき。GPU で描きます。
   C         #include <g3.h>        g3_open("題", 640, 400); g3_box(0,0,0, 1,1,1); g3_show();
