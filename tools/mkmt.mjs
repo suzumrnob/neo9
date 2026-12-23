@@ -1,7 +1,7 @@
 // スレッド (cc -pthread) の部品をまとめる: node tools/mkmt.mjs <wasi-sdk 32 を展開した場所>  → cc/mt.pkg.gz
 // 見出しは cc.pkg.gz のものと同じなので、違うもの (__config_site) とライブラリーだけを入れる
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {execFileSync} from 'node:child_process';import {gunzipSync,gzipSync,crc32} from 'node:zlib';
-const sdk=path.resolve(process.argv[2]),root=path.resolve(import.meta.dirname,'..');process.chdir(root);const VER='32.0-1',B='LIB/cc/mt';
+const sdk=path.resolve(process.argv[2]),root=path.resolve(import.meta.dirname,'..');process.chdir(root);const VER='32.0-2',B='LIB/cc/mt';
 const sys=sdk+'/share/wasi-sysroot',L=sys+'/lib/wasm32-wasip1-threads/',t=fs.mkdtempSync(path.join(os.tmpdir(),'n9mt-')),files=[];
 const dir=n=>files.push({n,a:0x80}),add=(n,b)=>files.push({n,a:0x0b,b});for(const d of['LIB','LIB/cc',B,B+'/include',B+'/lib',B+'/LICENSES'])dir(d);
 add(B+'/include/__config_site',fs.readFileSync(sys+'/include/wasm32-wasip1-threads/c++/v1/__config_site'));
