@@ -9,6 +9,8 @@
 #include <signal.h>
 #include <unistd.h>
 #include <pthread.h>
+#include <errno.h>
+#include <time.h>
 typedef struct { int si_code; void *si_addr; } n9_siginfo_t;
 #define siginfo_t n9_siginfo_t
 struct sigaction { union { void (*sa_handler)(int); void (*sa_sigaction)(int, siginfo_t *, void *); }; int sa_flags; int sa_mask; };
@@ -22,7 +24,25 @@ typedef struct { void *ss_sp; int ss_flags; size_t ss_size; } stack_t;
 #define SS_DISABLE 2
 #define SIGSTKSZ 8192
 static inline int sigaltstack(const stack_t *a, stack_t *b) { if (b) b->ss_flags = 0; return 0; }
-static inline int pause(void) { for (;;) __builtin_wasm_memory_grow(0, 0); }
+static inline int pause(void) { return usleep(100000); }
+/* コアの数 */
+__attribute__((import_module("os9"), import_name("F$Cores"))) int n9_cores(void);
+static inline long n9_sysconf(int n) { return n == _SC_NPROCESSORS_ONLN ? n9_cores() : sysconf(n); }
+#define sysconf n9_sysconf
+#ifdef _REENTRANT
+/* スレッドのスタックは 2 MB (大きさを決めずに作ると、標準ライブラリーの 128 KB になる) */
+#define GS_THREAD_STACK ((size_t)2 << 20)
+static inline int n9_pthread_create(pthread_t *t, const pthread_attr_t *a, void *(*f)(void *), void *p) {
+    pthread_attr_t d;
+    if (a) return pthread_create(t, a, f, p);
+    pthread_attr_init(&d);
+    pthread_attr_setstacksize(&d, GS_THREAD_STACK);
+    int e = pthread_create(t, &d, f, p);
+    pthread_attr_destroy(&d);
+    return e;
+}
+#define pthread_create n9_pthread_create
+#endif
 #include <wasi/api.h>
 /* 今いるディレクトリ */
 __attribute__((import_module("os9"), import_name("F$ID"))) int n9_id(void);
@@ -52,5 +72,7 @@ static inline ssize_t n9_readlink(const char *p, char *b, size_t n) {
     return (ssize_t)(k + l);
 }
 #define readlink n9_readlink
+#ifndef _REENTRANT
 #define flockfile(f) ((void)0)
 #define funlockfile(f) ((void)0)
+#endif
