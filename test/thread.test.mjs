@@ -44,5 +44,16 @@ await C('n1',H+'int main(){pthread_t t;printf("plain\\n");return 0;}','plain',{f
 // 速さ: 計算が本当に並ぶか
 await C('sp',H+`static double part(int k,int n){double s=0,h=1e-9;for(int i=k;i<1000000000;i+=n){double x=h*(i+.5);s+=4/(1+x*x);}return s*h;}static int N;static double r[8];static void*f(void*a){r[(int)a]=part((int)a,N);return 0;}static double run(int n){N=n;pthread_t t[8];double z=F_Tick();for(int i=0;i<n;i++)pthread_create(t+i,0,f,(void*)i);double s=0;for(int i=0;i<n;i++){pthread_join(t[i],0);s+=r[i];}if(fabs(s-3.14159265)>1e-6)puts("NG");return F_Tick()-z;}int main(){run(4);double a=run(1),b=run(4),c=run(4),d=run(4);fprintf(stderr,"%.0f %.0f %.0f\\n",b,c,d);if(c<b)b=c;if(d<b)b=d;printf("1: %.0f ms  4: %.0f ms  x%.1f\\n",a,b,a/b);}`);
 {const r=await cmd(m,'sp',60000);A('4 本で 2 倍より速い',+/x([\d.]+)/.exec(r)?.[1]>2,r);console.log(r);}
+// 別のスレッドが malloc したばかりの所を、すぐにまとめて写す (ブラウザーのエンジンが、伸びる前の大きさで検査して止めることがある。lib/mt.c)
+m.put('/h0/USER/fresh.c',Buffer.from(`#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdatomic.h>
+#define N 2000
+static _Atomic(char*) box;static atomic_int turn;static char out[70000];
+void*f(void*x){for(int i=0;i<N;i++){while(turn!=i*2);char*p=malloc(100000);p[65000]=1;box=p;turn=i*2+1;}return 0;}
+int main(){pthread_t h;pthread_create(&h,0,f,0);int s=0;for(int i=0;i<N;i++){while(turn!=i*2+1);__builtin_memcpy(out,box,65536);s+=out[65000];turn=i*2+2;}pthread_join(h,0);printf("fresh %d\\n",s);return 0;}
+`));{await cmd(m,'chd /h0/USER');await cmd(m,'cc fresh.c -pthread',30000);let n=0,r='';for(let i=0;i<10;i++){const q=await cmd(m,'fresh',15000);if(/fresh 2000/.test(q))n++;else r=q;}A('伸びたばかりのメモリーを写す',n===10,n+' '+r);}
 A('最後に残らない',live()==='1:shell',live());
 console.log(ok,'成功,',ng,'失敗');m.stop();process.exit(ng?1:0);
