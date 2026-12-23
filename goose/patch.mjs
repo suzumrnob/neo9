@@ -1,7 +1,8 @@
 // Goose のソースへの小さな変更。上流が変わって当たらなくなったら、止まって知らせる
 import fs from 'node:fs';import {execFileSync} from 'node:child_process';
 const [W,SRC]=process.argv.slice(2),ed=(f,a,b)=>{const p=W+'/'+f,s=fs.readFileSync(p,'utf8');if(!s.includes(a))throw new Error(`${f}: 変更する所が見つかりません: ${a}`);fs.writeFileSync(p,s.replace(a,()=>b));};
-const ver=execFileSync('git',['-C',SRC,'log','-1','--format=%h %cs'],{encoding:'utf8'}).trim();
+// 版は git から。zip で取ったソースのときは、環境変数 GOOSE_REV に「番号 日付」を入れる
+const ver=process.env.GOOSE_REV||execFileSync('git',['-C',SRC,'log','-1','--format=%h %cs'],{encoding:'utf8'}).trim();
 fs.writeFileSync(W+'/goose_version.h',`#define GOOSE_VERSION "neo9 (${ver})"\n`);
 fs.writeFileSync(W+'/build_paths.h','#pragma once\n#define GOOSE_STDLIB_PATH "/h0/PKG/goose/stdlib"\n');
 // 公式の部品 (gfx など) は、パッケージに組み立て済みで入れてある。無いものは、入れ方を知らせる
@@ -17,17 +18,62 @@ ed('typecheck_exprs.h','min(exitat + 1, stmts.size())','min<size_t>(exitat + 1, 
 const R='runtime_inline.h';
 ed(R,'typedef struct {\n    uint8_t *top;\n} gs_stack;','typedef struct {\n    uint8_t *top;\n    uint8_t *lim;   /* neo9 */\n} gs_stack;\n#define GS_N9TOP(s, v) (__extension__({ gs_stack *n9s = &(s); uint8_t *n9v = (v); if (n9v > n9s->lim) gs_stack_overflow(n9v); n9v; }))');
 ed(R,'    gs_regions[i].committed = p;','    gs_regions[i].committed = p;\n    stack->lim = p + usable;   /* neo9 */');
-ed(R,'    reserve -= reserve % gs_region_page;','    {   /* neo9 */\n        uint64_t n9 = (928ull << 20) / (uint64_t)(mainregions > 0 ? mainregions : 1) - gap;\n        if (n9 > (256ull << 20)) n9 = 256ull << 20;\n        if (reserve > n9) reserve = n9;\n    }\n    reserve -= reserve % gs_region_page;');
+// 仕事をするスレッド (thread_fn) があるときは、main に 384 MB、スレッドに合わせて 256 MB。1 つの山は 4 MB より小さくしないで、代わりに hardware_threads() の答えを減らす。その数を超えて同時に動くスレッドの山は 1 MB
+ed(R,'    reserve -= reserve % gs_region_page;',`    {   /* neo9 */
+        #ifdef _REENTRANT
+            /* スレッドを作る前に伸ばしておく (わけは lib/mt.c) */
+            for (size_t n = (size_t)896 << 20; n >= (size_t)64 << 20; n /= 2) {
+                void *all = malloc(n);
+                __asm__ volatile("" : "+r"(all));   /* 消されないように */
+                if (all) { free(all); break; }
+            }
+        #endif
+        uint64_t n9 = ((workerregions > 0 ? 384ull : 928ull) << 20) / (uint64_t)(mainregions > 0 ? mainregions : 1);
+        n9 = n9 > gap + (1ull << 20) ? n9 - gap : 1ull << 20;
+        if (n9 > (256ull << 20)) n9 = 256ull << 20;
+        if (reserve > n9) reserve = n9;
+        if (workerregions > 0) {
+            uint64_t w = (uint64_t)workerregions, all = 256ull << 20, c = (uint64_t)n9_cores(), most = all / (w * (gap + (4ull << 20)));
+            if (c > most) c = most;
+            if (c < 1) c = 1;
+            uint64_t z = all / (w * c);
+            z = z > gap + (1ull << 20) ? z - gap : 1ull << 20;
+            if (z > reserve) z = reserve;
+            gs_n9w = (size_t)(z - z % gs_region_page);
+            gs_n9cap = (int64_t)c;
+        }
+    }
+    reserve -= reserve % gs_region_page;`);
+ed(R,'static size_t gs_region_usable, gs_region_gap, gs_region_reserve, gs_region_page;','static size_t gs_region_usable, gs_region_gap, gs_region_reserve, gs_region_page;\nstatic size_t gs_n9w;       /* neo9: スレッドの山 1 つの大きさ */\nstatic int64_t gs_n9cap;    /* neo9: スレッドの数の目安 */\nstatic int64_t gs_n9live;   /* neo9: 今動いているスレッドの数 */\nstatic GS_TLS int64_t gs_n9rank;   /* neo9: 自分が始まったとき、何本目だったか */');
+ed(R,'    size_t usable = gs_region_limit(gs_region_reserve);\n    uint8_t *p;','    size_t usable = gs_region_limit(gs_region_reserve);\n    if (gs_current_thread_id >= 0 && gs_n9w) {   /* neo9 */\n        size_t n9 = gs_n9rank <= gs_n9cap ? gs_n9w : GS_REGION_MIN;\n        if (usable > n9) usable = n9;\n    }\n    uint8_t *p;');
+ed(R,'    if (r->usable < gs_region_reserve) {','    if (r->usable < gs_region_reserve && gs_current_thread_id < 0) {');
+ed(R,'        gs_thread_cap = spare > workerregions ? spare / workerregions : 1;','        gs_thread_cap = spare > workerregions ? spare / workerregions : 1;\n        if (gs_n9cap && gs_n9cap < gs_thread_cap) gs_thread_cap = gs_n9cap;   /* neo9 */');
+ed(R,'    gs_regions_begin(gs_workerregions);','    gs_n9rank = __atomic_add_fetch(&gs_n9live, 1, __ATOMIC_SEQ_CST);   /* neo9 */\n    gs_regions_begin(gs_workerregions);');ed(R,'    free(t->args);\n    gs_release_regions();','    free(t->args);\n    gs_release_regions();\n    __atomic_sub_fetch(&gs_n9live, 1, __ATOMIC_SEQ_CST);   /* neo9 */');
+// neo9 で一度に動けるスレッドは 56 本まで。いっぱいのときは、どれかが終わるのを待ってから作る。3 秒のあいだ 1 本も終わらなければ、あきらめる
+ed(R,'            if (!failed) failed = pthread_create(&handle, &attr, gs_thread_main, t);',`            if (!failed) failed = pthread_create(&handle, &attr, gs_thread_main, t);
+            for (int64_t tries = 0, was = -1; failed == EAGAIN && tries < 300; tries++) {   /* neo9 */
+                int64_t now = 0;
+                for (gs_thread *o = gs_threads; o; o = o->next) now++;
+                if (now != was) tries = 0, was = now;
+                struct timespec at;
+                clock_gettime(CLOCK_REALTIME, &at);
+                if ((at.tv_nsec += 10000000) >= 1000000000) at.tv_nsec -= 1000000000, at.tv_sec++;
+                pthread_cond_timedwait(&gs_threads_done, &gs_threads_mutex, &at);
+                failed = pthread_create(&handle, &attr, gs_thread_main, t);
+            }`);
 // 山の先頭を書き戻すたびに、はみ出していないかを確かめる (保護ページの代わり)
-ed('main.cpp','    return out;\n        };\n        if (!outfile.empty() && !nocgen) {','    return N9Tops(out);\n        };\n        if (!outfile.empty() && !nocgen) {');
+ed('main.cpp','    return out;\n        };\n        if (!outfile.empty() && !nocgen) {','    return N9Locals(N9Tops(out));\n        };\n        if (!outfile.empty() && !nocgen) {');
 ed('main.cpp','\nint Main(int argc, char **argv) {','\n#include "n9main.h"\n\nint Main(int argc, char **argv) {');
 fs.copyFileSync(new URL('n9main.h',import.meta.url),W+'/n9main.h');
 ed('main.cpp','    return goose::Main(argc, argv);\n}','    return goose::N9Run(argc, argv);\n}');
-// C コンパイラーに渡す引数。スレッドがないので par for は普通の繰り返しになる
-ed('build.h','            f = { "-O2" };\n        }','            f = { "-O2" };\n        }\n        for (auto x : { "-w", "-I/h0/PKG/goose/rt", "-include", "/h0/PKG/goose/rt/neo9_rt.h" }) f.push_back(x);');
+// C コンパイラーに渡す引数。スレッドか par for を使うプログラムにだけ -pthread を付け、実行時の部品も別に作る
+ed('build.h','            f = { "-O2" };\n        }','            f = { "-O2" };\n        }\n        for (auto x : { "-w", "-I/h0/PKG/goose/rt", "-include", "/h0/PKG/goose/rt/neo9_rt.h" }) f.push_back(x);\n        if (opts.mt) f.push_back("-pthread");');
+ed('build.h',"the program's C is built for\n","the program's C is built for\n    bool mt = false;          // neo9: スレッドを使う\n");
+ed('build.h','b.opts.debug ? "debug" : "release");','b.opts.debug ? "debug" : "release", b.opts.mt ? "-mt" : "");');
+ed('main.cpp','        if (jit && !nocgen) {\n            // TinyCC','        buildopts.mt = cg.usesthreads || cg.usespar;\n        if (jit && !nocgen) {\n            // TinyCC');
 ed('build.h','    if (!opts.dryrun) fprintf(msgs, "built','    if (!opts.dryrun && !n9quiet) fprintf(msgs, "built');ed('build.h','namespace goose {','namespace goose {\ninline bool n9quiet = false;');
 ed('build.h','vector<string> libs = { "-lm", "-pthread" };','vector<string> libs = { "/h0/PKG/goose/rt/n9gfx.o", "-lwasi-emulated-signal", "-lwasi-emulated-process-clocks", "-lwasi-emulated-getpid", "-Wl,-z,stack-size=8388608" };');
-ed(R,'#if (GS_NEED_THREADS || GS_NEED_PAR) && !defined(__TINYC__)','#if (GS_NEED_THREADS || GS_NEED_PAR) && !defined(__TINYC__) && !defined(__wasi__)');
+ed(R,'#if (GS_NEED_THREADS || GS_NEED_PAR) && !defined(__TINYC__)','#if (GS_NEED_THREADS || GS_NEED_PAR) && !defined(__TINYC__) && (!defined(__wasi__) || defined(_REENTRANT))');
 // コンパイル用のスレッドは作らず、そのまま動く
 ed('main.cpp','pthread_create(&th, &attr, CompilerThreadMain, &t);','1;');ed('main.cpp','pthread_join(th, nullptr);','');
 ed('main.cpp','extern "C" void gs_raise_main_stack(void);','');ed('main.cpp','    gs_raise_main_stack();','');

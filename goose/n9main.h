@@ -47,6 +47,38 @@ static string N9Tops(const string &in) {
     return out;
 }
 
+// 繰り返しの中では、先頭を変数に持ったまま伸ばす: 「uint8_t *t6 = GS(…)->top; … t6 = t5;」。この変数を書きかえる所にも、同じ検査を入れる
+static string N9Locals(const string &in) {
+    string out;
+    out.reserve(in.size() + in.size() / 16);
+    size_t done = 0;
+    map<string, string> vars;       // 変数の名前 → 山
+    for (size_t at = 0; at < in.size();) {
+        auto end = in.find('\n', at);
+        if (end == string::npos) end = in.size();
+        if (in[at] == '}') vars.clear();        // 関数の終わり
+        size_t b = at;
+        while (b < end && in[b] == ' ') b++;
+        bool decl = in.compare(b, 9, "uint8_t *") == 0;
+        size_t n = decl ? b + 9 : b, e = n;
+        while (e < end && (isalnum((unsigned char)in[e]) || in[e] == '_')) e++;
+        if (b > at && e > n && in.compare(e, 3, " = ") == 0 && in[end - 1] == ';') {
+            auto name = in.substr(n, e - n), v = in.substr(e + 3, end - 1 - e - 3);
+            if (decl) {
+                vars.erase(name);
+                if (v.compare(0, 3, "GS(") == 0 && v.size() > 6 && v.compare(v.size() - 5, 5, "->top") == 0 && v.find(';') == string::npos) vars[name] = v.substr(0, v.size() - 5);
+            } else if (auto it = vars.find(name); it != vars.end() && v.find(';') == string::npos) {
+                out.append(in, done, e + 3 - done);
+                out += "GS_N9TOP(*(" + it->second + "), " + v + ");";
+                done = end;
+            }
+        }
+        at = end + 1;
+    }
+    out.append(in, done, string::npos);
+    return out;
+}
+
 int Main(int argc, char **argv);
 int Chain(const vector<string> &argv);
 

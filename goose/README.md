@@ -8,7 +8,7 @@
 
 | 場所 | 中身 |
 |---|---|
-| `patch.mjs` | 上流への小さな変更 (32 ビットのポインター、スレッドなし、メモリーの分け方、C コンパイラーへの引数) |
+| `patch.mjs` | 上流への小さな変更 (32 ビットのポインター、スレッド、メモリーの分け方、C コンパイラーへの引数) |
 | `n9process.cpp` `n9progress.cpp` `jit.h` | 差し替え: ほかの命令の起動、進み具合の表示、その場実行 (使わない) |
 | `n9main.h` | `goose x.goose` でそのまま実行する仕組みと、はみ出しの検査の埋め込み |
 | `rt/` | 作ったプログラムが使う見出しと、neo9 の窓・2D・音を使う `neo9.goose` |
@@ -16,6 +16,7 @@
 | `samples/` | 見本 |
 
 ```
+node tools/goose.mjs ../ext ../ext/wsdk/…    例外つきの libc++ とコンパイラーを、まとめて作る (cmake は要らない。Windows でもできる)。下の gooseeh.sh と goose.sh の代わり
 tools/gooseeh.sh ../ext        例外つきの libc++ (1 回だけ)
 (tools/spv2wgsl で) cargo build --release --target wasm32-wasip1   WGSL に直す命令 → ../ext/nagatool/target/ に置く
 tools/goose.sh ../ext          コンパイラー → ../ext/goose/goose.wasm
@@ -23,6 +24,7 @@ tools/goosegfx.sh ../ext       公式の部品 → ../ext/goose/pkgobj/libgfx.a 
 node tools/mkpkg.mjs ../ext goose
 node tools/mkpkg.mjs ../ext goosegames     (goose のあとで)
 node test/goose.test.mjs
+node test/goosemt.test.mjs                  (スレッド)
 python3 test/goosegfx.test.py ../ext/goose/src     (Chrome が要る)
 ```
 
@@ -30,7 +32,11 @@ python3 test/goosegfx.test.py ../ext/goose/src     (Chrome が要る)
 
 - データの山は、仮想メモリーの予約の代わりに、プロセスのメモリー (約 1 GB) を山の数で分けて使います。1 つの山は多くて 256 MB です。
 - もとの Goose は、はみ出しを保護ページで止めます。neo9 では、山の先頭を書き戻すたびに検査します。大きな繰り返しの途中では、止まるまでに少し遅れることがあります。
-- スレッドと `par for` の並列はありません (`par for` は普通の繰り返しとして動きます)。
+- スレッド (`thread_fn` `thread_spawn` と、`qput` `qget` の待ち行列) と `par for` は、neo9 のスレッドで動きます。使うプログラムにだけ、`cc` に `-pthread` を付けます。
+  - 一度に動けるのは、neo9 全体で 56 本までです。いっぱいのときは、どれかが終わるのを待ってから作ります。3 秒待っても 1 本も終わらなければ、`cannot create thread` で止まります。
+  - データの山は、`main` が合わせて 384 MB、スレッドが合わせて 256 MB です。`hardware_threads()` は、コアの数と、この 256 MB に入る数の、小さいほうを答えます。それより多く同時に動かすと、超えた分のスレッドの山は 1 つ 1 MB になります。
+  - スレッドの C のスタックは 2 MB です。
+- `trim_memory()` は、いつも `false` です (WebAssembly は、使い終わったメモリーを返せません)。
 - `physics` は 1 つのスレッドで計算します (いくつを頼んでも 1)。
 
 ## 公式の gfx・ui・audio・physics
