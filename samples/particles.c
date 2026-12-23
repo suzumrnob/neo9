@@ -9,7 +9,7 @@
 
 static const char *code =
 "struct P { pos: vec2f, vel: vec2f }\n"
-"struct U { mouse: vec2f, aspect: f32, push: f32, time: f32, n: u32 }\n"
+"struct U { mouse: vec2f, aspect: f32, push: f32, time: f32, dt: f32, gain: f32, n: u32 }\n"
 "@group(0) @binding(0) var<uniform> u: U;\n"
 "@group(0) @binding(1) var<storage, read_write> p: array<P>;\n"
 "@group(0) @binding(2) var<storage, read> q: array<P>;\n"
@@ -17,22 +17,26 @@ static const char *code =
 "@compute @workgroup_size(128) fn init(@builtin(global_invocation_id) g: vec3u) {\n"
 "  let i = g.x + g.y * 8388480u; if (i >= u.n) { return; }\n"
 "  let a = rnd(i) * 6.2831853; let r = sqrt(rnd(i + 77777777u)) * 0.9;\n"
-"  p[i].pos = vec2f(cos(a), sin(a)) * r; p[i].vel = vec2f(-sin(a), cos(a)) * 0.004;\n"
+"  p[i].pos = vec2f(cos(a), sin(a)) * r; p[i].vel = vec2f(-sin(a), cos(a)) * 0.5;\n"
 "}\n"
+"// 粒ごとに決まった半径の所を回ろうとする。だから、いつまでも 1 点には縮まない。速さは 1 秒あたりで、コマ数が違っても同じに動く\n"
 "@compute @workgroup_size(128) fn go(@builtin(global_invocation_id) g: vec3u) {\n"
 "  let i = g.x + g.y * 8388480u; if (i >= u.n) { return; }\n"
-"  var o = p[i]; let d = u.mouse - o.pos; let l = length(d) + 0.05;\n"
-"  o.vel += d / l * u.push * (0.00025 / (l + 0.25)) + vec2f(-d.y, d.x) * 0.00012;\n"
-"  o.vel *= 0.994; o.pos += o.vel;\n"
-"  if (abs(o.pos.x) > u.aspect * 1.2 || abs(o.pos.y) > 1.2) { o.vel = -o.vel * 0.5; }\n"
+"  var o = p[i]; let d = u.mouse - o.pos; let l = length(d); let h = rnd(i + 33333333u); let k = rnd(i + 55555555u);\n"
+"  let a = h * 6.2831853; let dir = select(vec2f(cos(a), sin(a)), d / max(l, 0.0001), l > 0.001);\n"
+"  let r = 0.06 + 0.8 * sqrt(h); let arm = sin(2.0 * atan2(d.y, d.x) + 9.0 * r + u.time * 0.8);\n"
+"  var want = dir * clamp((l - r * (1.0 + 0.2 * arm)) * 3.0, -1.5, 2.5) + vec2f(-dir.y, dir.x) * 0.5 / (0.35 + r);\n"
+"  if (u.push > 0.5) { want = -dir * (0.6 + 2.4 * k) * max(0.0, 1.0 - l / 2.6); }\n"
+"  o.vel += (want - o.vel) * (1.0 - exp(-u.dt * (1.5 + 4.0 * k + 4.0 * u.push)));\n"
+"  o.pos += o.vel * u.dt;\n"
 "  p[i] = o;\n"
 "}\n"
 "struct V { @builtin(position) pos: vec4f, @location(0) c: vec3f }\n"
 "@vertex fn vs(@builtin(vertex_index) i: u32) -> V {\n"
-"  let a = q[i]; let s = clamp(length(a.vel) * 60.0, 0.0, 1.0);\n"
-"  return V(vec4f(a.pos.x / u.aspect, a.pos.y, 0.0, 1.0), mix(vec3f(0.05, 0.12, 0.4), vec3f(1.0, 0.45, 0.12), s));\n"
+"  let a = q[i]; let s = clamp((length(a.vel) - 0.35) * 1.1, 0.0, 1.0);\n"
+"  return V(vec4f(a.pos.x / u.aspect, a.pos.y, 0.0, 1.0), mix(vec3f(0.12, 0.3, 1.0), vec3f(1.0, 0.45, 0.12), s) * u.gain);\n"
 "}\n"
-"@fragment fn fs(v: V) -> @location(0) vec4f { return vec4f(v.c * 0.35, 1.0); }\n";
+"@fragment fn fs(v: V) -> @location(0) vec4f { return vec4f(v.c, 1.0); }\n";
 
 static WGPUAdapter adapter; static WGPUDevice device;
 static void on_adapter(WGPURequestAdapterStatus s, WGPUAdapter a, WGPUStringView m, void *u, void *v) { adapter = a; }
@@ -77,13 +81,17 @@ int main(int argc, char **argv) {
     WGPUFragmentState fs = { .module = mod, .entryPoint = S("fs"), .targetCount = 1, .targets = &ct };
     WGPURenderPipeline draw = wgpuDeviceCreateRenderPipeline(device, &(WGPURenderPipelineDescriptor){ .layout = rp, .vertex = { .module = mod, .entryPoint = S("vs") }, .primitive.topology = WGPUPrimitiveTopology_PointList, .multisample = { .count = 1, .mask = 0xffffffff }, .fragment = &fs });
 
-    struct { float mx, my, aspect, push, time; unsigned n, pad[2]; } u = { 0, 0, (float)W / H, 1, 0, n };
+    // 明るさ (gain) は、粒が多いほど 1 つを暗くする。重なっても白くつぶれず、色が見える
+    struct { float mx, my, aspect, push, time, dt, gain; unsigned n; } u = { 0, 0, (float)W / H, 0, 0, 0, 90000.f / n, n };
+    if (u.gain > 0.8f) u.gain = 0.8f; if (u.gain < 0.02f) u.gain = 0.02f;
+    double start = gfx_time(), last = start;
     for (int frame = 0;; frame++) {
         GEvent ev; int quit = 0;
         while (gfx_event(&ev)) if (ev.type == EV_CLOSE || (ev.type == EV_KEY && ev.a == K_ESC)) quit = 1;
         if (quit) break;
         if (gfx_mousex() >= 0) { u.mx = (gfx_mousex() * 2.f / W - 1) * u.aspect; u.my = 1 - gfx_mousey() * 2.f / H; }
-        u.push = gfx_mouseb() ? -3 : 1; u.time = frame / 60.f;
+        double now = gfx_time(); u.dt = (now - last) / 1000; last = now; if (u.dt > 0.05f) u.dt = 0.05f;
+        u.push = gfx_mouseb() ? 1 : 0; u.time = (now - start) / 1000;
         wgpuQueueWriteBuffer(queue, ub, 0, &u, sizeof u);
         WGPUSurfaceTexture st = WGPU_SURFACE_TEXTURE_INIT; wgpuSurfaceGetCurrentTexture(surf, &st); if (!st.texture) continue;
         WGPUTextureView view = wgpuTextureCreateView(st.texture, 0);
