@@ -23,6 +23,7 @@ neo9 は、公開されている多くの成果の上に作られています。
 
 - `clang.wasm.gz`: LLVM / Clang / LLD 22.1.6 を WebAssembly にしたもの。[YoWASP](https://codeberg.org/YoWASP/clang) の npm パッケージ `@yowasp/clang` 22.0.0-git20695-13 より。Apache License 2.0 (LLVM の例外つき)。パッケージの組み立て部分は ISC License
 - `cc.pkg.gz`: wasi-libc (Apache 2.0 / MIT、もとの musl は MIT)、libc++ と libc++abi、compiler-rt (Apache 2.0、LLVM の例外つき)
+- `mt.pkg.gz`: 同じもののスレッド用 (`cc -pthread` で使う)。wasi-sdk 32 に入っているものに、`lib/mt.c` を足した
 - `sdl.pkg.gz`: SDL 2.32.10、SDL_image 2.8.8、SDL_ttf 2.24.0、SDL_mixer 2.8.1 ([libsdl-org](https://github.com/libsdl-org)、zlib License)。SDL のソースには `tools/mksdl.mjs` の中で 5 か所の変更を加え、neo9 用の窓・音・時計の部品 (`sdl/`) を足しています。条件の文書は `cc/*.pkg.gz` の中の `LIB/cc/LICENSES` にも入っています。SDL_image の中の stb_image・miniz・nanosvg・qoi、SDL_mixer の中の stb_vorbis・dr_flac・minimp3 は、パブリックドメインか MIT などの緩い条件です。FreeType は FreeType License (FTL)。この作品の一部は The FreeType Project (www.freetype.org) のコードを使っています
 - `DejaVuSans.ttf` (sdl.pkg.gz の中): DejaVu Fonts。Bitstream Vera の条件 (`DejaVu.txt`)
 - `gl/GLES3` `gl/KHR` `gl/GLES2/gl2ext.h`: OpenGL ES の見出し ([Khronos Group](https://github.com/KhronosGroup/OpenGL-Registry)、MIT License)。条件の文は各ファイルの先頭にあります

@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/096961e68be8d6b5",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/86a0d8292b542753",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -53,6 +53,28 @@
    "licenseDeclared": "Apache-2.0 WITH LLVM-exception",
    "copyrightText": "NOASSERTION",
    "comment": "入っている所: cc/cc.pkg.gz / 変更: なし / 条件の文書: LIB/cc/LICENSES/llvm-LICENSE.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-wasi-libc",
+   "name": "wasi-libc (スレッド用)",
+   "versionInfo": "wasi-sdk 32 (2fc32bc81b9f)",
+   "downloadLocation": "https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-32",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "licenseDeclared": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/mt.pkg.gz / 変更: あり: デバッグ情報を省き、空だった libpthread.a に lib/mt.c を入れた / commit 2fc32bc81b9f / 条件の文書: LIB/cc/mt/LICENSES/wasi-libc-LICENSE.txt LIB/cc/mt/LICENSES/wasi-libc-MIT.txt LIB/cc/mt/LICENSES/wasi-libc-musl-COPYRIGHT.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-libc-libc-abi-compiler-rt",
+   "name": "libc++ / libc++abi / compiler-rt (スレッド用)",
+   "versionInfo": "22.1.0",
+   "downloadLocation": "https://github.com/llvm/llvm-project",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0 WITH LLVM-exception",
+   "licenseDeclared": "Apache-2.0 WITH LLVM-exception",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/mt.pkg.gz / 変更: デバッグ情報を省いた / commit 4434dabb6991 / 条件の文書: LIB/cc/mt/LICENSES/llvm-LICENSE.txt"
   },
   {
    "SPDXID": "SPDXRef-SDL",
@@ -433,6 +455,18 @@
    "copyrightText": "NOASSERTION"
   },
   {
+   "SPDXID": "SPDXRef-file-cc-mt.pkg.gz",
+   "fileName": "./cc/mt.pkg.gz",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "9be556924a723f448db40191689cac1b7adfeb7e9f089bacc544b394dc2b3bab"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
    "SPDXID": "SPDXRef-file-cc-sdl.pkg.gz",
    "fileName": "./cc/sdl.pkg.gz",
    "checksums": [
@@ -563,6 +597,16 @@
    "spdxElementId": "SPDXRef-DOCUMENT",
    "relationshipType": "DESCRIBES",
    "relatedSpdxElement": "SPDXRef-LLVM-Clang-LLD"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-wasi-libc"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-libc-libc-abi-compiler-rt"
   },
   {
    "spdxElementId": "SPDXRef-DOCUMENT",
@@ -746,6 +790,16 @@
   },
   {
    "spdxElementId": "SPDXRef-file-cc-cc.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-libc-libc-abi-compiler-rt"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-mt.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-wasi-libc"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-mt.pkg.gz",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-libc-libc-abi-compiler-rt"
   },
