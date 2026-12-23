@@ -104,10 +104,12 @@ try{let c=module_(ki32[P+8>>2]);if(c.ext){const n=c.ext;c=cache.get(n);if(!c){co
 if(c.wasi){wargs=[name,...split(parm)];fdn=new Map();app=new Set();kstr('.');fdn.set(K.k_open(pid,129),'.');kstr('/h0');fdn.set(K.k_open(pid,129),'');}
 const imp={os9:sys,math:Math,wasi_snapshot_preview1:wasi,wasi_unstable:wasi};
 if(!c.im){inst=new WebAssembly.Instance(c.mod,imp);mem=inst.exports.memory;own=true;rp();inst.exports._start();}else{const need=c.mem+(ki32[P+56>>2]+63>>6);if(own){mem=null;own=false;}if(mem&&pu8.length<=2<<20){rp();pu8.fill(0);if(pu8.length<need*65536)mem.grow(need-pu8.length/65536);}else{mem=new WebAssembly.Memory({initial:need,maximum:NODE?16384:maxp,shared:true});post({t:'mem',w:id,mem});}rp();
-imp.env={memory:mem};inst=new WebAssembly.Instance(c.mod,imp);inst.exports._start();}st=0;}
+imp.env={memory:mem};inst=new WebAssembly.Instance(c.mod,imp);if(inst.exports.__n9warm)warm(ki32[K.k_modinfo(ki32[P+8>>2])+28>>2]);inst.exports._start();}st=0;}
 catch(e){if(e===EXIT)st=EXIT.status;else{const m=String(e.message||e);st=e instanceof Fault||/memory|bounds/i.test(m)&&!/table/i.test(m)?102:/divi|remainder|unrepresentable|overflow/i.test(m)&&!/stack/i.test(m)?105:/stack|recursion/i.test(m)?106:/unreachable/i.test(m)?104:103;err(`${name}: ${e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError?'cannot start - ':''}${m}\n`);}}
 for(const k of links.keys())K.k_unlink(pid,k);inst=null;links=null;}while(chain);
 now();big=!own&&mem&&mem.buffer.byteLength>16<<20;if(own){mem=null;own=false;}K.k_exit(p,st,big?0:1);return big;}
+// 準備運動 (lib/warm.c): 新しいプログラムの最初の 1 回だけ、ループを持つ関数の最適化を先に始めさせる。どれが済んだかは全 Worker で共有する
+const warm=crc=>{crc=crc||1;let h=(crc>>>0)%512;for(let i=0;;i++,h=(h+1)%512){if(i===512)return;const s=256+h*2,o=Atomics.compareExchange(rpc,s,0,crc);if(o&&o!==crc)continue;if(!o){const t=performance.now(),b=inst.exports.__n9warm();const ms=Math.min(60,3+b/400);Atomics.wait(rpc,s+1,0,ms);Atomics.store(rpc,s+1,1);Atomics.notify(rpc,s+1);}else Atomics.wait(rpc,s+1,0,100);return;}};
 let maxp=16384,own=false;
 async function boot(d){id=d.id;kmem=d.kmem;rpc=new Int32Array(d.rpc);maxp=d.maxp;K=new WebAssembly.Instance(d.kmod,{env:{memory:kmem}}).exports;K.__stack_pointer.value=K.k_stack(id);rk();PR=K.k_procs()>>>0;PS=K.k_psize();for(const[c,m]of d.mods||[])cache.set(c,m);K.k_newworker();post({t:'up',w:id});for(;;)if(await run(K.k_getwork())){post({t:'done',w:id});if(!NODE)self.close();return;}}
 const on=d=>{if('ext'in d){extw?.(d.ext);extw=null;}else boot(d);};

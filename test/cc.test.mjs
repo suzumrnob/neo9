@@ -6,6 +6,7 @@ await ready(m);await T('chd /h0/USER','');
 for(const[f,w]of[['hello.c',/こんにちは、neo9/],['primes.c',/5761455 個/],['parallel.c',/pi = 3\.14159265/],['words.cc',/^\d+ +if\n[\s\S]*\n\d+ +return/],['simd.c',/SIMD \d+ ms/],['speed.c',/mainloop/]]){await T('cc /h0/SAMPLES/'+f,'');await T(f.replace(/\..*/,''),w);}
 await T('hello "a b" c',/引数 1: a b\n引数 2: c/);
 await T('cc -sub /h0/SAMPLES/curve.c; plot curve -8 8',/矩形波[\s\S]*[⠁-⣿]/);await T('ident curve',/Subroutine/);
+A('準備運動',WebAssembly.Module.exports(new WebAssembly.Module(m.get('/h0/USER/speed'))).some(e=>e.name==='__n9warm'));
 // まちがい
 put('e.c','int main(){return x;}\n');await T('cc e.c',/e\.c:1:19: error: use of undeclared identifier 'x'/);await T('(cc e.c; echo NO)',r=>!/^NO/m.test(r));put('u.c','int nai();int main(){return nai();}\n');await T('cc u.c',/undefined symbol: nai/);await T('dir /h0/TMP','');await T('cc none.c',/ERROR #216/);
 // いくつかのファイル

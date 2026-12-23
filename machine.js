@@ -8,7 +8,7 @@ constructor(o){this.o=o;this.w=new Map();this.starting=0;this.mods=new Map();thi
 let mb=o.diskMB??512;for(;;mb>>=1){try{this.kmem=new WebAssembly.Memory({initial:320,maximum:(mb+96)*16,shared:true});break;}catch(e){if(mb<=32)throw e;}}this.diskMB=mb;this.maxp=mb>=256?16384:4096;
 this.K=new WebAssembly.Instance(o.kmod,{env:{memory:this.kmem}}).exports;const K=this.K;K.__stack_pointer.value=K.k_stack(64);this.heapMB=o.heapMB??64;
 const base=(K.k_xbuf(63)>>>0)+65536,heap=this.heapMB;const need=Math.ceil((base+8*1048576+heap*1048576)/65536)+80;const cur=this.kmem.buffer.byteLength/65536;if(need>cur)this.kmem.grow(need-cur);this.view();
-K.k_time(Date.now());this.disk0=K.m_init(heap,0)>>>0;this.PR=K.k_procs()>>>0;this.PS=K.k_psize();this.xb=K.k_xbuf(0)>>>0;this.rpc=new SharedArrayBuffer(4*256);this.ri=new Int32Array(this.rpc);}
+K.k_time(Date.now());this.disk0=K.m_init(heap,0)>>>0;this.PR=K.k_procs()>>>0;this.PS=K.k_psize();this.xb=K.k_xbuf(0)>>>0;this.rpc=new SharedArrayBuffer(4*(256+1024));this.ri=new Int32Array(this.rpc);}
 view(){this.K?.memory;this.kmem.grow(0);this.u8=new Uint8Array(this.kmem.buffer);this.i32=new Int32Array(this.kmem.buffer);this.u16=new Uint16Array(this.kmem.buffer);this.f64=new Float64Array(this.kmem.buffer);}
 see(a){if(a>this.u8.length)this.view();}
 get blocks(){return Math.floor((this.kmem.buffer.byteLength>this.disk0?this.diskMB+96:0)*1048576-this.disk0>>>12)||0;}
@@ -36,7 +36,7 @@ spawn(){let id=-1;for(let i=0;i<60;i++)if(!this.w.has(i)){id=i;break;}if(id<0)re
 want(){return Atomics.load(this.i32,this.K.k_want()>>2);}
 // 足りなければ作る: 待っている仕事のぶんと、控えのぶん
 fill(){let idle=0;this.K.k_diskinfo(0);idle=this.i32[this.xb+24>>2];let n=this.want()+this.spare-idle-this.starting;while(n-->0&&this.w.size<60)this.spawn();}
-msg(e,m){switch(m.t){case'up':e.up=true;this.starting--;this.fill();break;case'want':this.fill();break;case'mem':e.mem=m.mem;break;case'done':this.w.delete(e.id);e.w.terminate?.();this.fill();break;case'sig':this.checksig();break;
+msg(e,m){switch(m.t){case'up':e.up=true;this.starting--;this.fill();break;case'want':this.fill();break;case'mem':e.mem=m.mem;break;case'done':this.ri.fill(0,256);this.w.delete(e.id);e.w.terminate?.();this.fill();break;case'sig':this.checksig();break;
 case'cpy':{let r=-224;const t=this.memof(m.pid);if(t){const u=new Uint8Array(t.buffer);r=m.from>=u.length?0:Math.min(m.n,u.length-m.from);this.u8.set(u.subarray(m.from,m.from+r),m.to);}Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);break;}
 case'ext':this.ext(m.name,m.term).then(x=>e.w.postMessage({ext:x}));break;case'pkg':this.pkg(m.name,m.term).then(r=>{this.view();Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;}this.onmsg?.(m);}
 echo(t,s){if(t<0)return;const b=enc.encode(s);this.u8.set(b,this.xb);this.K.m_echo(t,b.length);}
