@@ -6,7 +6,7 @@
 シェル     chd  chx  pd  ex  i=/w1  * メモ
 遊び       bench  mandel  plot fsin
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
-絵と音     help gfx  help snd
+絵と音     help gfx  help snd  help sdl
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
 くわしくは help dir のように打ちます。
@@ -134,6 +134,13 @@ time 命令 [引数...]   命令を実行して、かかった時間を出しま
   snd_tone(0, 440, 200)       チャンネル 0 で 440 Hz を 200 ミリ秒
   snd_play("T120 L8 CDEFG")   楽譜。C-B 音、R 休み、O < > 高さ、L 長さ、T 速さ、
                               V 大きさ 0-15、@ 音色 0-5、Q 切り方、, 次のチャンネル
+@sdl
+SDL2。世の中のゲームやツールで広く使われている、窓・絵・音・入力のライブラリーです。
+  cc game.c -lSDL2                       SDL.h を使うプログラムを作る
+  cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer     画像、文字、音楽も使う
+初めてのときに、SDL の部品 (約 1.6 MB) を取り寄せます。SDL 本体は 1 つのモジュール SDL2 で、
+動くときに F$Link でつながります。画像・文字・音楽は、プログラムの中に入ります。
+使えないもの: スレッド (SDL_CreateThread)、OpenGL、録音。
 @fixmod
 fixmod [-sub] ファイル.wasm [名前]
   ほかで作った WASI のプログラムなどを、neo9 のモジュールにします。

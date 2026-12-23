@@ -112,6 +112,23 @@ int main(void)
 - `gfx_show` を使わなければ、描いたそばから画面に出ます。`gfx_close` をしないで終わると、絵が残ります。
 - 窓は 1 つのプロセスに 1 つです。プロセスを分ければ、いくつでも開けます。
 
+## SDL2
+
+SDL2 は、世の中のゲームやツールで広く使われている、窓・絵・音・入力のライブラリーです。本物の SDL 2.32.10 を neo9 のモジュールにしてあるので、SDL 用に書かれた C と C++ のソースを、そのままコンパイルして動かせます。
+
+```
+cc game.c -lSDL2
+cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer
+```
+
+- 見本は `blocks.c` (ブロックくずし) と `sdltext.c` (文字、画像の保存、大きさの変わる窓) です。
+- SDL 本体は 1 つのモジュール `SDL2` で、初めて呼んだときに `F$Link` でつながります。いくつのプログラムが使っても、メモリーの中のコードは 1 つです。
+- 窓 (いくつでも)、全画面、マウスの固定、日本語配列のキーボード、ゲームパッド、タイマー、音のコールバックと `SDL_QueueAudio` が使えます。
+- 画像は PNG、JPEG、GIF、BMP、SVG など、音楽は WAV、OGG、MP3、FLAC です。文字は TrueType と OpenType の書体を使います (`/h0/SYS/DejaVuSans.ttf` が入ります)。
+- まだ使えないもの: スレッド (`SDL_CreateThread`)、OpenGL、録音、MIDI。絵は CPU で描きます。3D は次の段階です。
+
+確かめたこと: SDL に付いている公式の自動テストを neo9 の中でコンパイルして実行し、128 文字を超えるエラー文が短くなる 1 件を除いて通りました (OpenGL など対象外のものを除く)。また、公開されている SDL 版 Doom のソース ([doomgeneric](https://github.com/ozkl/doomgeneric)、84 ファイル) を、変更なしでコンパイルし、[Freedoom](https://freedoom.github.io/) のデータで動くことを確かめました (この作品には入っていません)。
+
 自分のモジュールも、同じ方法でどの言語からもつなげます。C で `EXPORT("名前")` を付けた関数を書いて `cc -sub` で作り、Pascal なら `procedure 名前(...); external 'モジュール名';` と書きます。
 
 ## 速さ
@@ -204,7 +221,9 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `term.js` `main.js` `index.html` `style.css` | 画面 |
 | `lang/` | BASIC09、Pascal、Modula-2 を C に直すコンパイラーと、実行時の部品 |
 | `samples/` | 見本 (`/h0/SAMPLES`) |
-| `cc/` | LLVM と標準ライブラリー。利用条件は `LICENSES/` |
+| `sdl/` `tools/mksdl.mjs` | SDL2 を neo9 のモジュールにする部品と組み立て |
+| `ring.js` | 音のスレッド (AudioWorklet) |
+| `cc/` | LLVM、標準ライブラリー、SDL2。利用条件は `LICENSES/` |
 | `saver.js` `sw.js` | ディスクの保存係、サービスワーカー |
 | `test/` | テスト |
 
@@ -216,6 +235,7 @@ node test/os.test.mjs
 node test/cc.test.mjs
 node test/lang.test.mjs
 node test/gfx.test.mjs
+node test/sdl.test.mjs
 python3 -m http.server      # http://localhost:8000/ で開く
 ```
 
@@ -224,8 +244,9 @@ python3 -m http.server      # http://localhost:8000/ で開く
 1. OS の芯 (できました)
 2. neo9 の中で使う言語 (できました。C、C++、BASIC09、Pascal、Modula-2)
 3. 窓と 2D の絵、音、マウス (できました)
-4. SDL ← 次はここ
-5. 3D (WebGL、WebGPU)
+4. SDL2 (できました)
+5. 3D (WebGL、WebGPU) ← 次はここ
 6. Qt
-7. モジュールを取り寄せる仕組み (パッケージ)
+7. モジュールやプログラムを取り寄せる仕組み (パッケージ)
 8. パソコンのプログラムとのパイプ (許したものだけ)
+9. Goose 言語 (C を作る新しい言語。作った C が動くことは確かめました)

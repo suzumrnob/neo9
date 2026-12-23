@@ -1,4 +1,4 @@
-import {Machine} from './machine.js';import {View} from './term.js';import {Windows} from './win.js';import {sound} from './snd.js';
+import {Machine} from './machine.js';import {View} from './term.js';import {Windows} from './win.js';import {sound,ring} from './snd.js';
 const $=s=>document.querySelector(s),dec=new TextDecoder(),enc=new TextEncoder();
 const say=t=>{$('#msg').textContent=t;$('#msg').classList.toggle('on',!!t);};
 const LS={get(k){try{return localStorage.getItem('neo9.'+k);}catch{return null;}},set(k,v){try{localStorage.setItem('neo9.'+k,v);}catch{}}};
@@ -15,7 +15,7 @@ const pull=async(u,f)=>{const r=await fetch(u);if(!r.ok)throw new Error(u+': '+r
 const loadExt=async(n,f)=>WebAssembly.compileStreaming(new Response(await pull(`cc/${n}.wasm.gz`,f),{headers:{'content-type':'application/wasm'}}));
 const loadPkg=async(n,f)=>new Response(await pull(`cc/${n}.pkg.gz`,f)).arrayBuffer();
 const decode=async d=>{const b=await createImageBitmap(new Blob([d]),{premultiplyAlpha:'none'}),c=new OffscreenCanvas(b.width,b.height).getContext('2d');c.drawImage(b,0,0);return c.getImageData(0,0,b.width,b.height);};
-m=new Machine({kmod,decode,loadExt,loadPkg,disk,diskMB:512,spare:Math.max(4,Math.min(8,navigator.hardwareConcurrency||4)),spawn:()=>new Worker('proc.js',{type:'module'})});globalThis.neo9=m;m.ui=new Windows(m,$('#wins'),$('#desk'));m.ui.back=()=>{if(matchMedia('(pointer:fine)').matches)kbd.focus({preventScroll:true});};m.onmsg=x=>{if(x.t==='snd')sound(x);};
+m=new Machine({kmod,decode,audio:ring,loadExt,loadPkg,disk,diskMB:512,spare:Math.max(4,Math.min(8,navigator.hardwareConcurrency||4)),spawn:()=>new Worker('proc.js',{type:'module'})});globalThis.neo9=m;m.ui=new Windows(m,$('#wins'),$('#desk'));m.ui.back=()=>{if(matchMedia('(pointer:fine)').matches)kbd.focus({preventScroll:true});};m.onmsg=x=>{if(x.t==='snd')sound(x);};
 let fresh=false;if(!(image&&image.byteLength&&m.restore(image))){m.format();m.install(true);fresh=true;}else if(m.version()!==m.diskver())m.install(false);
 m.mount();if(!saving)saver.postMessage({t:'run',kmem:m.kmem,kmod,disk0:m.disk0,fresh});else $('#l-disk').title=saving;
 view=new View($('#screen'),m);view.size=+LS.get('size')||(innerWidth<500?12:15);fit();ttys.push(0);m.start(0);tabs();say('');frame();
@@ -26,7 +26,7 @@ function tabs(){$('#ttys').replaceChildren(...ttys.map(i=>{const b=document.crea
 $('#newtty').onclick=()=>{if(!m)return;for(let i=1;i<4;i++)if(!ttys.includes(i)){ttys.push(i);ttys.sort();if(!m.term(i).refs)m.start(i);view.t=i;view.back=0;tabs();kbd.focus({preventScroll:true});return;}};
 const zoom=d=>{if(!view)return;view.size=Math.max(9,Math.min(30,view.size+d));LS.set('size',view.size);fit();};$('#smaller').onclick=()=>zoom(-1);$('#bigger').onclick=()=>zoom(1);
 // ----- プログラム -----
-const SRC=/\.(c|cc|cpp|cxx|b09|bas|pas|mod|def)$/i,ORDER=['hello.c','draw.c','ball.c','paint.c','music.c','gspeed.c','langs.c','primes.c','parallel.c','life.c','words.cc','simd.c','curve.c','speed.c'];
+const SRC=/\.(c|cc|cpp|cxx|b09|bas|pas|mod|def)$/i,ORDER=['hello.c','draw.c','ball.c','paint.c','music.c','blocks.c','sdltext.c','gspeed.c','langs.c','primes.c','parallel.c','life.c','words.cc','simd.c','curve.c','speed.c'];
 const progs=()=>{if(!m)return;const s=$('#c-sel'),v=s.value,g=(t,d,l)=>{const o=document.createElement('optgroup');o.label=t;for(const n of l)o.append(new Option(n,d+n));return o;};const sm=(m.list('/h0/SAMPLES')||[]).map(f=>f.name);s.replaceChildren(new Option('見本を選ぶ…',''),g('C / C++','/h0/SAMPLES/',[...ORDER.filter(n=>sm.includes(n)),...sm.filter(n=>SRC.test(n)&&!ORDER.includes(n))]),...[['BASIC09','BASIC09'],['Pascal','PASCAL'],['Modula-2','MODULA2']].map(([t,d])=>g(t,`/h0/SAMPLES/${d}/`,(m.list('/h0/SAMPLES/'+d)||[]).map(f=>f.name))),g('作ったもの (/h0/USER)','/h0/USER/',(m.list('/h0/USER')||[]).filter(f=>!f.dir&&SRC.test(f.name)).map(f=>f.name)));s.value=v;if(!$('#c-text').value)openprog('/h0/SAMPLES/hello.c');};
 const openprog=p=>{const d=m.get(p);if(!d)return;$('#c-text').value=dec.decode(d);$('#c-text').scrollTop=0;$('#c-name').value=p.split('/').pop();};
 $('#c-sel').onchange=e=>{if(e.target.value)openprog(e.target.value);};

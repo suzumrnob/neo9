@@ -1,6 +1,7 @@
 // cc: C と C++ のコンパイラー。中身は LLVM (clang と wasm-ld)。ファイルごとに別のプロセスで同時にコンパイルし、つないで neo9 のモジュールにする
 #include "os9.h"
-#define VER "22.1.6-1"
+#define VER "22.1.6-2"
+#define SDLVER "2.32.10-1"
 #define LIB "/h0/LIB/cc"
 static char buf[60000];static int n;static void add(const char*s){int q=strchr(s,' ')||!*s;if(n+(int)strlen(s)+4>(int)sizeof buf)die(E_MemFul,"cc");n+=sprintf(buf+n,q?"%s\"%s\"":"%s%s",n?" ":"",s);}
 static void adds(const char*s){char t[256];while(*s){int i=0;while(*s==' ')s++;while(*s&&*s!=' ')t[i++]=*s++;t[i]=0;if(i)add(t);}}
@@ -14,15 +15,15 @@ else if((a[1]=='I'||a[1]=='D'||a[1]=='U')&&!a[2]&&i+1<ac){pass[np++]=a;pass[np++
 else if(!strcmp(a,"-fno-strict-aliasing"))pass[np++]="-relaxed-aliasing";else if(!strcmp(a,"-pedantic")||a[1]=='W'||a[1]=='f'||a[1]=='D'||a[1]=='I'||a[1]=='U'||a[1]=='s'||a[1]=='w')pass[np++]=a;else{fprintf(stderr,"cc: unknown option %s\n",a);return 0x101;}if(np>240||nl>1000)die(E_MemFul,"cc");}
 if(!ni){puts("Usage: cc [-O0..-O3|-Os] [-o name] [-c|-S|-E] [-sub] [-Idir] [-Dname=val] [-Wall] [-ffast-math] [-v] file.c...");return 0;}
 for(int i=0;i<ni;i++){Stat s;int r=I_Stat(in[i],1,&s);if(r<0)die(r,in[i]);if(is(ext(in[i])," cc cpp cxx "))cxx=1;}
-if(!same(LIB "/version",VER)){int r=F_Pkg("cc");if(r<0)die(r,"cc");}I_MakDir("/h0/TMP");
-double t0=F_Tick();char obj[256][64];int pid=F_ID(),k=0;Opt o;int tty=I_GetStt(2,SS_Opt,&o)>=0&&o.type==3;char num[64];
+if(!same(LIB "/version",VER)){int r=F_Pkg("cc");if(r<0)die(r,"cc");}{int s=0,b=0;for(int i=0;i<nl;i++)if(!strncmp(ld[i],"-lSDL2",6)){s=1;if(!ld[i][6])b=1;}if(s){if(!same(LIB "/sdlver",SDLVER)){int r=F_Pkg("sdl");if(r<0)die(r,"SDL2");}if(!b)ld[nl++]="-lSDL2";}}int sdl=same(LIB "/sdlver",SDLVER);I_MakDir("/h0/TMP");
+double t0=F_Tick();char obj[256][64];int pid=F_ID(),k=0,early=0;Opt o;int tty=I_GetStt(2,SS_Opt,&o)>=0&&o.type==3;char num[64];
 for(int i=0;i<ni;i++){const char*e=ext(in[i]);if(is(e," o a ")){snprintf(obj[i],64,"%s",in[i]);continue;}int xx=is(e," cc cpp cxx ");if(!xx&&!is(e," c ll i ")){fprintf(stderr,"cc: %s: not a C or C++ file\n",in[i]);waitall(k);return 0x101;}
 const char*base=strrchr(in[i],'/');base=base?base+1:in[i];if(mode)if(out&&ni==1)snprintf(obj[i],64,"%s",out);else snprintf(obj[i],64,"%.*s.%s",(int)(strlen(base)-strlen(e)-1),base,mode==1?"o":"s");else snprintf(obj[i],64,"/h0/TMP/cc%d-%d.o",pid,i);
 n=0;adds("-cc1 -triple wasm32-unknown-wasip1");add(opt);add(mode==2?"-S":mode==3?"-E":"-emit-obj");adds("-disable-free -clear-ast-before-backend -mframe-pointer=none -ffp-contract=on -mconstructor-aliases -target-cpu generic -target-feature +simd128 -target-feature +bulk-memory -target-feature +nontrapping-fptoint -target-feature +sign-ext -target-feature +mutable-globals -fvisibility=hidden -fgnuc-version=4.2.1 -mllvm -wasm-enable-sjlj -exception-model=wasm -target-feature +exception-handling -target-feature +multivalue -target-feature +reference-types -ferror-limit 19");
 adds(sub?"-mrelocation-model pic -pic-level 2":"-mrelocation-model static");if(strcmp(opt,"-O0"))adds("-vectorize-loops -vectorize-slp");adds("-resource-dir " LIB " -isysroot " LIB);for(int q=0;q<np;q++)add(pass[q]);
-if(xx)adds("-internal-isystem " LIB "/include/c++/v1 -fdeprecated-macro");adds("-internal-isystem " LIB "/include -internal-isystem " LIB "/include/wasm32-wasip1 -internal-isystem /h0/DEFS");
-if(tty){add("-fcolor-diagnostics");snprintf(num,64,"-fmessage-length=%u",o.cols);add(num);}add("-main-file-name");add(base);if(mode!=3||out){add("-o");add(obj[i]);}add("-x");add(xx?"c++":!strcmp(e,"ll")?"ir":"c");add(in[i]);if(verb>0)fprintf(stderr,"clang %s\n",buf);int r=F_Fork("clang",buf,n,0);if(r<0)die(r,"clang");I_SetStt(2,SS_Fg,r);k++;}
-int bad=waitall(k);double t1=F_Tick();if(mode||bad){if(!mode)for(int i=0;i<ni;i++)if(obj[i][0]=='/'&&strncmp(obj[i],"/h0/TMP/cc",10)==0)I_Delete(obj[i],1);if(verb)fprintf(stderr,"compile %.0f ms\n",t1-t0);return bad?0x101:0;}
+if(xx)adds("-internal-isystem " LIB "/include/c++/v1 -fdeprecated-macro");if(sdl)adds("-internal-isystem " LIB "/include/SDL2");adds("-internal-isystem " LIB "/include -internal-isystem " LIB "/include/wasm32-wasip1 -internal-isystem /h0/DEFS");
+if(tty){add("-fcolor-diagnostics");snprintf(num,64,"-fmessage-length=%u",o.cols);add(num);}add("-main-file-name");add(base);if(mode!=3||out){add("-o");add(obj[i]);}add("-x");add(xx?"c++":!strcmp(e,"ll")?"ir":"c");add(in[i]);if(verb>0)fprintf(stderr,"clang %s\n",buf);int r=F_Fork("clang",buf,n,0);if(r<0)die(r,"clang");I_SetStt(2,SS_Fg,r);if(++k==12){early|=waitall(1);k--;}}   // 同時に走らせるのは 12 まで
+int bad=waitall(k)|early;double t1=F_Tick();if(mode||bad){if(!mode)for(int i=0;i<ni;i++)if(obj[i][0]=='/'&&strncmp(obj[i],"/h0/TMP/cc",10)==0)I_Delete(obj[i],1);if(verb)fprintf(stderr,"compile %.0f ms\n",t1-t0);return bad?0x101:0;}
 char name[256];if(out)snprintf(name,256,"%s",out);else{const char*b=strrchr(in[0],'/');b=b?b+1:in[0];const char*e=ext(b);snprintf(name,256,"%.*s",(int)(strlen(b)-(*e?strlen(e)+1:0)),b);}char tmp[64];snprintf(tmp,64,"/h0/TMP/cc%d.wasm",pid);
 n=0;adds("-m wasm32 --gc-sections --no-check-features --import-memory --shared-memory --max-memory=4294967296");if(!keep)add("--strip-all");if(tty)add("--color-diagnostics");if(sub)adds("--experimental-pic -shared --no-entry --unresolved-symbols=import-dynamic");else adds("--export-table --growable-table --export=__stack_pointer --stack-first -z stack-size=1048576 " LIB "/lib/crt1.o " LIB "/lib/n9crt.o");
 for(int i=0;i<ni;i++)add(obj[i]);if(!sub&&!keep&&strcmp(opt,"-O0"))add(LIB "/lib/n9end.o");for(int i=0;i<nl;i++)add(ld[i]);if(!sub){add("-L" LIB "/lib");if(cxx)adds("-lc++ -lc++abi");adds("-los9 -lsetjmp -lc -lclang_rt.builtins");}add("-o");add(tmp);if(verb)fprintf(stderr,"wasm-ld %s\n",buf);
