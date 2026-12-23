@@ -330,6 +330,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `sdl/` `tools/mksdl.mjs` | SDL2 を neo9 のモジュールにする部品と組み立て |
 | `ring.js` | 音のスレッド (AudioWorklet) |
 | `cc/` | LLVM、標準ライブラリー、SDL2。利用条件は `LICENSES/` |
+| `tools/stamp.mjs` → `version.json` | 公開したファイルの版。新旧が混ざらないようにする |
 | `saver.js` `sw.js` | ディスクの保存係、サービスワーカー |
 | `test/` | テスト |
 

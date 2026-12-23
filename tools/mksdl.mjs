@@ -34,4 +34,4 @@ globalThis.X={tmp,lib,add,IMG,TTF,MIX,fs,path,run};if(fs.existsSync('tools/mksdl
 const module_=(w,name,type)=>{const HM=50,u=w,pay=1+4+HM,o=Buffer.alloc(8+2+pay+u.length-8);o.set(u.subarray(0,8));o[8]=0;o[9]=pay;o[10]=4;o.write('neo9',11);const h=15;o.writeUInt16LE(0xcd87,h);o[h+2]=type;o[h+3]=0x81;o[h+4]=1;o.write(name,h+6);o.set(u.subarray(8),h+HM);o.writeUInt32LE(o.length,h+38);o.writeUInt32LE(0,h+42);o.writeUInt32LE(crc32(o.subarray(h+HM)),h+46);return o;};
 add('SYS/DejaVuSans.ttf',fs.readFileSync(process.env.FONT||'/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'));add('CMDS/SDL2',module_(wasm,'SDL2',0x21),0x2f);add('LIB/cc/sdlver',process.env.VER||'2.32.10-2');
 const head=[],body=[];let at=0;for(const f of files){head.push({n:f.n,a:f.a,s:f.data?.length??0,o:at});if(f.data){body.push(f.data);at+=f.data.length;}}const j=Buffer.from(JSON.stringify({ver:'sdl',files:head})),l=Buffer.alloc(8);l.write('N9DK');l.writeUInt32LE(j.length,4);const z=gzipSync(Buffer.concat([l,j,...body]),{level:9});fs.writeFileSync('cc/sdl.pkg.gz',z);console.log('cc/sdl.pkg.gz',z.length,'(',at,')');
-process.exit(0);
+(await import('./stamp.mjs')).stamp();process.exit(0);

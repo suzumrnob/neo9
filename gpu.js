@@ -1,6 +1,6 @@
 // GPU 係 (Web Worker)。プログラムが自分のメモリーの輪に書いた GL の命令 (mods/gl.c) を読んで、WebGL2 で描き、そのまま画面に出す。
 // 3D の窓 1 つに 1 つ。プログラムの計算とは別のスレッドなので、同時に進む
-import {OPS,AUTO} from './glops.js';
+let OPS,AUTO;
 let g,mem,cv,H,I,F,U,ring,RM,R,RF,R8,dead=0,over=0,tail=0,shared=true,busyraf=0,glerr=0,later=null;
 const M={sleep:5,swaps:6,shown:7,done:8,w:9,h:10,lost:12,frames:13,head:3,tail:4,res:16};
 const dec=new TextDecoder(),enc=new TextEncoder();
@@ -84,7 +84,7 @@ query(p){const q=ob(8,I[p]);if(I[p+1]===0x8866&&!g.getQueryParameter(q,0x8867)){
 drawElements(){}};
 const mx=(q,f,n)=>{let m=0;const c=g.getProgramParameter(q,n);for(let i=0;i<c;i++)m=Math.max(m,g[f](q,i).name.length+1);return m;};
 const UF=[,'uniform1fv','uniform2fv','uniform3fv','uniform4fv','uniform1iv','uniform2iv','uniform3iv','uniform4iv','uniform1uiv','uniform2uiv','uniform3uiv','uniform4uiv'],MF=['uniformMatrix2fv','uniformMatrix3fv','uniformMatrix4fv','uniformMatrix2x3fv','uniformMatrix3x2fv','uniformMatrix2x4fv','uniformMatrix4x2fv','uniformMatrix3x4fv','uniformMatrix4x3fv'];
-const TAB=[...OPS.map(o=>T[o]||(()=>{})),...AUTO.map(([n,js,s])=>{const e=[...s].map((c,i)=>{const a=`I[p+${i}]`;return c==='i'?a:c==='u'?a+'>>>0':c==='f'?`F[p+${i}]`:c==='b'?'!!'+a:c==='L'?`L(${a})`:`ob(${K[c]},${a})`;}).join(',');return`(p)=>{g.${js}(${e});}`;})].map(f=>typeof f==='function'?f:eval(f));
+let TAB;const table=()=>[...OPS.map(o=>T[o]||(()=>{})),...AUTO.map(([n,js,s])=>{const e=[...s].map((c,i)=>{const a=`I[p+${i}]`;return c==='i'?a:c==='u'?a+'>>>0':c==='f'?`F[p+${i}]`:c==='b'?'!!'+a:c==='L'?`L(${a})`:`ob(${K[c]},${a})`;}).join(',');return`(p)=>{g.${js}(${e});}`;})].map(f=>typeof f==='function'?f:eval(f));
 // ----- 命令を読む輪 -----
 let again=0,lasty=0;const shown=()=>{Atomics.add(H,M.shown,1);Atomics.notify(H,M.shown);};
 const ch=new MessageChannel(),soon=()=>ch.port2.postMessage(0);ch.port1.onmessage=()=>run();
@@ -95,7 +95,7 @@ if(over){dead=1;I=F=U=R=RF=R8=H=mem=null;return;}
 // 少しだけその場で待ち、来なければ手を離す
 Atomics.store(H,M.sleep,1);if(Atomics.load(H,M.head)===head&&(performance.now()-lasty>30||Atomics.wait(H,M.head,head,1.5)==='timed-out')){if(Atomics.waitAsync){const w=Atomics.waitAsync(H,M.head,head,200);if(w.async){if(!waiting){waiting=1;w.value.then(()=>{waiting=0;if(!dead){Atomics.store(H,M.sleep,0);run();}});}return;}}else if(Atomics.wait(H,M.head,head,8)==='timed-out'){soon();return;}}Atomics.store(H,M.sleep,0);}}
 const pub=()=>{if(Atomics.load(H,M.tail)!==tail){Atomics.store(H,M.tail,tail);Atomics.notify(H,M.tail);}};
-const start=d=>{mem=d.mem;views();cv=d.canvas;const b=d.hdr>>>0;H=new Int32Array(mem.buffer,b,16);ring=(H[1]>>>0)/4;RM=H[2]-1;R=new Int32Array(mem.buffer,b+64,4096);RF=new Float32Array(mem.buffer,b+64,4096);R8=new Uint8Array(mem.buffer,b+64,16384);
+const start=d=>{({OPS,AUTO}=d.ops);TAB=table();mem=d.mem;views();cv=d.canvas;const b=d.hdr>>>0;H=new Int32Array(mem.buffer,b,16);ring=(H[1]>>>0)/4;RM=H[2]-1;R=new Int32Array(mem.buffer,b+64,4096);RF=new Float32Array(mem.buffer,b+64,4096);R8=new Uint8Array(mem.buffer,b+64,16384);
 g=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});if(!g)return postMessage({r:-208});cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(H){Atomics.store(H,M.lost,1);for(const k of[M.shown,M.done,M.tail])Atomics.notify(H,k);}});
 for(const e of g.getSupportedExtensions())if(!/debug|lose/.test(e)){g.getExtension(e);EXT.push('GL_'+e.replace(/^WEBGL_compressed_texture_s3tc$/,'EXT_texture_compression_s3tc').replace(/^WEBGL_compressed_texture_astc$/,'KHR_texture_compression_astc_ldr'));if(e==='EXT_texture_filter_anisotropic')EXT.aniso=1;}EXT.push('GL_OES_vertex_array_object','GL_OES_depth_texture','GL_OES_element_index_uint');
 desk=H[14];SS=H[11]>0?Math.min(H[11],g.getParameter(g.MAX_SAMPLES)):0;try{const t=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,t);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(mem.buffer,b,16),g.STATIC_DRAW);g.uniform4fv(null,new Float32Array(mem.buffer,b,4));g.bindBuffer(g.ARRAY_BUFFER,null);g.deleteBuffer(t);}catch{shared=false;}

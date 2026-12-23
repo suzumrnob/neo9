@@ -50,3 +50,4 @@ for(const f of fs.readdirSync('samples')){if(f.includes('.')){add('SAMPLES/'+f,f
 const head=[],body=[];let at=0;for(const f of files){head.push({n:f.n,a:f.attr,s:f.data?.length??0,o:at});if(f.data){body.push(f.data);at+=f.data.length;}}
 const all=Buffer.concat(body),j=Buffer.from(JSON.stringify({ver:crc32(all).toString(16),js:JSL,files:head})),l=Buffer.alloc(8);l.write('N9DK');l.writeUInt32LE(j.length,4);fs.writeFileSync('disk.bin',Buffer.concat([l,j,all]));
 fs.rmSync(tmp,{recursive:true});console.log('kernel.wasm',fs.statSync('kernel.wasm').size,' disk.bin',at,'bytes',files.length,'files');
+console.log('version',(await import('./stamp.mjs')).stamp());
