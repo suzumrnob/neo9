@@ -177,6 +177,8 @@ cc shader.c -lSDL2 -lGL        SDL の窓で使う
 ```
 cc /h0/SAMPLES/particles.c -lwebgpu -o particles
 particles                      100 万個の粒。計算も描画も GPU だけで行う
+cc /h0/SAMPLES/particles_cpu.c -o particles_cpu
+particles_cpu                  同じ粒を、WebGPU を使わず CPU だけで。速さを比べられる
 ```
 
 - 世界で共通の C の見出し `webgpu.h` ([webgpu-native](https://github.com/webgpu-native/webgpu-headers)) が、そのまま使えます。パソコンの Dawn や wgpu-native 用に書いたプログラムと、同じ書き方です。
