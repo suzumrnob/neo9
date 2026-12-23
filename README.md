@@ -53,7 +53,21 @@ cc -sub curve.c ; plot curve
 - `/h0/SOURCE` には neo9 の命令のソース (シェルも cc も) があり、neo9 の中で作り直せます。
 - WASI のプログラムも動きます。ほかで作った `.wasm` を「ファイル」の板で取り込み、`fixmod prog.wasm` でモジュールにしてください。
 
-まだできないこと: C++ の例外 (`throw`)、スレッド (`pthread`)。並列に動かすときは `F$Fork` を使います (`/h0/SAMPLES/parallel.c`)。
+まだできないこと: C++ の例外 (`throw`)。
+
+### スレッド
+
+```
+cc /h0/SAMPLES/particles_mt.c -pthread -o particles_mt
+particles_mt                   粒の計算を、コアの数だけのスレッドで手分け。←→ で本数を変えて比べられる
+```
+
+- `-pthread` を付けると、`<pthread.h>`、`<semaphore.h>`、C11 の `<threads.h>`、C++ の `<thread>` や `<mutex>` が使えます。初めて使うときだけ、部品 (約 0.9 MB) を取り寄せます。
+- neo9 のスレッドは、**親とメモリーを分け合う軽いプロセス**です。自分の番号を持ち、`procs` に「(スレッド)」と付いて並びます。開いたファイルと作業ディレクトリは親と同じものです。
+- `main` が戻るか、どれかのスレッドが `exit` するか、誤りで止まるか、`kill` されると、プログラム全体が終わります。
+- 窓、3D、音など、モジュールをつなぐもの (`gfx` など) は、`main` からだけ使えます。計算を手分けして、描くのは `main` がします。
+- 使えないもの: `pthread_exit` (関数から `return` してください)、`pthread_kill`、`-sub` との組み合わせ。
+- メモリーを分けずに並列に動かすなら、これまでどおり `F$Fork` も使えます (`/h0/SAMPLES/parallel.c`)。
 
 ## BASIC09、Pascal、Modula-2
 
@@ -179,6 +193,8 @@ cc /h0/SAMPLES/particles.c -lwebgpu -o particles
 particles                      100 万個の粒。計算も描画も GPU だけで行う
 cc /h0/SAMPLES/particles_cpu.c -o particles_cpu
 particles_cpu                  同じ粒を、WebGPU を使わず CPU だけで。速さを比べられる
+cc /h0/SAMPLES/particles_mt.c -pthread -o particles_mt
+particles_mt                   CPU だけで、スレッドで手分けして
 ```
 
 - 世界で共通の C の見出し `webgpu.h` ([webgpu-native](https://github.com/webgpu-native/webgpu-headers)) が、そのまま使えます。パソコンの Dawn や wgpu-native 用に書いたプログラムと、同じ書き方です。
@@ -396,13 +412,13 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 - モジュール: `F$Link` `F$Load` `F$UnLink` `F$UnLoad` `F$GModDr` `F$CRC`
 - 時刻: `F$Time`
 - 窓と音 (`gfx` と `snd` の中で使うもの): `F$Win` `F$Glyph` `F$Decode` `F$Decoded` `F$Snd` `F$Pcm` `F$GL`
-- neo9 で足したもの: `I$Pipe` `I$Stat` `I$Attr` `I$Rename` `F$Entry` `F$Parm` `F$Tick` `F$TZ` `F$GInfo`
+- neo9 で足したもの: `I$Pipe` `I$Stat` `I$Attr` `I$Rename` `F$Entry` `F$Parm` `F$Tick` `F$TZ` `F$GInfo` `F$Cores`
 
 ## 分かっている違いと限り
 
 - 優先度 (`setpr`) は記録だけです。どのスレッドをどのコアで動かすかは、ブラウザーと元の OS が決めます。
 - 利用者は 1 人だけです。ログインはありません。
-- プロセスは同時に 60 まで、端末は 4 つまでです。
+- プロセスは同時に 60 まで (スレッドも数え、スレッドを作れるのは合わせて 56 まで)、端末は 4 つまでです。
 - ディスクは最大 512 MB ほどで、メモリーの少ない端末では自動で小さくなります。
 
 ## ファイル
@@ -428,6 +444,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `goose/` `tools/goose.sh` `tools/goosegfx.sh` | Goose の neo9 用の部品と組み立て |
 | `tools/spv2wgsl/` | Goose のシェーダーを WGSL に直す命令 (Rust の naga を使う) |
 | `ring.js` | 音のスレッド (AudioWorklet) |
+| `tools/mkmt.mjs` `lib/mt.c` | スレッド用の標準ライブラリーをまとめる (wasi-sdk 32 を使う) |
 | `cc/` | LLVM、標準ライブラリー、SDL2。利用条件は `LICENSES/` |
 | `tools/stamp.mjs` → `version.json` | 公開したファイルの版。新旧が混ざらないようにする |
 | `saver.js` `sw.js` | ディスクの保存係、サービスワーカー |
@@ -439,6 +456,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 node tools/build.mjs
 node test/os.test.mjs
 node test/cc.test.mjs
+node test/thread.test.mjs   # スレッド
 node test/lang.test.mjs
 node test/gfx.test.mjs
 node test/sdl.test.mjs
@@ -476,4 +494,4 @@ LLVM、SDL2、Qt、Doom など、公開されている成果を使っていま�
 9. Goose 言語 (できました)
 10. Goose の公式のグラフィックス (できました。`gfx` `ui` `audio` `physics`)
 11. WebGPU (できました。`webgpu.h` と計算シェーダー。Goose も WebGPU で動く)
-12. スレッド (次の課題)
+12. スレッド (C の `pthread` と C++ の `std::thread` ができました。SDL2 と Goose のスレッドはこれから)

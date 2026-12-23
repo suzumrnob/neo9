@@ -3,9 +3,9 @@
 const NODE=typeof process!=='undefined'&&!!process.versions?.node;
 let post,K,kmem,ku8,ki32,id,rpc;
 const cache=new Map(),EXIT={exit:1};
-let pid=0,P=0,XB=0,mem=null,pu8,pi32,inst=null,links=null,chain=null,first=true;
+let pid=0,lead=0,P=0,XB=0,mem=null,pu8,pi32,inst=null,links=null,chain=null,first=true;
 const rk=()=>{kmem.grow(0);ku8=new Uint8Array(kmem.buffer);ki32=new Int32Array(kmem.buffer);};
-const rp=()=>{pu8=new Uint8Array(mem.buffer);pi32=new Int32Array(mem.buffer);ki32[P+56>>2]=pu8.length>>10;};
+const rp=()=>{if(mem.buffer instanceof SharedArrayBuffer)mem.grow(0);pu8=new Uint8Array(mem.buffer);pi32=new Int32Array(mem.buffer);ki32[P+56>>2]=pu8.length>>10;};
 class Fault extends Error{}
 const chk=(a,n)=>{if((a>>>0)+(n>>>0)>pu8.length){rp();if((a>>>0)+(n>>>0)>pu8.length)throw new Fault('memory');}};
 const str=(a,at=0)=>{a>>>=0;chk(a,1);let e=pu8.indexOf(0,a);if(e<0){rp();e=pu8.indexOf(0,a);if(e<0)throw new Fault('memory');}if(e-a>4000)e=a+4000;const n=e-a;ku8.set(pu8.subarray(a,e),XB+at);ku8[XB+at+n]=0;return at+n+1;};
@@ -19,10 +19,10 @@ const end=r=>{if(ki32[P+20>>2])signal();return r;};
 const rd=(p,a,n,line)=>{a>>>=0;n>>>=0;chk(a,n);let t=0;for(;;){const r=K.k_read(pid,p,n-t,line);if(r<0)return end(t?t:r);const xa=ki32[P+44>>2]>>>0,xl=ki32[P+48>>2]>>>0;if(xa+xl>ku8.length)rk();pu8.set(ku8.subarray(xa,xa+xl),a+t);if(r===1)K.k_iodone(pid,p,0);t+=xl;if(r!==1||t>=n||line&&pu8[a+t-1]===10||!xl)return end(t);}};
 const wr=(p,a,n)=>{a>>>=0;n>>>=0;chk(a,n);let t=0;while(t<n){const file=K.k_ptype(pid,p)===1,m=file?n-t:Math.min(n-t,65536);if(!file){if(m<48)for(let i=0;i<m;i++)ku8[XB+i]=pu8[a+t+i];else ku8.set(pu8.subarray(a+t,a+t+m),XB);}const r=K.k_write(pid,p,m);if(r<0)return end(t?t:r);const xl=ki32[P+48>>2]>>>0;if(r===1){const xa=ki32[P+44>>2]>>>0;if(xa+xl>ku8.length)rk();ku8.set(pu8.subarray(a+t,a+t+xl),xa);K.k_iodone(pid,p,1);}t+=xl;if(!xl)break;}return end(t);};
 const out=(a,n)=>{chk(a,n);pu8.set(ku8.subarray(XB,XB+n),a>>>0);};
-const module_=k=>{const m=K.k_modinfo(k),crc=ki32[m+28>>2];let c=cache.get(crc);if(!c){const p=ki32[m+4>>2]>>>0,n=ki32[m+8>>2];const b=ku8.slice(p,p+n);const mod=new WebAssembly.Module(b);cache.set(crc,c={mod,mem:ki32[m+32>>2],dl:dylink(mod),js:WebAssembly.Module.customSections(mod,'js').length?dec.decode(WebAssembly.Module.customSections(mod,'js')[0]):'',im:WebAssembly.Module.imports(mod).some(i=>i.kind==='memory'),wasi:WebAssembly.Module.imports(mod).some(i=>i.module.startsWith('wasi_')),ext:WebAssembly.Module.customSections(mod,'ext').length?dec.decode(WebAssembly.Module.customSections(mod,'ext')[0]):''});if(cache.size>200)cache.delete(cache.keys().next().value);}return c;};
+const module_=k=>{const m=K.k_modinfo(k),crc=ki32[m+28>>2];let c=cache.get(crc);if(!c){const p=ki32[m+4>>2]>>>0,n=ki32[m+8>>2];const b=ku8.slice(p,p+n);const mod=new WebAssembly.Module(b);cache.set(crc,c={mod,mem:ki32[m+32>>2],dl:dylink(mod),js:WebAssembly.Module.customSections(mod,'js').length?dec.decode(WebAssembly.Module.customSections(mod,'js')[0]):'',im:WebAssembly.Module.imports(mod).some(i=>i.kind==='memory'),wasi:WebAssembly.Module.imports(mod).some(i=>i.module.startsWith('wasi_')),mt:WebAssembly.Module.exports(mod).some(e=>e.name==='wasi_thread_start'),ext:WebAssembly.Module.customSections(mod,'ext').length?dec.decode(WebAssembly.Module.customSections(mod,'ext')[0]):''});if(cache.size>200)cache.delete(cache.keys().next().value);}return c;};
 // 位置独立モジュールの必要な大きさ (dylink.0)
 const dylink=mod=>{const s=WebAssembly.Module.customSections(mod,'dylink.0');if(!s.length)return null;const u=new Uint8Array(s[0]);let i=0;const v=()=>{let r=0,h=0,b;do{b=u[i++];r|=(b&127)<<h;h+=7;}while(b&128);return r;};const o={mem:0,tab:0};while(i<u.length){const t=u[i++],n=v(),e=i+n;if(t===1){o.mem=v();v();o.tab=v();}i=e;}return o;};
-const link=k=>{let l=links.get(k);if(l){l.n++;return k;}const c=module_(k);if(!c.dl){K.k_unlink(pid,k);return-249;}const X=inst.exports,tab=X.__indirect_function_table;const mb=c.dl.mem?mem.grow(c.dl.mem+65535>>16)*65536:0,tb=tab.grow(c.dl.tab||0);rp();
+const link=k=>{if(lead){err('スレッドの中では、モジュール (gfx など) をつなげません。main で使ってください\n');return-208;}let l=links.get(k);if(l){l.n++;return k;}const c=module_(k);if(!c.dl){K.k_unlink(pid,k);return-249;}const X=inst.exports,tab=X.__indirect_function_table;const mb=c.dl.mem?mem.grow(c.dl.mem+65535>>16)*65536:0,tb=tab.grow(c.dl.tab||0);rp();
 const env={memory:mem,__indirect_function_table:tab,__stack_pointer:X.__stack_pointer,__memory_base:new WebAssembly.Global({value:'i32'},mb),__table_base:new WebAssembly.Global({value:'i32'},tb)};for(const i of WebAssembly.Module.imports(c.mod))if(i.module==='env'&&i.kind==='function')env[i.name]=X[i.name]||(typeof Math[i.name]==='function'?Math[i.name]:()=>{throw new Fault('unresolved '+i.name);});
 const gm={},gf={};for(const i of WebAssembly.Module.imports(c.mod)){const o=i.module==='GOT.mem'?gm:i.module==='GOT.func'?gf:null;if(!o)continue;let v=0;if(o===gm){const g=X[i.name];if(g instanceof WebAssembly.Global)v=g.value;}else if(typeof X[i.name]==='function'){v=tab.grow(1);tab.set(v,X[i.name]);}o[i.name]=new WebAssembly.Global({value:'i32',mutable:true},v);}
 const I=new WebAssembly.Instance(c.mod,{env,os9:sys,math:Math,wasi_snapshot_preview1:wasi,'GOT.mem':gm,'GOT.func':gf});for(const n in gm)if(!gm[n].value&&I.exports[n] instanceof WebAssembly.Global)gm[n].value=mb+I.exports[n].value;for(const n in gf)if(!gf[n].value&&typeof I.exports[n]==='function'){const e=tab.grow(1);tab.set(e,I.exports[n]);gf[n].value=e;}
@@ -30,7 +30,7 @@ I.exports.__wasm_apply_data_relocs?.();I.exports.__wasm_call_ctors?.();links.set
 // 画面のスレッドに頼んで待つ
 const rpcall=m=>{Atomics.store(rpc,id,-1);post({...m,w:id,pid});Atomics.wait(rpc,id,-1);return Atomics.load(rpc,id);};
 const tty=()=>K.k_getstt(pid,2,0)>=0&&ki32[XB>>2]===3?ki32[(XB>>2)+1]:-1;
-let extw=null;const ext=n=>new Promise(r=>{extw=r;post({t:'ext',name:n,w:id,pid,term:tty()});});
+let extw=null,thrw=null;const ext=n=>new Promise(r=>{extw=r;post({t:'ext',name:n,w:id,pid,term:tty()});});
 const forkargs=(m,q,n)=>{const o=str(m);n=Math.min(n>>>0,65000-o);chk(q,n);ku8.set(pu8.subarray(q>>>0,(q>>>0)+n),XB+o);return n;};
 const sys={
 'I$Open':(n,m)=>{str(n);return end(K.k_open(pid,m));},'I$Create':(n,m,a)=>{str(n);return end(K.k_create(pid,m,a));},'I$Close':p=>end(K.k_close(pid,p)),'I$Dup':p=>K.k_dup(pid,p),
@@ -41,9 +41,9 @@ const sys={
 'I$Stat':(n,m,b)=>{str(n);const r=K.k_stat(pid,m&4);if(r>=0)out(b,40);return end(r);},'I$Attr':(n,a)=>{str(n);return K.k_setattr(pid,a);},'I$Rename':(a,b)=>{str(b,str(a));return end(K.k_rename(pid));},
 'I$Pipe':a=>{chk(a,8);const r=K.k_pipe(pid);if(r<0)return r;pi32[a>>2]=r&255;pi32[(a>>2)+1]=r>>8;return 0;},
 'F$Fork':(m,q,n,k)=>{n=forkargs(m,q,n);now();const r=K.k_fork(pid,n,k);if(Atomics.load(ki32,K.k_want()>>2)>0)post({t:'want'});return end(r);},
-'F$Chain':(m,q,n,k)=>{n=forkargs(m,q,n);const r=K.k_chain(pid,n,k);if(r<0)return r;chain=1;throw EXIT;},
+'F$Chain':(m,q,n,k)=>{if(lead)return-208;n=forkargs(m,q,n);const r=K.k_chain(pid,n,k);if(r<0)return r;chain=1;throw EXIT;},
 'F$Wait':a=>{const r=K.k_wait(pid);if(r<0)return end(r);if(a){chk(a,4);pi32[a>>2]=r>>8;}return end(r&255);},'F$Exit':s=>quit(s),
-'F$Send':(p,s)=>{const r=K.k_send(pid,p,s);if(r>=0&&s!==1)post({t:'sig'});return end(r);},'F$Icpt':f=>{K.k_icpt(pid,f);return 0;},'F$Sleep':ms=>end(K.k_sleep(pid,ms)),'F$ID':()=>end(pid),'F$SPrior':(p,v)=>K.k_setprio(pid,p,v),
+'F$Send':(p,s)=>{const r=K.k_send(pid,p,s);if(r>=0&&s!==1)post({t:'sig'});return end(r);},'F$Icpt':f=>{K.k_icpt(pid,f);return 0;},'F$Sleep':ms=>end(K.k_sleep(pid,ms)),'F$Cores':()=>end(globalThis.navigator?.hardwareConcurrency||4),'F$ID':()=>end(lead||pid),'F$SPrior':(p,v)=>K.k_setprio(pid,p,v),
 'F$Time':()=>Date.now(),'F$Tick':()=>performance.now(),'F$TZ':()=>-new Date().getTimezoneOffset(),'F$Parm':(a,n)=>{const l=ki32[P+52>>2];if(a){n=Math.min(n,l);chk(a,n);pu8.set(parm.subarray(0,n),a>>>0);}return l;},
 'F$GPrDsc':(p,b)=>{if(p>>>0>=64||!ki32[PR+p*PS>>2])return-224;chk(b,PS);pu8.set(ku8.subarray(PR+p*PS,PR+p*PS+PS),b>>>0);return 0;},'F$GModDr':(b,n)=>{const c=K.k_mods(pid),m=Math.min(c*68,n);out(b,m);return c;},'F$GInfo':b=>{K.k_diskinfo(pid);out(b,64);return 0;},
 'F$Link':n=>{str(n);const k=K.k_link(pid,1);return end(k<0?k:link(k));},'F$Load':n=>{str(n);return end(K.k_load(pid));},'F$UnLink':k=>{const l=links.get(k);if(l&&!--l.n){links.delete(k);K.k_unlink(pid,k);return 0;}return l?0:-221;},'F$UnLoad':n=>{str(n);return end(K.k_unlink(pid,-1));},
@@ -65,7 +65,7 @@ const m=gc.measureText(s),b=Math.round(z),l=Math.ceil(Math.max(0,m.actualBoundin
 // ===== WASI の窓口 ===== 世の中の普通の wasm プログラム (C の標準ライブラリーや clang など) を、neo9 のシステムコールで動かす。
 // WASI のファイル番号は、neo9 のパス番号そのもの。3 は今いるディレクトリ、4 は一番上のディレクトリ
 const WE={201:8,203:8,200:33,207:48,208:70,214:2,215:44,216:44,218:20,221:44,245:64,248:51};
-let fdn,app,wargs;const we=r=>r>=0?0:WE[-r]??29;
+let fdn,wargs;const app={has:f=>K.k_app(pid,f,2),add:f=>K.k_app(pid,f,1),delete:f=>K.k_app(pid,f,0)};const we=r=>r>=0?0:WE[-r]??29;
 const DV=()=>dv.buffer===mem.buffer&&dv.byteLength?dv:(rp(),dv=new DataView(mem.buffer));let dv=new DataView(new ArrayBuffer(0));
 const w32=(a,v)=>{chk(a,4);DV().setUint32(a>>>0,v,true);},w64=(a,v)=>{chk(a,8);DV().setBigUint64(a>>>0,BigInt(Math.round(v)),true);};
 const wstr=(a,n)=>{chk(a,n);return dec.decode(pu8.slice(a>>>0,(a>>>0)+n));};
@@ -122,23 +122,31 @@ net(o){const r=rpcall({t:'net',term:tty(),...o});rk();return r;},core(n){const r
 exists(n){kstr(n);return K.k_stat(pid,0)>=0;},
 fork(n,a=[]){const b=text.encode(a.map(q1).join(' ')),o=kstr(n);ku8.set(b,XB+o);now();const c=K.k_fork(pid,b.length,0);if(Atomics.load(ki32,K.k_want()>>2)>0)post({t:'want'});if(c<0)return-c;K.k_setstt(pid,2,64,c);for(;;){const r=K.k_wait(pid);if(r===-255){K.k_getsig(pid);continue;}if(r<0)return 0;if((r&255)===c)return r>>8;}}});
 const JSF=new Map(),JSH=new Map();let jslist=[];const jsok=async s=>{if(!JSH.has(s)){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',text.encode(s)));JSH.set(s,[...h].map(x=>x.toString(16).padStart(2,'0')).join(''));}return jslist.includes(JSH.get(s));};
+// ===== スレッド ===== 親のプロセスのメモリーの上で、同じモジュールをもう 1 つ動かす (形は wasi-threads と同じ)
+const spawn={'thread-spawn':a=>{now();const r=K.k_thread(pid,a);if(Atomics.load(ki32,K.k_want()>>2)>0)post({t:'want'});return r;}};
+const group=st=>{rpcall({t:'gexit',lead,st});for(;;)Atomics.wait(rpc,id,Atomics.load(rpc,id));};// 画面側が、親と仲間ごと片付ける。ここからは戻らない
+async function thread(p){const arg=ki32[P+44>>2];const M=await new Promise(r=>{thrw=r;post({t:'thr',w:id,pid:p,lead});});if(M){mem=M;own=false;rp();let name='';for(let i=P+92;ku8[i];i++)name+=String.fromCharCode(ku8[i]);wargs=[name];fdn=new Map([[3,'.'],[4,'']]);links=new Map();EXIT.status=0;
+try{const c=module_(ki32[P+8>>2]);inst=new WebAssembly.Instance(c.mod,{os9:sys,math:Math,wasi_snapshot_preview1:wasi,wasi_unstable:wasi,wasi:spawn,env:{memory:mem}});inst.exports.wasi_thread_start(p,arg);}
+catch(e){if(e===EXIT)group(EXIT.status);let m=String(e.message||e);if(/null function|table index|signature|indirect call/i.test(m))m+=' (スレッドの中では、gfx などのモジュールは使えません)';err(name+': スレッド '+p+': '+m+'\n');group(trap(e,m));}}
+inst=null;links=null;mem=null;now();K.k_exit(p,0,1);return false;}
+const trap=(e,m)=>e instanceof Fault||/memory|bounds/i.test(m)&&!/table/i.test(m)?102:/divi|remainder|unrepresentable|overflow/i.test(m)&&!/stack/i.test(m)?105:/stack|recursion/i.test(m)?106:/unreachable/i.test(m)?104:103;
 const runjs=(c,crc,name)=>{let f=JSF.get(crc);if(!f)JSF.set(crc,f=new Function('os',c.js));f(jsos(name));};
 let PR,PS,parm;
 const err=s=>{const b=text.encode(s);ku8.set(b,XB);K.k_write(pid,2,b.length);};
-async function run(p){pid=p;P=PR+p*PS;XB=K.k_xbuf(p)>>>0;chain=null;ki32[P+84>>2]=id;let st=0,big=false,ch=0;
+async function run(p){pid=p;P=PR+p*PS;XB=K.k_xbuf(p)>>>0;chain=null;lead=ki32[P+60>>2];if(lead)return thread(p);let st=0,big=false,ch=0,mt=false,any=false;
 do{chain=null;EXIT.status=0;links=new Map();const pl=ki32[P+52>>2];parm=ku8.slice(XB,XB+pl);let name='';for(let i=P+92;ku8[i];i++)name+=String.fromCharCode(ku8[i]);
 try{let c=module_(ki32[P+8>>2]);if(c.ext){const n=c.ext;c=cache.get(n);if(!c){const mod=await ext(n);if(typeof mod==='string')throw new WebAssembly.LinkError(mod);cache.set(n,c={mod,mem:0,im:false,wasi:true});}}
 if(c.wasi){// 入れ替わる前のプログラムが開いたままのパスを閉じる (3 と 4 は下で開き直す)
-if(ch)for(let i=3;i<32;i++)K.k_close(pid,i);wargs=[name,...split(parm)];fdn=new Map();app=new Set();kstr('.');fdn.set(K.k_open(pid,129),'.');kstr('/h0');fdn.set(K.k_open(pid,129),'');}
-if(c.js){if(!await jsok(c.js))throw new WebAssembly.LinkError('this JavaScript module is not a part of neo9');own=true;mem=null;runjs(c,ki32[K.k_modinfo(ki32[P+8>>2])+28>>2],name);}else{const imp={os9:sys,math:Math,wasi_snapshot_preview1:wasi,wasi_unstable:wasi};
-if(!c.im){inst=new WebAssembly.Instance(c.mod,imp);mem=inst.exports.memory;own=true;rp();inst.exports._start();}else{const need=c.mem+(ki32[P+56>>2]+63>>6);if(own){mem=null;own=false;}if(mem&&pu8.length<=2<<20){rp();pu8.fill(0);if(pu8.length<need*65536)mem.grow(need-pu8.length/65536);}else{mem=new WebAssembly.Memory({initial:need,maximum:NODE?16384:maxp,shared:true});post({t:'mem',w:id,mem});}rp();
+if(ch)for(let i=3;i<32;i++)K.k_close(pid,i);wargs=[name,...split(parm)];fdn=new Map();K.k_app(pid,-1,0);kstr('.');fdn.set(K.k_open(pid,129),'.');kstr('/h0');fdn.set(K.k_open(pid,129),'');}
+if(c.js){if(!await jsok(c.js))throw new WebAssembly.LinkError('this JavaScript module is not a part of neo9');own=true;mem=null;runjs(c,ki32[K.k_modinfo(ki32[P+8>>2])+28>>2],name);}else{const imp={os9:sys,math:Math,wasi_snapshot_preview1:wasi,wasi_unstable:wasi,wasi:spawn};mt=c.mt;if(mt||any)mem=null;any||=mt;
+if(!c.im){inst=new WebAssembly.Instance(c.mod,imp);mem=inst.exports.memory;own=true;rp();inst.exports._start();}else{const need=c.mem+(ki32[P+56>>2]+63>>6);if(own){mem=null;own=false;}if(mem&&pu8.length<=2<<20){rp();pu8.fill(0);if(pu8.length<need*65536)mem.grow(need-pu8.length/65536);}else{mem=new WebAssembly.Memory({initial:need,maximum:NODE?16384:maxp,shared:true});post({t:'mem',w:id,mem,pid});}rp();
 imp.env={memory:mem};inst=new WebAssembly.Instance(c.mod,imp);if(inst.exports.__n9warm)warm(ki32[K.k_modinfo(ki32[P+8>>2])+28>>2]);inst.exports._start();}}st=0;}
-catch(e){if(e===EXIT)st=EXIT.status;else{const m=String(e.message||e);st=e instanceof Fault||/memory|bounds/i.test(m)&&!/table/i.test(m)?102:/divi|remainder|unrepresentable|overflow/i.test(m)&&!/stack/i.test(m)?105:/stack|recursion/i.test(m)?106:/unreachable/i.test(m)?104:103;if(globalThis.N9DEBUG||NODE&&process.env.N9)console.error(e);err(`${name}: ${e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError?'cannot start - ':''}${m}\n`);}}
-if(win){win=0;rpcall({t:'wend',st});}if(st&0x200)post({t:'snd',pid,stop:1});for(const k of links.keys())K.k_unlink(pid,k);inst=null;links=null;ch=1;}while(chain);
-now();big=!own&&mem&&mem.buffer.byteLength>16<<20;if(own){mem=null;own=false;}K.k_exit(p,st,big?0:1);return big;}
+catch(e){if(e===EXIT)st=EXIT.status;else{const m=String(e.message||e);st=trap(e,m);if(globalThis.N9DEBUG||NODE&&process.env.N9)console.error(e);err(`${name}: ${e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError?'cannot start - ':''}${m}\n`);}}
+if(mt&&K.k_threads(pid))rpcall({t:'tkill',pid});mt=false;if(win){win=0;rpcall({t:'wend',st});}if(st&0x200)post({t:'snd',pid,stop:1});for(const k of links.keys())K.k_unlink(pid,k);inst=null;links=null;ch=1;}while(chain);
+now();big=any||!own&&mem&&mem.buffer.byteLength>16<<20;if(own){mem=null;own=false;}K.k_exit(p,st,big?0:1);return big;}
 // 準備運動 (lib/warm.c): 新しいプログラムの最初の 1 回だけ、ループを持つ関数の最適化を先に始めさせる。どれが済んだかは全 Worker で共有する
 const warm=crc=>{crc=crc||1;let h=(crc>>>0)%512;for(let i=0;;i++,h=(h+1)%512){if(i===512)return;const s=256+h*2,o=Atomics.compareExchange(rpc,s,0,crc);if(o&&o!==crc)continue;if(!o){const t=performance.now(),b=inst.exports.__n9warm();const ms=Math.min(60,3+b/400);Atomics.wait(rpc,s+1,0,ms);Atomics.store(rpc,s+1,1);Atomics.notify(rpc,s+1);}else Atomics.wait(rpc,s+1,0,100);return;}};
 let maxp=16384,own=false;
-async function boot(d){id=d.id;kmem=d.kmem;rpc=new Int32Array(d.rpc);maxp=d.maxp;jslist=d.js||[];K=new WebAssembly.Instance(d.kmod,{env:{memory:kmem}}).exports;K.__stack_pointer.value=K.k_stack(id);rk();PR=K.k_procs()>>>0;PS=K.k_psize();for(const[c,m]of d.mods||[])cache.set(c,m);K.k_newworker();post({t:'up',w:id});for(;;)if(await run(K.k_getwork())){post({t:'done',w:id});if(!NODE)self.close();return;}}
-const on=d=>{if('ext'in d){extw?.(d.ext);extw=null;}else boot(d);};
+async function boot(d){id=d.id;kmem=d.kmem;rpc=new Int32Array(d.rpc);maxp=d.maxp;jslist=d.js||[];K=new WebAssembly.Instance(d.kmod,{env:{memory:kmem}}).exports;K.__stack_pointer.value=K.k_stack(id);rk();PR=K.k_procs()>>>0;PS=K.k_psize();for(const[c,m]of d.mods||[])cache.set(c,m);K.k_newworker();post({t:'up',w:id});for(;;)if(await run(K.k_getwork(id))){post({t:'done',w:id});if(!NODE)self.close();return;}}
+const on=d=>{if('thr'in d){thrw?.(d.thr);thrw=null;}else if('ext'in d){extw?.(d.ext);extw=null;}else boot(d);};
 if(NODE){const{parentPort}=await import('node:worker_threads');post=m=>parentPort.postMessage(m);parentPort.on('message',on);}else{post=m=>self.postMessage(m);self.onmessage=e=>on(e.data);}

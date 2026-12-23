@@ -10,7 +10,7 @@ constructor(o){this.o=o;this.w=new Map();this.starting=0;this.mods=new Map();thi
 let mb=o.diskMB??512;for(;;mb>>=1){try{this.kmem=new WebAssembly.Memory({initial:320,maximum:(mb+96)*16,shared:true});break;}catch(e){if(mb<=32)throw e;}}this.diskMB=mb;this.maxp=mb>=256?16384:4096;
 this.K=new WebAssembly.Instance(o.kmod,{env:{memory:this.kmem}}).exports;const K=this.K;K.__stack_pointer.value=K.k_stack(64);this.heapMB=o.heapMB??64;
 const base=(K.k_xbuf(63)>>>0)+65536,heap=this.heapMB;const need=Math.ceil((base+8*1048576+heap*1048576)/65536)+80;const cur=this.kmem.buffer.byteLength/65536;if(need>cur)this.kmem.grow(need-cur);this.view();
-K.k_time(Date.now());this.disk0=K.m_init(heap,0)>>>0;this.PR=K.k_procs()>>>0;this.PS=K.k_psize();this.xb=K.k_xbuf(0)>>>0;this.rpc=new SharedArrayBuffer(4*(256+1024));this.ri=new Int32Array(this.rpc);}
+K.k_time(Date.now());this.disk0=K.m_init(heap,0)>>>0;this.PR=K.k_procs()>>>0;this.PS=K.k_psize();this.xb=K.k_xbuf(0)>>>0;this.rpc=new SharedArrayBuffer(4*(256+1024));this.ri=new Int32Array(this.rpc);this.grave=new Set();}
 view(){this.K?.memory;this.kmem.grow(0);this.u8=new Uint8Array(this.kmem.buffer);this.i32=new Int32Array(this.kmem.buffer);this.u16=new Uint16Array(this.kmem.buffer);this.f64=new Float64Array(this.kmem.buffer);}
 see(a){if(a>this.u8.length)this.view();}
 get blocks(){return Math.floor((this.kmem.buffer.byteLength>this.disk0?this.diskMB+96:0)*1048576-this.disk0>>>12)||0;}
@@ -34,11 +34,11 @@ version(){const b=this.get('/h0/SYS/version');return b?dec.decode(b):'';}
 header(){const d=new Uint8Array(this.o.disk),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true);return JSON.parse(dec.decode(d.subarray(8,8+n)));}diskver(){return this.header().ver;}
 mount(){return this.K.m_mount();}
 // ----- Worker -----
-spawn(){let id=-1;for(let i=0;i<60;i++)if(!this.w.has(i)){id=i;break;}if(id<0)return;const w=this.o.spawn();const e={w,id,up:false,mem:null};this.w.set(id,e);this.starting++;w.onmessage=m=>this.msg(e,m.data);w.postMessage({id,kmod:this.o.kmod,kmem:this.kmem,rpc:this.rpc,maxp:this.maxp,js:this.jslist??=this.header().js||[]});}
+spawn(){let id=-1;for(let i=0;i<60;i++)if(!this.w.has(i)&&!this.grave.has(i)){id=i;break;}if(id<0)return;const w=this.o.spawn();const e={w,id,up:false,mem:null};this.w.set(id,e);this.starting++;w.onmessage=m=>this.msg(e,m.data);w.postMessage({id,kmod:this.o.kmod,kmem:this.kmem,rpc:this.rpc,maxp:this.maxp,js:this.jslist??=this.header().js||[]});}
 want(){return Atomics.load(this.i32,this.K.k_want()>>2);}
 // 足りなければ作る: 待っている仕事のぶんと、控えのぶん
-fill(){let idle=0;this.K.k_diskinfo(0);idle=this.i32[this.xb+24>>2];let n=this.want()+this.spare-idle-this.starting;while(n-->0&&this.w.size<60)this.spawn();}
-msg(e,m){switch(m.t){case'up':e.up=true;this.starting--;this.fill();break;case'want':this.fill();break;case'mem':e.mem=m.mem;break;case'done':this.ri.fill(0,256);this.w.delete(e.id);e.w.terminate?.();this.fill();break;case'sig':this.checksig();break;
+fill(){let idle=0;this.K.k_diskinfo(0);idle=this.i32[this.xb+24>>2];let n=this.want()+this.spare-idle-this.starting;while(n-->0&&this.w.size+this.grave.size<60)this.spawn();}
+msg(e,m){switch(m.t){case'up':e.up=true;this.starting--;this.fill();break;case'want':this.fill();break;case'mem':e.mem=m.mem;e.mp=m.pid;break;case'thr':this.thr(e,m,0);break;case'gexit':this.kill(m.lead,m.st,true);break;case'tkill':this.kill(m.pid,0,false);Atomics.store(this.ri,e.id,0);Atomics.notify(this.ri,e.id);break;case'done':this.ri.fill(0,256);this.w.delete(e.id);e.w.terminate?.();this.fill();break;case'sig':this.checksig();break;
 case'cpy':{let r=-224;const t=this.memof(m.pid);if(t){const u=new Uint8Array(t.buffer);r=m.from>=u.length?0:Math.min(m.n,u.length-m.from);this.u8.set(u.subarray(m.from,m.from+r),m.to);}Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);break;}
 case'win':case'wend':case'img':case'imgget':case'wctl':case'gl':case'audio':this.gfx(e,m).then(r=>{Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;
 case'pc':(this.o.pc?this.o.pc.call(this,e,m):Promise.resolve(-208)).catch(x=>{console.warn(x);return-246;}).then(r=>{Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;
@@ -75,8 +75,13 @@ memof(p){if(this.P(p,0)!==2)return null;return this.w.get(this.P(p,84))?.mem||nu
 start(term=0,cmd='shell',args='-l'){const n=this.xstr(cmd);this.xstr(args,n);const r=this.K.m_fork(args.length,term);this.fill();return r;}
 resize(t,c,r){this.K.m_resize(t,c,r);}
 key(t,s){for(const c of enc.encode(s)){this.K.m_key(t,c);if(c===3||c===5)this.checksig();}}
+// スレッドに、親のメモリーを渡す
+thr(e,m,n){const ok=this.P(m.lead,0)===2,l=ok&&this.w.get(this.P(m.lead,84));if(l?.mem&&l.mp===m.lead)e.w.postMessage({thr:l.mem});else if(ok&&n<400)setTimeout(()=>this.thr(e,m,n+1),5);else e.w.postMessage({thr:null});}
+// プロセスを、スレッドごと Worker から止めて片付ける。all でなければスレッドだけ。
+// 止めたつもりの Worker が少しの間動いていることがあるので、印を付けてカーネルに入れないようにし、番号もしばらく使い回さない
+kill(p,st,all,only){this.K.m_lock();if(all&&(this.P(p,0)!==2||only&&!only())){this.K.m_unlock();return false;}const l=[];for(let i=1;i<NPROC;i++)if(i!==p&&this.P(i,60)===p&&(this.P(i,0)===1||this.P(i,0)===2))l.push(i);if(all)l.push(p);for(const i of l){const run=this.P(i,0)===2,id=this.P(i,84),e=run&&this.w.get(id);if(e){this.K.m_dead(id,1);e.w.terminate();if(i===p){this.wend(id,{st:st&0x200?228:st&255});this.onmsg?.({t:'snd',pid:p,stop:1});}this.w.delete(id);this.grave.add(id);setTimeout(()=>{this.grave.delete(id);this.K.m_dead(id,0);this.fill();},4000);}this.K.m_reap(i,st);}this.K.m_unlock();this.fill();return true;}
 // シグナルを受け取らないまま計算し続けるプロセスは、Worker ごと止める
-checksig(){clearTimeout(this.sigt);this.sigt=setTimeout(()=>{for(let p=1;p<NPROC;p++)if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const s=this.P(p,20),id=this.P(p,84);this.K.m_lock();if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const e=this.w.get(id);e?.w.terminate();this.wend(id,{st:228});this.onmsg?.({t:'snd',pid:p,stop:1});const t=performance.now();while(performance.now()-t<3);this.K.m_reap(p,(s===0x100?228:s&255)|0x200);this.w.delete(id);}this.K.m_unlock();}this.fill();},250);}
+checksig(){clearTimeout(this.sigt);this.sigt=setTimeout(()=>{for(let p=1;p<NPROC;p++)if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const s=this.P(p,20),l=this.P(p,60)||p;this.kill(l,(s===0x100?228:s&255)|0x200,true,()=>this.P(p,20)&&!this.P(p,16));}},250);}
 tick(){this.K.k_time(performance.timeOrigin+performance.now());if(this.want())this.fill();this.o.pc?.tick(this);for(const w of this.wins.values()){this.ui?.paint(w);w.frame();}if(this.wins.size&&typeof navigator!=='undefined'&&navigator.getGamepads){let G=null;for(const w of this.wins.values()){const d=this.w.get(w.id)?.pad;if(!d)continue;G??=navigator.getGamepads();for(let i=0;i<4;i++){const g=G[i],o=i*8;d[o]=g?.connected?1:0;if(!g)continue;let b=0;g.buttons.forEach((x,k)=>{if(x.pressed&&k<17)b|=1<<k;});d[o+1]=b;for(let k=0;k<4;k++)d[o+2+k]=Math.round(Math.max(-1,Math.min(1,g.axes[k]||0))*32767);for(let k=0;k<2;k++)d[o+6+k]=Math.round((g.buttons[6+k]?.value||0)*32767);}}}for(const r of this.rings)if(r.sim){const n=performance.now(),k=Math.min(((n-r.t)*48)|0,Atomics.load(r.v,5)-r.v[4]);r.t=n;if(k>0)Atomics.add(r.v,4,k);}}
 term(i){const p=this.K.k_term(i)>>2,v=this.i32;return{used:v[p],cells:v[p+1]>>>0,cols:v[p+2],rows:v[p+3],x:v[p+4],y:v[p+5],base:v[p+11],lines:v[p+12],seq:v[p+13],curon:v[p+14],bell:v[p+TITLE],refs:v[p+42],keys:(v[p+39]-v[p+38]+4096)%4096};}
 // 画面の 1 行を文字列に (sb: さかのぼる行数)
