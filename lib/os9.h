@@ -46,7 +46,8 @@ SYS("F$Time") double F_Time(void);                              // 1970 年か�
 SYS("F$Tick") double F_Tick(void);                              // 細かい時計 (ミリ秒)
 SYS("F$TZ") int F_TZ(void);                                     // 時差 (分)
 SYS("F$Parm") int F_Parm(char*buf,int max);
-SYS("F$GPrDsc") int F_GPrDsc(int pid,void*buf);
+SYS("F$Cores") int F_Cores(void);                               // このコンピューターのコアの数
+SYS("F$GPrDsc") int F_GPrDsc(int pid,void*buf);                 // Prdsc に入る。lead はスレッドの親の番号 (普通のプロセスは 0)
 SYS("F$GModDr") int F_GModDr(void*buf,int max);
 SYS("F$GInfo") int F_GInfo(void*buf);
 SYS("F$Link") int F_Link(const char*mod);                       // 副プログラムのモジュールをつなぐ (なければ読み込む)
@@ -60,7 +61,7 @@ SYS("F$CRC") u32 F_CRC(const void*p,int n);
 SYS("F$CpyMem") int F_CpyMem(int pid,u32 from,int n,void*to);   // pid 0 はシステム、-1-k はモジュール k の中
 typedef struct{u32 attr,links,nseg,fd;double size,mtime,ctime;}Stat;
 typedef struct{char name[56];u32 fd,rsv;}Dirent;
-typedef struct{u32 state,ppid,mod,fut,wait,sig,icpt,status,prio,cwd,cxd,xa,xl,plen,mem,rsv;double t0,cpu;u32 sigt,worker,calls;char name[32];u16 path[32];char cwds[256],cxds[256];}Prdsc;
+typedef struct{u32 state,ppid,mod,fut,wait,sig,icpt,status,prio,cwd,cxd,xa,xl,plen,mem,lead;double t0,cpu;u32 sigt,worker,calls;char name[32];u16 path[32];char cwds[256],cxds[256];}Prdsc;
 typedef struct{u32 used,ptr,size,link,type,attr,ed,crc,mem;char name[32];}Moddr;
 typedef struct{u32 blocks,free,bsz,heapfree,heap,kpages,idle,rsv;char name[32];}Sysinfo;
 typedef struct{u32 type,obj,cols,rows,echo;}Opt;
