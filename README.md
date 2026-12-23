@@ -140,7 +140,8 @@ cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer
 - 窓 (いくつでも)、全画面、マウスの固定、日本語配列のキーボード、ゲームパッド、タイマー、音のコールバックと `SDL_QueueAudio` が使えます。
 - 画像は PNG、JPEG、GIF、BMP、SVG など、音楽は WAV、OGG、MP3、FLAC です。文字は TrueType と OpenType の書体を使います (`/h0/SYS/DejaVuSans.ttf` が入ります)。
 - `SDL_Renderer` の絵は GPU で描きます (GPU が使えなければ、自動で CPU で描きます)。`SDL_GL_CreateContext` などで OpenGL も使えます (次の節)。
-- まだ使えないもの: スレッド (`SDL_CreateThread`)、録音、MIDI。
+- スレッドを使うときは `cc game.c -lSDL2 -pthread` とします。`SDL_CreateThread`、鍵、セマフォ、条件変数が使え、音とタイマーのコールバックは専用のスレッドで動くので、`main` が忙しくても途切れません。見本は `mandel_mt.c` (計算はスレッド、描くのは `main`) です。本家と同じく、窓を開くことと描くことは `main` でします。
+- まだ使えないもの: 録音、MIDI。`SDL_SetThreadPriority` は、受け取るだけで何もしません。
 
 確かめたこと: SDL に付いている公式の自動テストを neo9 の中でコンパイルして実行し、128 文字を超えるエラー文が短くなる 1 件を除いて通りました (OpenGL など対象外のものを除く)。また、公開されている SDL 版 Doom のソース ([doomgeneric](https://github.com/ozkl/doomgeneric)、84 ファイル) を、変更なしでコンパイルし、[Freedoom](https://freedoom.github.io/) のデータで動くことを確かめました (`pkg doom` で入ります)。
 
@@ -457,6 +458,7 @@ node tools/build.mjs
 node test/os.test.mjs
 node test/cc.test.mjs
 node test/thread.test.mjs   # スレッド
+node test/sdlmt.test.mjs    # SDL2 のスレッド
 node test/lang.test.mjs
 node test/gfx.test.mjs
 node test/sdl.test.mjs
@@ -494,4 +496,4 @@ LLVM、SDL2、Qt、Doom など、公開されている成果を使っていま�
 9. Goose 言語 (できました)
 10. Goose の公式のグラフィックス (できました。`gfx` `ui` `audio` `physics`)
 11. WebGPU (できました。`webgpu.h` と計算シェーダー。Goose も WebGPU で動く)
-12. スレッド (C の `pthread` と C++ の `std::thread` ができました。SDL2 と Goose のスレッドはこれから)
+12. スレッド (C の `pthread` と C++ の `std::thread` ができました。SDL2 のスレッドもできました。Goose のスレッドはこれから)
