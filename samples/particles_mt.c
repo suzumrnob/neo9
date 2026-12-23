@@ -14,8 +14,8 @@
 #define MAX 4000000
 #define TMAX 16                                         // スレッドの数の上限 (main も 1 本と数える)
 typedef struct { float x, y, vx, vy; } P;
-static P p[MAX];
-static float light[TMAX][W * H][3];                     // 光を足していく所。取り合いにならないよう、スレッドごとに持つ
+static P *p;                                            // 大きな場所は、始まってから malloc で取る
+static float (*light)[W * H][3];                        // 光を足していく所。取り合いにならないよう、スレッドごとに持つ
 
 // 今回のコマの仕事。main が書き、全員が読む
 static int n = 1000000, T, push;
@@ -115,6 +115,8 @@ int main(int argc, char **argv) {
     int cores = sysconf(_SC_NPROCESSORS_ONLN), most = 1, quit = 0;
     if (argc > 1) n = atoi(argv[1]);
     n = n < 1 ? 1 : n > MAX ? MAX : n;
+    p = malloc(MAX * sizeof *p); light = malloc(TMAX * sizeof *light);
+    if (!p || !light) { puts("メモリーが足りません"); return 1; }
     for (; most < TMAX; most++) {
         pthread_t t;
         if (pthread_create(&t, 0, worker, (void *)most)) break;

@@ -10,8 +10,8 @@
 #define H 600
 #define MAX 4000000
 typedef struct { float x, y, vx, vy; } P;
-static P p[MAX];
-static float light[W * H][3];                           // 重なった粒の光を足していく所
+static P *p;                                            // 大きな場所は、始まってから malloc で取る
+static float (*light)[3];                               // 重なった粒の光を足していく所
 
 static float rnd(unsigned n) { unsigned x = n * 747796405u + 2891336453u; x = ((x >> ((x >> 28) + 4)) ^ x) * 277803737u; return ((x >> 22) ^ x) / 4294967295.0f; }
 static float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
@@ -46,7 +46,7 @@ static void go(int n, float mx, float my, int push, float time, float dt) {
 
 static void draw(int n, float gain) {
     unsigned *px = gfx_pixels();
-    memset(light, 0, sizeof light);
+    memset(light, 0, W * H * sizeof *light);
     for (int i = 0; i < n; i++) {
         float x = (p[i].x * H / W + 1) * (W / 2), y = (1 - p[i].y) * (H / 2);
         if (!(x >= 0 && x < W && y >= 0 && y < H)) continue;
@@ -62,6 +62,8 @@ static void draw(int n, float gain) {
 int main(int argc, char **argv) {
     int n = argc > 1 ? atoi(argv[1]) : 1000000, quit = 0;
     n = n < 1 ? 1 : n > MAX ? MAX : n;
+    p = malloc(MAX * sizeof *p); light = malloc(W * H * sizeof *light);
+    if (!p || !light) { puts("メモリーが足りません"); return 1; }
     float mx = 0, my = 0;
     double busy = 0;
     char s[120];
