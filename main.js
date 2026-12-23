@@ -1,4 +1,4 @@
-import {Machine} from './machine.js';import {View} from './term.js';import {Windows} from './win.js';import {sound,ring} from './snd.js';import {OPS,AUTO} from './glops.js';
+import {Machine} from './machine.js';import {View} from './term.js';import {Windows} from './win.js';import {PC} from './pc.js';import {sound,ring} from './snd.js';import {OPS,AUTO} from './glops.js';
 const V=globalThis.N9V?'?v='+N9V:'';
 const $=s=>document.querySelector(s),dec=new TextDecoder(),enc=new TextEncoder();
 const say=t=>{$('#msg').textContent=t;$('#msg').classList.toggle('on',!!t);};
@@ -20,7 +20,7 @@ const loadPkg=async(n,f)=>new Response(await pull(`cc/${n}.pkg.gz`+V,f)).arrayBu
 // パッケージの取り寄せ (gzip は戻さずにそのまま)
 const fetchFile=async(u,f)=>{let r;try{r=await fetch(/^pkg\//.test(u)?u+V:u,{credentials:'omit',cache:'no-cache'});}catch{throw new Error(u+' につながりません');}if(!r.ok)throw new Error(r.status===404?u+' がありません':`${u}: ${r.status}`);const all=+r.headers.get('content-length')||0,l=[];let n=0;for(const q=r.body.getReader();;){const{done,value}=await q.read();if(done)break;l.push(value);n+=value.length;f(n,Math.max(all,n));}const o=new Uint8Array(n);n=0;for(const x of l){o.set(x,n);n+=x.length;}return o;};
 const decode=async d=>{const b=await createImageBitmap(new Blob([d]),{premultiplyAlpha:'none'}),c=new OffscreenCanvas(b.width,b.height).getContext('2d');c.drawImage(b,0,0);return c.getImageData(0,0,b.width,b.height);};
-m=new Machine({kmod,decode,audio:ring,loadExt,loadPkg,fetchFile,disk,diskMB:512,spare:Math.max(4,Math.min(8,navigator.hardwareConcurrency||4)),spawn:()=>new Worker('proc.js'+V,{type:'module',name:navigator.language||'en'})});globalThis.neo9=m;m.ui=new Windows(m,$('#wins'),$('#desk'));m.ui.V=V;m.ui.ops={OPS,AUTO};m.ui.back=()=>{if(matchMedia('(pointer:fine)').matches)kbd.focus({preventScroll:true});};m.onmsg=x=>{if(x.t==='snd')sound(x);};
+m=new Machine({kmod,decode,audio:ring,loadExt,loadPkg,fetchFile,pc:new PC({get:LS.get,set:LS.set,url:location.origin+location.pathname.replace(/[^/]*$/,''),platform:navigator.platform}),disk,diskMB:512,spare:Math.max(4,Math.min(8,navigator.hardwareConcurrency||4)),spawn:()=>new Worker('proc.js'+V,{type:'module',name:navigator.language||'en'})});globalThis.neo9=m;m.ui=new Windows(m,$('#wins'),$('#desk'));m.ui.V=V;m.ui.ops={OPS,AUTO};m.ui.back=()=>{if(matchMedia('(pointer:fine)').matches)kbd.focus({preventScroll:true});};m.onmsg=x=>{if(x.t==='snd')sound(x);};
 let fresh=false;if(!(image&&image.byteLength&&m.restore(image))){m.format();m.install(true);fresh=true;}else if(m.version()!==m.diskver())m.install(false);
 m.mount();if(!saving)saver.postMessage({t:'run',kmem:m.kmem,kmod,disk0:m.disk0,fresh});else $('#l-disk').title=saving;
 view=new View($('#screen'),m);view.size=+LS.get('size')||(innerWidth<500?12:15);fit();ttys.push(0);m.start(0);tabs();say('');frame();

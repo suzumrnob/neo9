@@ -1,0 +1,24 @@
+# パソコンとの橋を、本物の Windows と Mac と Linux で試す
+name: pc bridge
+on:
+  workflow_dispatch:
+  push:
+    paths: ['pc/**', 'pc.js', 'cmds/pc.c', 'test/pc.test.mjs', '.github/workflows/pc.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/pc.test.mjs
+        env:
+          V: 1

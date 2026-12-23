@@ -168,6 +168,22 @@ qt アプリ.pro
   見本   qt /h0/PKG/qt/samples/hello.cpp    (ほかに memo.cpp monitor.cpp)
 使えるのは Core、Gui、Widgets、Xml です。
 スレッド、ネットワーク、OpenGL、QProcess、印刷、QML は入っていません。
+@pc
+pc プログラム [引数...]
+  パソコンのプログラムを動かして、パイプでつなぎます。例:
+    dir ! pc sort /r                  neo9 の出力を Windows の sort へ
+    pc cmd /c dir ! grep txt          Windows の dir の結果を neo9 で探す
+    list memo.txt ! pc clip           Windows のクリップボードへ
+    pc notepad                        メモ帳を開く
+    pc ls -l ! grep txt               Mac、Linux
+  最後が .exe の名前は、pc を省けます:  dir ! sort.exe /r    notepad.exe
+  パソコンの側の窓で、あなたが許したものだけが動きます。Ctrl+C で止まります。
+  Windows のプログラムには、文字のプログラム (sort findstr clip curl など。パイプでつながる) と、
+  窓のアプリ (メモ帳、Excel など。開くだけ) があります。どちらかは  pc -t 名前  で分かります。
+pc            つながっているかを見る。はじめかたを出す
+pc -k 合言葉  つなぐ (最初の 1 回だけ)
+  -d フォルダー  パソコンの、そのフォルダーで動かす (なければホーム)
+  -j             出力が Shift_JIS のプログラムのとき、文字を直す
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
   pkg list             一覧

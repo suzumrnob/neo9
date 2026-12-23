@@ -1,0 +1,296 @@
+# neo9 とパソコンの橋 (Windows 用)。neo9 の pc 命令から頼まれたプログラムを、あなたが許したときだけ動かして、パイプでつなぐ。
+#   PowerShell の窓に貼り付ける:  irm https://suzumrnob.github.io/neo9/pc/windows.txt | iex
+# 守り: このパソコンの中 (127.0.0.1) からだけ受ける / 公式のページからだけ受ける / 合言葉が要る / プログラムごとに、この窓で許可を取る / シェルは通さない
+# 許可と合言葉の置き場所: %APPDATA%\neo9-pc.txt (行を消せば、許可を取り消せる)
+# 何もインストールせず、管理者の権限も使わない。中身は Windows に付いている C# で動く
+$neo9src = @'
+using System;using System.Collections.Generic;using System.Diagnostics;using System.IO;using System.Net;using System.Net.Sockets;using System.Security.Cryptography;using System.Text;using System.Text.RegularExpressions;using System.Threading;using Microsoft.Win32;
+namespace Neo9Bridge1 {
+public static class Bridge {
+    public static int Port = 9009;
+    public static string Conf, Key = "", Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    public static List<string> Origins = new List<string> { "https://suzumrnob.github.io" };
+    public const int Window = 1 << 20, MaxMsg = 1 << 21;
+    public static readonly UTF8Encoding U8 = new UTF8Encoding(false);
+    static HashSet<string> rules = new HashSet<string>();
+    static object sayLock = new object(), askLock = new object(), confLock = new object();
+    public static object KeyLock = new object();
+    static TcpListener L;
+
+    public static void Say(string s) { lock (sayLock) Console.WriteLine(s); }
+    static string Env(string n) { return Environment.GetEnvironmentVariable(n) ?? ""; }
+
+    public static bool Start() {
+        if (Env("NEO9_PC_PORT") != "") Port = int.Parse(Env("NEO9_PC_PORT"));
+        foreach (string o in Env("NEO9_PC_ORIGIN").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) Origins.Add(o);
+        Conf = Env("NEO9_PC_CONF") != "" ? Env("NEO9_PC_CONF") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "neo9-pc.txt");
+        // 日本語が化けないように、この窓と、ここから動かすプログラムの文字を UTF-8 にする
+        try { Console.OutputEncoding = U8; Console.InputEncoding = U8; } catch (IOException) { }
+        Environment.SetEnvironmentVariable("PYTHONIOENCODING", "utf-8");
+        Load();
+        L = new TcpListener(IPAddress.Loopback, Port);
+        L.ExclusiveAddressUse = true;
+        try { L.Start(8); } catch (SocketException) { Say(Port + " 番が使われています。もう動いていませんか?"); return false; }
+        Say("neo9 とパソコンの橋を動かしています。止めるには Ctrl+C\n\n  neo9 で、最初に 1 回だけ:   pc -k " + Key.Substring(0, 4) + "-" + Key.Substring(4) + "\n\n許可の記録: " + Conf + " (今 " + rules.Count + " 件。行を消せば取り消せます)");
+        TcpListener l = L;
+        Go(delegate { while (true) { TcpClient c = l.AcceptTcpClient(); c.NoDelay = true; Conn n = new Conn(c); Go(n.Run); } });
+        return true;
+    }
+    public static void Stop() { if (L != null) L.Stop(); }
+    public static Thread Go(ThreadStart f) {
+        Thread t = new Thread(delegate () { try { f(); } catch (Exception e) { if (!(e is IOException || e is SocketException || e is ObjectDisposedException || e is InvalidOperationException)) Say("誤り: " + e.Message); } });
+        t.IsBackground = true; t.Start(); return t;
+    }
+
+    static void Load() {
+        if (File.Exists(Conf)) foreach (string l in File.ReadAllLines(Conf, U8)) {
+            string[] w = l.Split('\t');
+            if (w[0] == "key" && w.Length == 2) Key = w[1];
+            else if (w[0] == "all" || w[0] == "just") rules.Add(l);
+        }
+        if (!Regex.IsMatch(Key, "^[A-Z2-9]{8}$")) {
+            const string A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";      // 32 文字
+            byte[] r = new byte[8];
+            using (RandomNumberGenerator g = RandomNumberGenerator.Create()) g.GetBytes(r);
+            Key = ""; foreach (byte b in r) Key += A[b & 31];
+            Save();
+        }
+    }
+    static void Save() { List<string> l = new List<string> { "key\t" + Key }; l.AddRange(rules); File.WriteAllLines(Conf, l, U8); }
+
+    // 画面を書き換える記号などを、見える形にする (許可の窓で、だまされないように)
+    static string Show(string s) {
+        StringBuilder b = new StringBuilder();
+        foreach (char c in s) {
+            System.Globalization.UnicodeCategory k = char.GetUnicodeCategory(c);
+            if (char.IsControl(c) || k == System.Globalization.UnicodeCategory.Format || k == System.Globalization.UnicodeCategory.LineSeparator || k == System.Globalization.UnicodeCategory.ParagraphSeparator) b.Append("\\u" + ((int)c).ToString("x4"));
+            else b.Append(c);
+        }
+        return b.ToString();
+    }
+    static string Esc(string s) { return s.Replace("%", "%25").Replace("\t", "%09").Replace("\r", "%0D").Replace("\n", "%0A"); }
+
+    public static bool Allowed(string exe, string[] args, string cwd) {
+        string every = "all\t" + Esc(exe), just = "just\t" + Esc(cwd) + "\t" + Esc(exe), line = Quote(Path.GetFileName(exe));
+        foreach (string a in args) { just += "\t" + Esc(a); line += " " + Quote(a); }
+        lock (confLock) if (rules.Contains(every) || rules.Contains(just)) { Say("  動かします: " + Show(line)); return true; }
+        lock (askLock) {
+            lock (confLock) if (rules.Contains(every) || rules.Contains(just)) return true;
+            // 前に打ってあったキーで、うっかり許さないように
+            if (!Console.IsInputRedirected) while (Console.KeyAvailable) Console.ReadKey(true);
+            Say("\n\a■ neo9 が、このプログラムを動かしたいと言っています\n\n    " + Show(line) + "\n\n  本体: " + Show(exe) + (Gui(exe) ? "  (窓のアプリ)" : "  (文字のプログラム)") + (cwd == Home ? "" : "\n  場所: " + Show(cwd)) + "\n");
+            Say("  y = 今回だけ許す\n  s = まったく同じ頼みは、これからも許す\n  a = このプログラムは、何を頼まれても許す (cmd や PowerShell では、何でもできるようになります)\n  n = 断る");
+            Console.Write("  > ");
+            string r = (Console.ReadLine() ?? "n").Trim().ToLowerInvariant();
+            if (r == "s" || r == "a") lock (confLock) { rules.Add(r == "a" ? every : just); Save(); }
+            bool ok = r == "y" || r == "s" || r == "a";
+            Say(ok ? "  許しました" : "  断りました");
+            return ok;
+        }
+    }
+
+    // Windows の決まりどおりに、引数を 1 本の文字列にする
+    public static string Quote(string a) {
+        if (a != "" && a.IndexOfAny(new[] { ' ', '\t', '\n', '\v', '"' }) < 0) return a;
+        StringBuilder b = new StringBuilder("\"");
+        int k = 0;
+        foreach (char c in a) {
+            if (c == '\\') { k++; continue; }
+            b.Append('\\', c == '"' ? k * 2 + 1 : k); k = 0; b.Append(c);
+        }
+        return b.Append('\\', k * 2).Append('"').ToString();
+    }
+
+    // .exe の見出しから、窓のアプリ (標準入出力をふつうは使わない) かどうかを読む
+    public static bool Gui(string exe) {
+        try {
+            using (BinaryReader r = new BinaryReader(new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))) {
+                if (r.ReadUInt16() != 0x5a4d) return false;
+                r.BaseStream.Position = 60; uint at = r.ReadUInt32(); r.BaseStream.Position = at; if (r.ReadUInt32() != 0x4550) return false;
+                r.BaseStream.Position = at + 92; return r.ReadUInt16() == 2;
+            }
+        } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+    }
+
+    // プログラムの本体を探す。今いる場所は探さない。バッチ (.bat .cmd) は引数の扱いが危ないので、cmd /c と書いてもらう
+    public static string Find(string cmd, string cwd, out string why) {
+        why = null;
+        List<string> names = new List<string>();
+        string x = Path.GetExtension(cmd).ToLowerInvariant();
+        if (x == ".exe" || x == ".com") names.Add(cmd); else { names.Add(cmd + ".exe"); names.Add(cmd + ".com"); }
+        if (x == ".bat" || x == ".cmd") { why = "バッチファイルは  pc cmd /c " + cmd + "  と書いてください"; return null; }
+        if (cmd.IndexOfAny(new[] { '\\', '/', ':' }) >= 0) { foreach (string n in names) { string f = Path.GetFullPath(Path.Combine(cwd, n)); if (File.Exists(f)) return f; } return null; }
+        List<string> dirs = new List<string> { Environment.SystemDirectory };
+        dirs.AddRange(Env("PATH").Split(';'));
+        string bat = null;
+        foreach (string d0 in dirs) {
+            string d = Environment.ExpandEnvironmentVariables(d0.Trim().Trim('"'));
+            if (d.Length < 3 || !(d[1] == ':' || d.StartsWith("\\\\")) || d.IndexOfAny(Path.GetInvalidPathChars()) >= 0) continue;
+            foreach (string n in names) { string f = Path.Combine(d, n); if (File.Exists(f)) return f; }
+            foreach (string e in new[] { ".cmd", ".bat" }) if (bat == null && File.Exists(Path.Combine(d, cmd + e))) bat = cmd;
+        }
+        // Excel やブラウザーのように、PATH にないアプリ
+        foreach (RegistryKey root in new[] { Registry.CurrentUser, Registry.LocalMachine })
+            using (RegistryKey k = root.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\" + names[0])) {
+                string f = k == null ? null : k.GetValue("") as string;
+                if (f != null) { f = Environment.ExpandEnvironmentVariables(f).Trim('"'); if (File.Exists(f)) return f; }
+            }
+        if (bat != null) why = "これはバッチファイルです。  pc cmd /c " + bat + " …  と書いてください";
+        else if (Array.IndexOf("assoc call cd copy date del dir echo erase ftype md mkdir move path ren rename rd rmdir set start time title type ver vol".Split(' '), cmd.ToLowerInvariant()) >= 0) why = "これは cmd の中の命令です。  pc cmd /c " + cmd + " …  と書いてください";
+        return null;
+    }
+}
+
+class Conn {
+    TcpClient c; NetworkStream s; object wl = new object();
+    public Dictionary<uint, Session> Ses = new Dictionary<uint, Session>();
+    public Conn(TcpClient c) { this.c = c; s = c.GetStream(); }
+    byte[] Need(int n) { byte[] b = new byte[n]; int k = 0; while (k < n) { int r = s.Read(b, k, n - k); if (r <= 0) throw new EndOfStreamException(); k += r; } return b; }
+    void Raw(int op, byte[] d, int n) {
+        byte[] h;
+        if (n < 126) h = new byte[] { (byte)(128 | op), (byte)n };
+        else if (n < 65536) h = new byte[] { (byte)(128 | op), 126, (byte)(n >> 8), (byte)n };
+        else h = new byte[] { (byte)(128 | op), 127, 0, 0, 0, 0, (byte)(n >> 24), (byte)(n >> 16), (byte)(n >> 8), (byte)n };
+        byte[] b = new byte[h.Length + n]; Buffer.BlockCopy(h, 0, b, 0, h.Length); Buffer.BlockCopy(d, 0, b, h.Length, n);
+        lock (wl) s.Write(b, 0, b.Length);
+    }
+    void Text(string t) { byte[] b = Bridge.U8.GetBytes(t); Raw(1, b, b.Length); }
+    public void Send(byte t, uint i, byte[] d, int n) {
+        byte[] b = new byte[5 + n]; b[0] = t; BitConverter.GetBytes(i).CopyTo(b, 1); if (n > 0) Buffer.BlockCopy(d, 0, b, 5, n);
+        try { Raw(2, b, b.Length); } catch (IOException) { } catch (ObjectDisposedException) { }
+    }
+    int Msg(out byte[] o) {
+        int kind = 0; MemoryStream m = new MemoryStream();
+        while (true) {
+            byte[] h = Need(2); int op = h[0] & 15; long n = h[1] & 127;
+            if ((h[1] & 128) == 0 || (h[0] & 0x70) != 0) throw new EndOfStreamException();
+            if (n == 126) { byte[] e = Need(2); n = e[0] << 8 | e[1]; }
+            else if (n == 127) { byte[] e = Need(8); n = 0; foreach (byte b in e) n = n << 8 | b; }
+            if (n < 0 || n + m.Length > Bridge.MaxMsg) throw new EndOfStreamException();
+            byte[] k = Need(4), d = Need((int)n);
+            for (int i = 0; i < d.Length; i++) d[i] ^= k[i & 3];
+            if (op == 8) throw new EndOfStreamException();
+            if (op == 9) { Raw(10, d, d.Length); continue; }
+            if (op > 2) continue;
+            if (op != 0) kind = op;
+            m.Write(d, 0, d.Length);
+            if ((h[0] & 128) != 0) { o = m.ToArray(); return kind; }
+        }
+    }
+    void Hello() {
+        s.ReadTimeout = 10000;
+        StringBuilder q = new StringBuilder();
+        while (q.Length < 4 || q.ToString(q.Length - 4, 4) != "\r\n\r\n") { if (q.Length > 16384) throw new EndOfStreamException(); q.Append((char)Need(1)[0]); }
+        string[] ls = q.ToString().Split(new[] { "\r\n" }, StringSplitOptions.None);
+        Dictionary<string, string> H = new Dictionary<string, string>();
+        for (int i = 1; i < ls.Length; i++) { int p = ls[i].IndexOf(':'); if (p > 0) H[ls[i].Substring(0, p).Trim().ToLowerInvariant()] = ls[i].Substring(p + 1).Trim(); }
+        string up, host, org, wk;
+        bool ok = ls[0].StartsWith("GET ") & H.TryGetValue("upgrade", out up) & H.TryGetValue("host", out host) & H.TryGetValue("origin", out org) & H.TryGetValue("sec-websocket-key", out wk);
+        if (!ok || up.ToLowerInvariant() != "websocket" || host != "127.0.0.1:" + Bridge.Port && host != "localhost:" + Bridge.Port || !Bridge.Origins.Contains(org)) {
+            byte[] no = Encoding.ASCII.GetBytes("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); s.Write(no, 0, no.Length); throw new EndOfStreamException();
+        }
+        string acc; using (SHA1 h = SHA1.Create()) acc = Convert.ToBase64String(h.ComputeHash(Encoding.ASCII.GetBytes(wk + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+        byte[] yes = Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + acc + "\r\n\r\n"); s.Write(yes, 0, yes.Length);
+        byte[] d; int k = Msg(out d); string t = Bridge.U8.GetString(d), want = "neo9 1 " + Bridge.Key;
+        int diff = t.Length ^ want.Length; for (int i = 0; i < t.Length && i < want.Length; i++) diff |= t[i] ^ want[i];
+        if (k != 1 || diff != 0) {
+            lock (Bridge.KeyLock) Thread.Sleep(1000);      // 当てずっぽうを、1 秒に 1 回までにする
+            Text("key"); Bridge.Say("合言葉の違う頼みを断りました"); throw new EndOfStreamException();
+        }
+        Text("ok 1 Windows"); s.ReadTimeout = Timeout.Infinite;
+    }
+    public void Run() {
+        try {
+            Hello(); Bridge.Say("neo9 とつながりました");
+            try { while (true) { byte[] d; if (Msg(out d) == 2 && d.Length >= 5) { byte[] r = new byte[d.Length - 5]; Buffer.BlockCopy(d, 5, r, 0, r.Length); Take(d[0], BitConverter.ToUInt32(d, 1), r); } } }
+            finally { Bridge.Say("neo9 と切れました"); }
+        } catch (IOException) { } catch (SocketException) { } catch (ObjectDisposedException) { }
+        finally { List<Session> l; lock (Ses) l = new List<Session>(Ses.Values); foreach (Session x in l) x.Gone(); c.Close(); }
+    }
+    void Take(int t, uint i, byte[] d) {
+        Session x;
+        lock (Ses) {
+            Ses.TryGetValue(i, out x);
+            if (t == 1 || t == 6) { if (x == null && Ses.Count < 64) { x = Ses[i] = new Session(this, i); Session y = x; Bridge.Go(delegate { y.Start(d, t == 6); }); } return; }
+        }
+        if (x == null) return;
+        if (t == 2) x.Put(d); else if (t == 3) x.Put(null); else if (t == 4) Bridge.Go(x.Kill);
+        else if (t == 5 && d.Length == 4) lock (x.CV) { x.Credit += BitConverter.ToInt32(d, 0); Monitor.PulseAll(x.CV); }
+    }
+}
+
+class Session {
+    Conn c; uint i; Process p; volatile bool dead; volatile int stuck; long last;
+    Queue<byte[]> inq = new Queue<byte[]>();
+    public object CV = new object(); public long Credit = Bridge.Window;
+    public Session(Conn c, uint i) { this.c = c; this.i = i; }
+    void Off() { lock (c.Ses) c.Ses.Remove(i); }
+    void Fail(string s) { Off(); byte[] b = Bridge.U8.GetBytes(s); c.Send(6, i, b, b.Length); }
+    bool ask; public void Start(byte[] d, bool ask) {
+        this.ask = ask;
+        try { Start2(Bridge.U8.GetString(d).Split('\0')); }
+        catch (ArgumentException) { Fail("場所か名前の書き方が違います"); } catch (NotSupportedException) { Fail("場所か名前の書き方が違います"); }
+    }
+    void Start2(string[] w) {
+        if (w.Length < 2 || w[1] == "") { Fail("頼み方が違います"); return; }
+        string cwd = w[0].StartsWith("~") ? Bridge.Home + w[0].Substring(1) : w[0]; cwd = cwd == "" ? Bridge.Home : Path.GetFullPath(Path.Combine(Bridge.Home, cwd));
+        if (!Directory.Exists(cwd)) { Fail(w[0] + ": パソコンに、そのフォルダーがありません"); return; }
+        string why, exe = Bridge.Find(w[1], cwd, out why);
+        if (exe == null) { Fail(w[1] + ": " + (why ?? "パソコンに、そのプログラムがありません")); return; }
+        string[] args = new string[w.Length - 2]; Array.Copy(w, 2, args, 0, args.Length);
+        bool gui = Bridge.Gui(exe);
+        if (ask) { byte[] b = Bridge.U8.GetBytes((gui ? "窓のアプリ。開くだけで、パイプはふつうつながりません" : "文字のプログラム。パイプでつながります") + "\n  " + exe + "\n"); Off(); c.Send(1, i, null, 0); c.Send(2, i, b, b.Length); c.Send(4, i, new byte[4], 4); return; }
+        c.Send(7, i, null, 0);      // 許可を待っている
+        if (!Bridge.Allowed(exe, args, cwd)) { Fail("パソコンの側で断られました"); return; }
+        if (dead) return;
+        StringBuilder a = new StringBuilder(); foreach (string x in args) a.Append(a.Length > 0 ? " " : "").Append(Bridge.Quote(x));
+        ProcessStartInfo f = new ProcessStartInfo(exe, a.ToString());
+        f.UseShellExecute = false; f.RedirectStandardInput = f.RedirectStandardOutput = f.RedirectStandardError = true; f.WorkingDirectory = cwd;
+        try { p = Process.Start(f); } catch (System.ComponentModel.Win32Exception e) { Fail(w[1] + ": 動かせません (" + e.Message + ")"); return; }
+        if (gui) c.Send(9, i, null, 0);
+        c.Send(1, i, null, 0);
+        Thread o = Bridge.Go(delegate { Pump(2, p.StandardOutput.BaseStream); }), r = Bridge.Go(delegate { Pump(3, p.StandardError.BaseStream); });
+        Bridge.Go(Feed);
+        while (!p.WaitForExit(500)) { }
+        Interlocked.Exchange(ref last, DateTime.UtcNow.Ticks);
+        // 終わったあとも、残りの出力を送り切る。裏に残った子がパイプを持っていても、1 秒静かなら終わりにする
+        while ((o.IsAlive || r.IsAlive) && (stuck > 0 || DateTime.UtcNow.Ticks - Interlocked.Read(ref last) < 10000000) && !dead) { o.Join(10); r.Join(10); }
+        Put(null); Off(); c.Send(4, i, BitConverter.GetBytes(p.ExitCode), 4);
+    }
+    void Pump(byte t, Stream f) {
+        byte[] b = new byte[65536];
+        while (true) {
+            int n = f.Read(b, 0, b.Length); if (n <= 0) break;
+            lock (CV) { stuck++; while (Credit <= 0 && !dead) Monitor.Wait(CV); stuck--; Credit -= n; }
+            if (dead) break;
+            Interlocked.Exchange(ref last, DateTime.UtcNow.Ticks);
+            c.Send(t, i, b, n);
+        }
+        f.Close();
+    }
+    public void Put(byte[] d) { lock (CV) { inq.Enqueue(d); Monitor.PulseAll(CV); } }
+    void Feed() {
+        Stream f = p.StandardInput.BaseStream; bool ok = true;
+        while (true) {
+            byte[] d; lock (CV) { while (inq.Count == 0) Monitor.Wait(CV); d = inq.Dequeue(); }
+            if (d == null) break;
+            if (ok) try { f.Write(d, 0, d.Length); f.Flush(); } catch (IOException) { ok = false; }      // 相手がもう読まない
+            c.Send((byte)(ok ? 5 : 8), i, BitConverter.GetBytes(d.Length), 4);
+        }
+        f.Close();
+    }
+    // Ctrl+C: 窓のあるアプリには閉じるように頼み (保存を聞ける)、ほかは子もまとめて止める
+    public void Kill() {
+        dead = true; lock (CV) Monitor.PulseAll(CV);
+        if (p == null || p.HasExited || p.MainWindowHandle != IntPtr.Zero && p.CloseMainWindow()) return;
+        ProcessStartInfo k = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"), "/T /F /PID " + p.Id);
+        k.UseShellExecute = false; k.CreateNoWindow = true; k.RedirectStandardOutput = k.RedirectStandardError = true;
+        using (Process q = Process.Start(k)) q.WaitForExit();
+    }
+    // ページが閉じた: パイプだけ切る (書きかけのあるアプリを、勝手に閉じない)
+    public void Gone() { dead = true; Put(null); }
+}
+}
+'@
+Add-Type -TypeDefinition $neo9src -Language CSharp
+if ([Neo9Bridge1.Bridge]::Start()) { try { while ($true) { Start-Sleep -Milliseconds 500 } } finally { [Neo9Bridge1.Bridge]::Stop() } }
