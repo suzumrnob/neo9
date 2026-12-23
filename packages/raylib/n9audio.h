@@ -1,0 +1,11 @@
+// miniaudio の音の出口を、SDL2 の音 (neo9 の AudioWorklet) につなぐ
+#include "SDL.h"
+static void n9a_cb(void*u,Uint8*o,int n){ma_device*d=(ma_device*)u;ma_device_handle_backend_data_callback(d,o,NULL,n/(4*d->playback.internalChannels));}
+static SDL_AudioDeviceID n9a_id;
+static ma_result n9a_info(ma_context*c,ma_device_type t,const ma_device_id*id,ma_device_info*i){if(t==ma_device_type_capture)return MA_NO_DEVICE;strcpy(i->name,"neo9");i->isDefault=MA_TRUE;i->nativeDataFormatCount=1;i->nativeDataFormats[0].format=ma_format_f32;i->nativeDataFormats[0].channels=2;i->nativeDataFormats[0].sampleRate=48000;return MA_SUCCESS;}
+static ma_result n9a_enum(ma_context*c,ma_enum_devices_callback_proc f,void*u){ma_device_info i;MA_ZERO_OBJECT(&i);n9a_info(c,ma_device_type_playback,NULL,&i);f(c,ma_device_type_playback,&i,u);return MA_SUCCESS;}
+static ma_result n9a_open(ma_device*d,const ma_device_config*cf,ma_device_descriptor*p,ma_device_descriptor*c){if(cf->deviceType!=ma_device_type_playback)return MA_DEVICE_TYPE_NOT_SUPPORTED;SDL_AudioSpec a,g;SDL_zero(a);a.freq=p->sampleRate?p->sampleRate:48000;a.format=AUDIO_F32SYS;a.channels=2;a.samples=1024;a.callback=n9a_cb;a.userdata=d;n9a_id=SDL_OpenAudioDevice(NULL,0,&a,&g,SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);if(!n9a_id)return MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+p->format=ma_format_f32;p->channels=g.channels;p->sampleRate=g.freq;ma_channel_map_init_standard(ma_standard_channel_map_default,p->channelMap,ma_countof(p->channelMap),g.channels);p->periodSizeInFrames=g.samples;p->periodCount=2;return MA_SUCCESS;}
+static ma_result n9a_shut(ma_device*d){SDL_CloseAudioDevice(n9a_id);n9a_id=0;return MA_SUCCESS;}static ma_result n9a_start(ma_device*d){SDL_PauseAudioDevice(n9a_id,0);return MA_SUCCESS;}static ma_result n9a_stop(ma_device*d){SDL_PauseAudioDevice(n9a_id,1);return MA_SUCCESS;}
+static ma_result n9a_quit(ma_context*c){SDL_QuitSubSystem(SDL_INIT_AUDIO);return MA_SUCCESS;}
+static ma_result n9a_init(ma_context*c,const ma_context_config*f,ma_backend_callbacks*b){if(SDL_InitSubSystem(SDL_INIT_AUDIO))return MA_FAILED_TO_INIT_BACKEND;b->onContextInit=n9a_init;b->onContextUninit=n9a_quit;b->onContextEnumerateDevices=n9a_enum;b->onContextGetDeviceInfo=n9a_info;b->onDeviceInit=n9a_open;b->onDeviceUninit=n9a_shut;b->onDeviceStart=n9a_start;b->onDeviceStop=n9a_stop;return MA_SUCCESS;}

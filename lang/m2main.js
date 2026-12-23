@@ -1,5 +1,5 @@
 // m2: neo9 での入り口。 m2 [-o 名前] [-c] ファイル.mod
-const M=globalThis.M2,DIR='/h0/LIB/m2/',LIB=new Set(['InOut','FileSystem','OS9','Terminal','MathLib0','Storage','Loader','Gfx','Snd']),SRC=['Strings','RealInOut'];
+const M=globalThis.M2,DIR='/h0/LIB/m2/',LIB=new Set(['InOut','FileSystem','OS9','Terminal','MathLib0','Storage','Loader','Gfx','Snd','G3']),SRC=['Strings','RealInOut'];
 const a=[...os.args];let out=null,emit=false,f=null,chk=true;while(a.length){const x=a.shift();if(x==='-o')out=a.shift();else if(x==='-c')emit=true;else if(x==='-r')chk=false;else if(x[0]!=='-')f=x;}
 if(!f){os.print('Usage: m2 [-o name] [-r] [-c] file.mod     (-r: no run-time checks, -c: show the C code)\n');os.exit(0);}
 let src=os.text(f);if(src===null&&!/\.\w+$/.test(f))src=os.text(f+='.mod');if(src===null){os.eprint(`${f}: ERROR #216 - Path Name Not Found\n`);os.exit(0x100|216);}

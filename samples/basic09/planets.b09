@@ -1,0 +1,28 @@
+PROCEDURE planets
+(* 太陽と惑星。3D のモジュール g3 を RUN でつなぐ。Esc で終わり *)
+DIM k,i,j:INTEGER
+DIM t,a,r,s,x,z:REAL
+RUN g3("open","BASIC09 の惑星",760,480)
+RUN g3("sky",$02040C,$0A1024)
+RUN g3("ambient",$303848)
+REPEAT
+  t=t+.6
+  RUN g3("camera",12*SIN(t*.004),7,14*COS(t*.004),0,0,0)
+  (* 太陽: 自分で光る *)
+  RUN g3("glow",1.) \ RUN g3("color",$FFC860) \ RUN g3("ball",0.,0.,0.,1.3) \ RUN g3("glow",0.)
+  RUN g3("lamp",0.,0.,0.,$FFE0A0,14.)
+  FOR i=1 TO 5
+    r=1.6+i*1.4 \ a=t*.09/i+i*2 \ s=.2+.11*MOD(i*3,5)
+    x=r*COS(a) \ z=r*SIN(a)
+    RUN gfx("hsv",i*67.,.5,1.,j)
+    RUN g3("color",j) \ RUN g3("shine",.3)
+    RUN g3("ball",x,0.,z,s)
+    IF i=4 THEN
+      RUN g3("push") \ RUN g3("move",x,0.,z) \ RUN g3("turn",25.,1.,0.,0.) \ RUN g3("ring",0.,0.,0.,s*2,.05) \ RUN g3("pop")
+    ENDIF
+    RUN g3("color",$303A54) \ RUN g3("ring",0.,0.,0.,r,.015)
+  NEXT i
+  RUN g3("show")
+  RUN gfx("key",k)
+UNTIL k=27
+RUN gfx("close")

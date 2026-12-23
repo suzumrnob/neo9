@@ -1,7 +1,7 @@
 {
  "core": {
   "cc": "22.1.6-2",
-  "sdl": "2.32.10-1"
+  "sdl": "2.32.10-2"
  },
  "packages": [
   {
@@ -63,6 +63,34 @@
    ],
    "run": [
     "lua"
+   ]
+  },
+  {
+   "name": "raylib",
+   "version": "5.5",
+   "title": "raylib (ゲーム作りのライブラリー、2D と 3D)",
+   "file": "raylib-5.5.n9p",
+   "size": 809667,
+   "disk": 2521440,
+   "sha256": "c44f3820dd253381da97634e5abb21f698da5ba7d02f6bb3ce59591a01325708",
+   "license": "Zlib",
+   "home": "https://www.raylib.com/",
+   "about": [
+    "世界中で使われている、やさしいゲーム作りのライブラリーです。3D は GPU で描きます。",
+    "公式の見本 17 本が /h0/PKG/raylib/samples に入っています。"
+   ],
+   "usage": [
+    "raylib-demo",
+    "chd /h0/PKG/raylib/samples",
+    "cc -DPLATFORM_DESKTOP models_waving_cubes.c -lraylib -lSDL2 -lGL -o cubes",
+    "cubes"
+   ],
+   "needs": [
+    "cc",
+    "sdl"
+   ],
+   "run": [
+    "raylib-demo"
    ]
   },
   {

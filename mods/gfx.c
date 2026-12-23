@@ -99,7 +99,8 @@ API(void,tri,(double a,double b,double c,double d,double e,double f)){double p[6
 API(void,polyline,(const double*p,int n)){DIRTY;if(pw<=1.001||!smo&&pw<2){for(int i=1;i<n;i++)thin(p[i*2-2],p[i*2-1],p[i*2],p[i*2+1]);return;}pbegin();for(int i=0;i<n;i++){if(i)seg(p[i*2-2]+.5,p[i*2-1]+.5,p[i*2]+.5,p[i*2+1]+.5,pw);if(pw>2&&i&&i<n-1)ring(p[i*2]+.5,p[i*2+1]+.5,pw/2,pw/2,1);}pend();}
 API(void,pset,(double x,double y)){DIRTY;if(pw>1.5&&smo){g_disc(x+.5,y+.5,pw/2);return;}dot((int)__builtin_floor(x+.5),(int)__builtin_floor(y+.5),src);}
 API(int,pget,(int x,int y)){if(x<0||y<0||x>=T.w||y>=T.h)return-1;u32 c=T.px[y*T.w+x];return(c&255)<<16|(c&0xff00)|(c>>16&255);}
-API(void,clear,(int c)){DIRTY;u32 s=cur&&c==-1?0:dif(c);u32*d=T.px;v128_t v=wasm_i32x4_splat(s);int n=T.w*T.h,i=0;for(;i+4<=n;i+=4)wasm_v128_store(d+i,v);for(;i<n;i++)d[i]=s;}
+static int glm;static void(*glswap)(int,int,int,void*);static void(*glclose)(void);
+API(void,clear,(int c)){DIRTY;u32 s=(cur||glm)&&c==-1?0:dif(c);u32*d=T.px;v128_t v=wasm_i32x4_splat(s);int n=T.w*T.h,i=0;for(;i+4<=n;i+=4)wasm_v128_store(d+i,v);for(;i<n;i++)d[i]=s;}
 API(void,grad,(double x,double y,double w,double h,int a,int b)){DIRTY;int X=x,Y=y,H=h;for(int i=0;i<H;i++){int t=H>1?i*256/(H-1):0,c=0;for(int k=0;k<24;k+=8)c|=((a>>k&255)*(256-t)+(b>>k&255)*t)>>8<<k;rect(X,Y+i,X+(int)w,Y+i+1,mul(dif(c),alp));}}
 API(void,fill,(int x,int y)){if(x<cx0||y<cy0||x>=cx1||y>=cy1)return;DIRTY;int w=T.w;u32*p=T.px,o=p[y*w+x],s=src|0xff000000;if(alp<255)s=src+mul(o,255-(src>>24));if(o==s)return;int cap=65536,n=0,*st=get(cap*4);st[n++]=y*w+x;
   while(n){int i=st[--n];if(p[i]!=o)continue;int Y=i/w,a=i%w,b=a;u32*r=p+Y*w;while(a>cx0&&r[a-1]==o)a--;while(b<cx1-1&&r[b+1]==o)b++;for(int k=a;k<=b;k++)r[k]=s;for(int d=-1;d<=1;d+=2){int q=Y+d;if(q<cy0||q>=cy1)continue;u32*z=p+q*w;for(int k=a;k<=b;k++)if(z[k]==o&&(k==a||z[k-1]!=o)){if(n==cap){int*t=get(cap*8);__builtin_memcpy(t,st,cap*4);put(st);st=t;cap*=2;}st[n++]=q*w+k;}}}put(st);}
@@ -148,11 +149,13 @@ static void leave(void){if(W.closed&&!W.keepopen)F_Exit(0);}
 API(int,open,(const char*t,int w,int h)){if(opened)return 0;if(w<1||h<1||w>8192||h>8192)die(207,"gfx");W.ver=1;W.w=w;W.h=h;W.title=t;W.back=get(w*h*4);for(int i=0;i<3;i++)W.buf[i]=get(w*h*4);W.ready=1;W.mx=W.my=-1;if(cur==0)T=(Img){W.back,w,h};img[0]=(Img){W.back,w,h};whole();g_clear(0);int r=F_Win(&W);if(r<0)die(r,"gfx");opened=1;due=F_Tick();return 0;}
 static void need(void){if(!opened)g_open("",640,480);}
 static int wr;static u32 was[8];
-API(void,flip,(void)){need();W.mode=1;for(int i=0;i<8;i++)was[i]=__atomic_exchange_n(W.hit+i,0,__ATOMIC_SEQ_CST);__builtin_memcpy(W.buf[wr],W.back,W.w*W.h*4);wr=__atomic_exchange_n(&W.ready,wr|4,__ATOMIC_SEQ_CST)&3;leave();F_ID();}
+static void glout(int sync){for(int i=0;i<8;i++)was[i]=__atomic_exchange_n(W.hit+i,0,__ATOMIC_SEQ_CST);void*ov=0;if(W.dirty){W.dirty=0;ov=W.buf[wr];__builtin_memcpy(ov,W.back,W.w*W.h*4);wr=(wr+1)%3;}glswap(sync,W.w,W.h,ov);leave();}
+API(int,gl,(int samples)){need();if(glm)return 0;int m=F_Link("gl");if(m<0)die(m,"gfx");int(*o)(void*,int,int,int)=(void*)F_Entry(m,"gl_open");glswap=(void*)F_Entry(m,"gl_swap");glclose=(void*)F_Entry(m,"gl_close");int r=o(&W,W.w,W.h,samples);if(r<0)return r;glm=1;W.mode=1;wr=0;g_clear(-1);W.dirty=0;return 0;}
+API(void,flip,(void)){need();if(glm){glout(0);return;}W.mode=1;for(int i=0;i<8;i++)was[i]=__atomic_exchange_n(W.hit+i,0,__ATOMIC_SEQ_CST);__builtin_memcpy(W.buf[wr],W.back,W.w*W.h*4);wr=__atomic_exchange_n(&W.ready,wr|4,__ATOMIC_SEQ_CST)&3;leave();F_ID();}
 __attribute__((target("atomics"))) static void sleepon(int*p,int v){__builtin_wasm_memory_atomic_wait32(p,v,100000000);}
-API(void,show,(void)){g_flip();for(;;){int f;while((f=__atomic_load_n(&W.frame,__ATOMIC_SEQ_CST))==fseen){sleepon(&W.frame,fseen);leave();F_ID();}fseen=f;if(per==0||F_Tick()>=due-4)break;}double n=F_Tick();if(n-due>60)due=n;due+=per;}
+API(void,show,(void)){if(glm)glout(1);else g_flip();for(;;){int f;while((f=__atomic_load_n(&W.frame,__ATOMIC_SEQ_CST))==fseen){sleepon(&W.frame,fseen);leave();F_ID();}fseen=f;if(per==0||F_Tick()>=due-4)break;}double n=F_Tick();if(n-due>60)due=n;due+=per;}
 API(void,fps,(double n)){per=n>0?1000/n:0;}
-API(void,close,(void)){if(opened){F_Win(0);put(W.back);for(int i=0;i<3;i++)put(W.buf[i]);opened=0;W.mode=W.closed=W.keepopen=W.head=W.tail=wr=0;}}
+API(void,close,(void)){if(opened){if(glm)glclose(),glm=0;F_Win(0);put(W.back);for(int i=0;i<3;i++)put(W.buf[i]);opened=0;W.mode=W.closed=W.keepopen=W.head=W.tail=wr=0;}}
 API(void,keepopen,(int on)){W.keepopen=on;}API(double,time,(void)){return F_Tick();}
 static int idle;static void rest(void){leave();F_ID();if(++idle>100)F_Sleep(1);}
 API(int,event,(GEvent*e)){need();int t=W.tail;if(__atomic_load_n(&W.head,__ATOMIC_SEQ_CST)==t){e->type=0;rest();return 0;}*e=W.ev[t&255];__atomic_store_n(&W.tail,t+1,__ATOMIC_SEQ_CST);idle=0;leave();return 1;}

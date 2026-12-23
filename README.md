@@ -125,9 +125,57 @@ cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer
 - SDL 本体は 1 つのモジュール `SDL2` で、初めて呼んだときに `F$Link` でつながります。いくつのプログラムが使っても、メモリーの中のコードは 1 つです。
 - 窓 (いくつでも)、全画面、マウスの固定、日本語配列のキーボード、ゲームパッド、タイマー、音のコールバックと `SDL_QueueAudio` が使えます。
 - 画像は PNG、JPEG、GIF、BMP、SVG など、音楽は WAV、OGG、MP3、FLAC です。文字は TrueType と OpenType の書体を使います (`/h0/SYS/DejaVuSans.ttf` が入ります)。
-- まだ使えないもの: スレッド (`SDL_CreateThread`)、OpenGL、録音、MIDI。絵は CPU で描きます。3D は次の段階です。
+- `SDL_Renderer` の絵は GPU で描きます (GPU が使えなければ、自動で CPU で描きます)。`SDL_GL_CreateContext` などで OpenGL も使えます (次の節)。
+- まだ使えないもの: スレッド (`SDL_CreateThread`)、録音、MIDI。
 
 確かめたこと: SDL に付いている公式の自動テストを neo9 の中でコンパイルして実行し、128 文字を超えるエラー文が短くなる 1 件を除いて通りました (OpenGL など対象外のものを除く)。また、公開されている SDL 版 Doom のソース ([doomgeneric](https://github.com/ozkl/doomgeneric)、84 ファイル) を、変更なしでコンパイルし、[Freedoom](https://freedoom.github.io/) のデータで動くことを確かめました (`pkg doom` で入ります)。
+
+## 3D
+
+3D は GPU で描きます。入口は 3 つあります。
+
+| 使うもの | 向いていること |
+|---|---|
+| `g3` | やさしい 3D。C、BASIC09、Pascal、Modula-2 のどれからも、`g3_box` のような 1 行で描ける |
+| OpenGL ES 3.0 | シェーダーを自分で書く。パソコンやスマホ用のプログラムを持ってくる |
+| raylib (`pkg raylib`) | 世界中で使われているゲーム作りのライブラリー |
+
+### やさしい 3D (g3)
+
+光、影、霧、つや、半透明、絵の貼り付け、`.obj` の読み込みがついています。窓、キー、マウス、2D の絵と文字は `gfx` のものがそのまま使えて、2D は 3D の上に重なります。
+
+```c
+#include <g3.h>
+int main(void)
+{
+    g3_open("箱", 640, 400);
+    while (gfx_key() != 27) {
+        g3_camera(4, 3, 5,  0, 0, 0);          // 目の場所と、見る所
+        g3_color(0xe0e0e0); g3_floor(0, -1, 0, 10, 10);
+        g3_turn(gfx_time() / 20, 0, 1, 0);
+        g3_color(0xff6040); g3_box(0, 0, 0, 1.5, 1.5, 1.5);
+        g3_show();
+    }
+}
+```
+
+見本: `scene.c` (いろいろな形)、`boxes.c` (箱の数と速さを測る)、`planets.b09` (惑星)、`dominoes.pas` (ドミノ)、`Knot.mod` (自分で作る形)。手続きの一覧は `lib/g3.h` です。
+
+### OpenGL
+
+```
+cc cube.c -lGL                 GLES3/gl3.h か GL/gl.h を使う
+cc shader.c -lSDL2 -lGL        SDL の窓で使う
+```
+
+- 中身はブラウザーの WebGL2 で、OpenGL ES 3.0 とほぼ同じです。GPU で計算した頂点の取り出し、uniform ブロック、まとめ描き、3D の絵も使えます。
+- パソコンの OpenGL 3.3 用のプログラムも、多くがそのまま動きます。シェーダーの `#version 330` は自動で ES 用に直します。
+- 使えないもの: `glBegin` などの古い命令、ジオメトリーシェーダー、計算シェーダー (どれも WebGL2 にありません)。OpenGL で描ける窓は、1 つのプログラムに 1 つです。
+- WebGPU はまだ使っていません。
+
+### 速さのしくみ
+
+プログラムは、OpenGL の命令を自分のメモリーの中の輪に書くだけです。**GPU 係** (`gpu.js`) という別のスレッドがそれを読んで、WebGL2 で描き、そのまま画面に出します。計算と描画が同時に進み、描画の途中で画面のスレッドを通りません。開発用の仮想マシンでは、`glDrawArrays` 1 回は、プログラムの側で約 0.03 マイクロ秒、GPU 係が WebGL に渡し終えるまで入れても約 0.3 マイクロ秒でした。`g3` は、同じ形をまとめて 1 回の命令で描きます。
 
 自分のモジュールも、同じ方法でどの言語からもつなげます。C で `EXPORT("名前")` を付けた関数を書いて `cc -sub` で作り、Pascal なら `procedure 名前(...); external 'モジュール名';` と書きます。
 
@@ -144,7 +192,7 @@ pkg update                  新しい版にする
 pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
 ```
 
-公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです。作り方は `packages/`、出来上がりは `pkg/` にあります。
+公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです。作り方は `packages/`、出来上がりは `pkg/` にあります。
 
 ### 自分で作って配る
 
@@ -240,6 +288,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 - **モジュール** は `.wasm` そのものです。最初の区画に、名前、型、属性、改訂、版、大きさ、CRC を入れてあります (同期バイトは OS-9 と同じ `87CD`)。使う数が 0 になると消え、`load` しておけば残ります。
 - **副プログラムのモジュール** は、動いているプロセスに `F$Link` でつなげます。`plot fsin` がその例です。関数は `F$Entry` で取り出して、普通の関数ポインターとして呼びます。
 - **窓** の絵は、プロセスが自分のメモリーの中に描きます (`mods/gfx.c`、SIMD を使用)。画面のスレッドは、出来上がった 1 枚を毎フレーム写すだけです。線 1 本ごとの連絡がないので速く、3 枚の画面を入れ替えるので、描きかけは見えません。
+- **3D** の命令は、モジュール `gl` (`mods/gl.c`) がプロセスのメモリーの輪に書き、GPU 係の Worker (`gpu.js`) が描きます。関数の表は `gl/api.mjs` にあり、組み立てのときに両側の部品を作ります。
 - **ディスク** は RBF の考え方の新しい形です。ブロックは 4096 バイト、空き表、ファイルごとの記述子 (FD) と区画の一覧を持ちます。昔の RBF のディスクとは互換ではありません。
 - **WASI** は、WebAssembly のプログラムの標準的な入出力の決まりです。`proc.js` が WASI の呼び出しを neo9 のシステムコールに直します。clang もこれで動いています。
 - **共有メモリー** には特別な応答の見出し (COOP/COEP) が要ります。GitHub Pages では付けられないので、`sw.js` (サービスワーカー) が付けます。初めて開いたとき、1 回だけ自動で読み直します。 サービスワーカーを受け付けないブラウザー (Claude デスクトップの中のブラウザーなど) では動きません。
@@ -252,7 +301,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 - プロセス: `F$Fork` `F$Chain` `F$Wait` `F$Exit` `F$Send` `F$Icpt` `F$Sleep` `F$ID` `F$SPrior` `F$GPrDsc` `F$CpyMem`
 - モジュール: `F$Link` `F$Load` `F$UnLink` `F$UnLoad` `F$GModDr` `F$CRC`
 - 時刻: `F$Time`
-- 窓と音 (`gfx` と `snd` の中で使うもの): `F$Win` `F$Glyph` `F$Decode` `F$Decoded` `F$Snd` `F$Pcm`
+- 窓と音 (`gfx` と `snd` の中で使うもの): `F$Win` `F$Glyph` `F$Decode` `F$Decoded` `F$Snd` `F$Pcm` `F$GL`
 - neo9 で足したもの: `I$Pipe` `I$Stat` `I$Attr` `I$Rename` `F$Entry` `F$Parm` `F$Tick` `F$TZ` `F$GInfo`
 
 ## 分かっている違いと限り
@@ -272,6 +321,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `proc.js` | プロセスを走らせる Worker |
 | `machine.js` | カーネルと Worker をそろえる側 |
 | `win.js` `snd.js` | 窓と音の画面側 |
+| `gl/` `gpu.js` (`glops.js`) | OpenGL ES の見出しと関数の表、GPU 係 |
 | `term.js` `main.js` `index.html` `style.css` | 画面 |
 | `lang/` | BASIC09、Pascal、Modula-2 を C に直すコンパイラーと、実行時の部品 |
 | `packages/` `tools/mkpkg.mjs` | 公式のパッケージの作り方。出来上がりは `pkg/` |
@@ -293,6 +343,7 @@ node test/lang.test.mjs
 node test/gfx.test.mjs
 node test/sdl.test.mjs
 node test/pkg.test.mjs
+python3 test/gl.test.py     # 3D。Chrome と playwright が要る
 python3 -m http.server      # http://localhost:8000/ で開く
 ```
 
@@ -303,7 +354,7 @@ python3 -m http.server      # http://localhost:8000/ で開く
 3. 窓と 2D の絵、音、マウス (できました)
 4. SDL2 (できました)
 5. パッケージの仕組み (できました)
-6. 3D (WebGL、WebGPU) ← 次はここ
-7. Qt
+6. 3D (できました。WebGL2 の上の OpenGL ES 3.0。WebGPU は先の課題)
+7. Qt ← 次はここ
 8. パソコンのプログラムとのパイプ (許したものだけ)
 9. Goose 言語 (C を作る新しい言語。作った C が動くことは確かめました)

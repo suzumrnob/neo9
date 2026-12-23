@@ -8,6 +8,7 @@
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
+3D         help g3  help gl
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
 くわしくは help dir のように打ちます。
@@ -141,7 +142,24 @@ SDL2。世の中のゲームやツールで広く使われている、窓・絵�
   cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer     画像、文字、音楽も使う
 初めてのときに、SDL の部品 (約 1.6 MB) を取り寄せます。SDL 本体は 1 つのモジュール SDL2 で、
 動くときに F$Link でつながります。画像・文字・音楽は、プログラムの中に入ります。
-使えないもの: スレッド (SDL_CreateThread)、OpenGL、録音。
+SDL_Renderer の絵は GPU で描きます。OpenGL を使うプログラムは -lGL も付けます (help gl)。
+使えないもの: スレッド (SDL_CreateThread)、録音。
+@g3
+やさしい 3D。光、影、霧、つや、半透明、絵の貼り付けつき。GPU で描きます。
+  C         #include <g3.h>        g3_open("題", 640, 400); g3_box(0,0,0, 1,1,1); g3_show();
+  Pascal    {$I g3.inc}            g3_box(0, 0, 0, 1, 1, 1);
+  Modula-2  IMPORT G3;             G3.Box(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+  BASIC09   RUN g3("box",0.,0.,0.,1.,1.,1.)
+形は毎コマ描き直し、g3_show で出します。右が +x、上が +y、手前が +z です。
+キー、マウス、文字は gfx のものがそのまま使えます (2D は 3D の上に重なります)。
+使える手続きの一覧は  list /h0/DEFS/g3.h     見本は  /h0/SAMPLES/scene.c
+@gl
+OpenGL ES 3.0。中身は 1 つのモジュール gl で、ブラウザーの WebGL2 を使って GPU で描きます。
+  cc prog.c -lGL             #include <GLES3/gl3.h> か <GL/gl.h> を使うプログラム
+  cc prog.c -lSDL2 -lGL      SDL_GL_CreateContext などを使うプログラム
+gfx の窓でも、gfx_open のあと gfx_gl(4) とすれば使えます (4 は輪郭のなめらかさ)。
+OpenGL 3.3 用のシェーダー (#version 330) は、自動で直して動かします。
+glBegin などの古い命令、計算シェーダー、ジオメトリーシェーダーは使えません。
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
   pkg list             一覧

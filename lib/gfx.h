@@ -7,6 +7,7 @@ typedef struct{int type,a,b,c;}GEvent;              // EV_KEY: a=キー番号 b=
 enum{EV_NONE,EV_KEY,EV_KEYUP,EV_CHAR,EV_MOVE,EV_DOWN,EV_UP,EV_WHEEL,EV_CLOSE};
 enum{K_BS=8,K_TAB=9,K_ENTER=13,K_SHIFT=16,K_CTRL=17,K_ALT=18,K_ESC=27,K_SPACE=32,K_LEFT=37,K_UP=38,K_RIGHT=39,K_DOWN=40}; // 英字と数字のキーは 'A' '1' など
 enum{F_NORMAL=0,F_BOLD=1,F_ITALIC=2,F_MONO=4};
+// 関数を足すときは、必ずこの表の最後に (前に作ったプログラムが、並びの順で呼ぶため)
 //      戻り値        名前     引数                                                    説明
 #define GFX_LIST(X) \
 X(int,          open,    (const char*title,int w,int h),(title,w,h))               /* 窓を開く (1 つのプロセスに 1 つ) */ \
@@ -45,7 +46,8 @@ X(int,          key,     (void),())                                             
 X(int,          down,    (int k),(k))                                              /* そのキーが今押されているか */ \
 X(int,          event,   (GEvent*e),(e)) X(int,wait,(GEvent*e),(e))                /* できごとを取り出す (なければ 0)、来るまで待つ */ \
 X(void,         keepopen,(int on),(on))                                            /* 1 なら、× で終わらずに EV_CLOSE が届く */ \
-X(double,       time,    (void),())                                                /* ミリ秒の時計 */
+X(double,       time,    (void),())                                                /* ミリ秒の時計 */ \
+X(int,          gl,      (int samples),(samples))                                   /* この窓を OpenGL ES 3.0 (GLES3/gl3.h) で描く。samples は輪郭のなめらかさ 0 2 4 8。2D の絵は 3D の上に重なる */
 #define GFX_F(r,n,a,c) r(*n)a;
 typedef struct{GFX_LIST(GFX_F)}GfxApi;
 #ifndef GFX_IMPL
