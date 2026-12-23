@@ -132,12 +132,13 @@ cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer
 
 ## 3D
 
-3D は GPU で描きます。入口は 3 つあります。
+3D は GPU で描きます。入口は 4 つあります。
 
 | 使うもの | 向いていること |
 |---|---|
 | `g3` | やさしい 3D。C、BASIC09、Pascal、Modula-2 のどれからも、`g3_box` のような 1 行で描ける |
 | OpenGL ES 3.0 | シェーダーを自分で書く。パソコンやスマホ用のプログラムを持ってくる |
+| WebGPU | 新しい世代の GPU の使い方。描くだけでなく、GPU で計算もする |
 | raylib (`pkg raylib`) | 世界中で使われているゲーム作りのライブラリー |
 
 ### やさしい 3D (g3)
@@ -170,12 +171,23 @@ cc shader.c -lSDL2 -lGL        SDL の窓で使う
 
 - 中身はブラウザーの WebGL2 で、OpenGL ES 3.0 とほぼ同じです。GPU で計算した頂点の取り出し、uniform ブロック、まとめ描き、3D の絵も使えます。
 - パソコンの OpenGL 3.3 用のプログラムも、多くがそのまま動きます。シェーダーの `#version 330` は自動で ES 用に直します。
-- 使えないもの: `glBegin` などの古い命令、ジオメトリーシェーダー、計算シェーダー (どれも WebGL2 にありません)。OpenGL で描ける窓は、1 つのプログラムに 1 つです。
-- WebGPU はまだ使っていません。
+- 使えないもの: `glBegin` などの古い命令、ジオメトリーシェーダー、計算シェーダー (どれも WebGL2 にありません。計算シェーダーは、次の WebGPU で使えます)。OpenGL で描ける窓は、1 つのプログラムに 1 つです。
+### WebGPU
+
+```
+cc /h0/SAMPLES/particles.c -lwebgpu -o particles
+particles                      100 万個の粒。計算も描画も GPU だけで行う
+```
+
+- 世界で共通の C の見出し `webgpu.h` ([webgpu-native](https://github.com/webgpu-native/webgpu-headers)) が、そのまま使えます。パソコンの Dawn や wgpu-native 用に書いたプログラムと、同じ書き方です。
+- neo9 だけの足し物は、窓につなぐ `neo9_surface(instance, gfx_window())` の 1 つです (`webgpu/neo9.h`)。シェーダーは WGSL で書きます。
+- 計算シェーダー、GPU の結果の読み戻し、間接描画、まとめ描き (render bundle) などが使えます。窓を開かず、計算だけに使うこともできます。
+- 誤りは、ブラウザーの説明の文が、そのまま端末に出ます。
+- ブラウザーが WebGPU に対応していないときは、`wgpuInstanceRequestAdapter` が失敗を返します。
 
 ### 速さのしくみ
 
-プログラムは、OpenGL の命令を自分のメモリーの中の輪に書くだけです。**GPU 係** (`gpu.js`) という別のスレッドがそれを読んで、WebGL2 で描き、そのまま画面に出します。計算と描画が同時に進み、描画の途中で画面のスレッドを通りません。開発用の仮想マシンでは、`glDrawArrays` 1 回は、プログラムの側で約 0.03 マイクロ秒、GPU 係が WebGL に渡し終えるまで入れても約 0.3 マイクロ秒でした。`g3` は、同じ形をまとめて 1 回の命令で描きます。
+プログラムは、OpenGL の命令を自分のメモリーの中の輪に書くだけです。**GPU 係** (`gpu.js`) という別のスレッドがそれを読んで、WebGL2 で描き、そのまま画面に出します (WebGPU も同じ仕組みで、係は `wgpu.js` です)。計算と描画が同時に進み、描画の途中で画面のスレッドを通りません。開発用の仮想マシンでは、`glDrawArrays` 1 回は、プログラムの側で約 0.03 マイクロ秒、GPU 係が WebGL に渡し終えるまで入れても約 0.3 マイクロ秒でした。`g3` は、同じ形をまとめて 1 回の命令で描きます。
 
 自分のモジュールも、同じ方法でどの言語からもつなげます。C で `EXPORT("名前")` を付けた関数を書いて `cc -sub` で作り、Pascal なら `procedure 名前(...); external 'モジュール名';` と書きます。
 
@@ -223,9 +235,9 @@ fn main() {
 ```
 
 - `goose` は、プログラムを C に直し、neo9 の `cc` でコンパイルして、そのまま実行します。最初の 1 回だけ、実行時の部品のコンパイルに数秒かかります。
-- 公式の部品 `gfx` (3D)、`ui` (窓の部品)、`audio` (音)、`physics` (物理。Box3D) も、そのまま `import` できます。シェーダーは、コンパイルのときに WebGL2 用に直されます。
+- 公式の部品 `gfx` (3D)、`ui` (窓の部品)、`audio` (音)、`physics` (物理。Box3D) も、そのまま `import` できます。シェーダーは、コンパイルのときに WebGPU 用と WebGL2 用の両方に直され、ブラウザーが WebGPU に対応していれば WebGPU で、なければ WebGL2 で動きます。
 - 公式の見本は、スレッドを使う 2 本のほかは動きます。公式の試験の結果とも比べています。
-- スレッドと、計算シェーダー (compute shader) は使えません。くわしくは [goose/README.md](goose/README.md)。
+- 計算シェーダー (compute shader) は、WebGPU のときに使えます。スレッドはまだ使えません。くわしくは [goose/README.md](goose/README.md)。
 
 ## パソコンのプログラムとのパイプ
 
@@ -402,6 +414,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `machine.js` | カーネルと Worker をそろえる側 |
 | `win.js` `snd.js` | 窓と音の画面側 |
 | `gl/` `gpu.js` (`glops.js`) | OpenGL ES の見出しと関数の表、GPU 係 |
+| `wgpu/` `wgpu.js` (`wgops.js`) | `webgpu.h` と、そこから自動で作る関数の表、WebGPU の係 |
 | `term.js` `main.js` `index.html` `style.css` | 画面 |
 | `lang/` | BASIC09、Pascal、Modula-2 を C に直すコンパイラーと、実行時の部品 |
 | `packages/` `tools/mkpkg.mjs` | 公式のパッケージの作り方。出来上がりは `pkg/` |
@@ -411,6 +424,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `qt/` `tools/qtport.mjs` `tools/qtconf.sh` | Qt の neo9 用の部品、小さな変更、組み立ての設定 |
 | `pc.js` `pc/` `cmds/pc.c` | パソコンとの橋 (ページの側、パソコンの側、命令) |
 | `goose/` `tools/goose.sh` `tools/goosegfx.sh` | Goose の neo9 用の部品と組み立て |
+| `tools/spv2wgsl/` | Goose のシェーダーを WGSL に直す命令 (Rust の naga を使う) |
 | `ring.js` | 音のスレッド (AudioWorklet) |
 | `cc/` | LLVM、標準ライブラリー、SDL2。利用条件は `LICENSES/` |
 | `tools/stamp.mjs` → `version.json` | 公開したファイルの版。新旧が混ざらないようにする |
@@ -428,9 +442,10 @@ node test/gfx.test.mjs
 node test/sdl.test.mjs
 node test/pkg.test.mjs
 python3 test/gl.test.py     # 3D。Chrome と playwright が要る
+python3 test/wgpu.test.py   # WebGPU。同じく
 node tools/sbom.mjs --check  # 部品表と条件の文書
 node test/goose.test.mjs    # Goose の公式の見本
-python3 test/goosegfx.test.py ../ext/goose/src   # Goose の公式の gfx・ui・audio・physics の試験。Chrome と Goose のソースが要る
+python3 test/goosegfx.test.py ../ext/goose/src   # Goose の公式の gfx・ui・audio・physics の試験。Chrome と Goose のソースが要る。終わりに webgl2 を付けると WebGL2 で
 node test/pc.test.mjs       # パソコンとの橋
 python3 test/qt.test.py     # Qt。同じく
 python3 -m http.server      # http://localhost:8000/ で開く
@@ -453,8 +468,10 @@ LLVM、SDL2、Qt、Doom など、公開されている成果を使っていま�
 3. 窓と 2D の絵、音、マウス (できました)
 4. SDL2 (できました)
 5. パッケージの仕組み (できました)
-6. 3D (できました。WebGL2 の上の OpenGL ES 3.0。WebGPU は先の課題)
+6. 3D (できました。WebGL2 の上の OpenGL ES 3.0。WebGPU は 11)
 7. Qt (できました。Core、Gui、Widgets、Xml)
 8. パソコンのプログラムとのパイプ (できました。許したものだけ)
 9. Goose 言語 (できました)
 10. Goose の公式のグラフィックス (できました。`gfx` `ui` `audio` `physics`)
+11. WebGPU (できました。`webgpu.h` と計算シェーダー。Goose も WebGPU で動く)
+12. スレッド (次の課題)

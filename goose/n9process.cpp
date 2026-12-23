@@ -85,3 +85,14 @@ string CommandLineText(const vector<string> &argv) {
     return s;
 }
 }  // namespace goose
+// シェーダーを WGSL に直す。直せなければ、わけを注釈にして返す
+extern "C" char *n9_wgsl(const void *spv, size_t size) {
+    auto base = std::string("/h0/TMP/gsh") + std::to_string(F_ID()), in = base + ".spv", out = base + ".wgsl";
+    if (auto f = fopen(in.c_str(), "wb")) { fwrite(spv, 1, size, f); fclose(f); }
+    auto r = goose::RunProcess({ "spv2wgsl", in, out }, "", false, false);
+    std::string s;
+    if (r.code || !r.started) { s = "// " + r.output; for (auto &c : s) if (c == '\n') c = ' '; }
+    else if (auto f = fopen(out.c_str(), "rb")) { char b[8192]; for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) s.append(b, n); fclose(f); }
+    remove(in.c_str()); remove(out.c_str());
+    return strdup(s.c_str());
+}

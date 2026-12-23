@@ -1,0 +1,106 @@
+// 計算シェーダーの見本: 100 万個の粒を、GPU だけで動かして描く。マウスに集まり、押すと散る
+//   cc particles.c -lwebgpu -o particles; particles        (particles 個数 で増やせる)
+#include <gfx.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <webgpu/neo9.h>
+#define S(s) ((WGPUStringView){ s, WGPU_STRLEN })
+
+static const char *code =
+"struct P { pos: vec2f, vel: vec2f }\n"
+"struct U { mouse: vec2f, aspect: f32, push: f32, time: f32, n: u32 }\n"
+"@group(0) @binding(0) var<uniform> u: U;\n"
+"@group(0) @binding(1) var<storage, read_write> p: array<P>;\n"
+"@group(0) @binding(2) var<storage, read> q: array<P>;\n"
+"fn rnd(n: u32) -> f32 { var x = n * 747796405u + 2891336453u; x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u; return f32((x >> 22u) ^ x) / 4294967295.0; }\n"
+"@compute @workgroup_size(128) fn init(@builtin(global_invocation_id) g: vec3u) {\n"
+"  let i = g.x + g.y * 8388480u; if (i >= u.n) { return; }\n"
+"  let a = rnd(i) * 6.2831853; let r = sqrt(rnd(i + 77777777u)) * 0.9;\n"
+"  p[i].pos = vec2f(cos(a), sin(a)) * r; p[i].vel = vec2f(-sin(a), cos(a)) * 0.004;\n"
+"}\n"
+"@compute @workgroup_size(128) fn go(@builtin(global_invocation_id) g: vec3u) {\n"
+"  let i = g.x + g.y * 8388480u; if (i >= u.n) { return; }\n"
+"  var o = p[i]; let d = u.mouse - o.pos; let l = length(d) + 0.05;\n"
+"  o.vel += d / l * u.push * (0.00025 / (l + 0.25)) + vec2f(-d.y, d.x) * 0.00012;\n"
+"  o.vel *= 0.994; o.pos += o.vel;\n"
+"  if (abs(o.pos.x) > u.aspect * 1.2 || abs(o.pos.y) > 1.2) { o.vel = -o.vel * 0.5; }\n"
+"  p[i] = o;\n"
+"}\n"
+"struct V { @builtin(position) pos: vec4f, @location(0) c: vec3f }\n"
+"@vertex fn vs(@builtin(vertex_index) i: u32) -> V {\n"
+"  let a = q[i]; let s = clamp(length(a.vel) * 60.0, 0.0, 1.0);\n"
+"  return V(vec4f(a.pos.x / u.aspect, a.pos.y, 0.0, 1.0), mix(vec3f(0.05, 0.12, 0.4), vec3f(1.0, 0.45, 0.12), s));\n"
+"}\n"
+"@fragment fn fs(v: V) -> @location(0) vec4f { return vec4f(v.c * 0.35, 1.0); }\n";
+
+static WGPUAdapter adapter; static WGPUDevice device;
+static void on_adapter(WGPURequestAdapterStatus s, WGPUAdapter a, WGPUStringView m, void *u, void *v) { adapter = a; }
+static void on_device(WGPURequestDeviceStatus s, WGPUDevice d, WGPUStringView m, void *u, void *v) { device = d; }
+
+int main(int argc, char **argv) {
+    unsigned n = argc > 1 ? atoi(argv[1]) : 1000000; int W = 960, H = 600; if (n < 1) n = 1;
+    WGPUInstance in = wgpuCreateInstance(0);
+    wgpuInstanceRequestAdapter(in, 0, (WGPURequestAdapterCallbackInfo){ .mode = WGPUCallbackMode_AllowSpontaneous, .callback = on_adapter });
+    if (!adapter) { puts("このブラウザーでは WebGPU が使えません"); return 1; }
+    WGPULimits lim = WGPU_LIMITS_INIT; wgpuAdapterGetLimits(adapter, &lim);
+    unsigned most = lim.maxStorageBufferBindingSize / 16; if (n > most) { n = most; printf("%u 個までにします\n", n); }
+    wgpuAdapterRequestDevice(adapter, &(WGPUDeviceDescriptor){ .requiredLimits = &lim }, (WGPURequestDeviceCallbackInfo){ .mode = WGPUCallbackMode_AllowSpontaneous, .callback = on_device });
+    if (!device) return 1;
+    WGPUQueue queue = wgpuDeviceGetQueue(device);
+    gfx_open("粒", W, H); gfx_keepopen(1);
+    WGPUSurface surf = neo9_surface(in, gfx_window());
+    WGPUSurfaceCapabilities cap = WGPU_SURFACE_CAPABILITIES_INIT; wgpuSurfaceGetCapabilities(surf, adapter, &cap);
+    wgpuSurfaceConfigure(surf, &(WGPUSurfaceConfiguration){ .device = device, .format = cap.formats[0], .usage = WGPUTextureUsage_RenderAttachment, .width = W, .height = H, .presentMode = WGPUPresentMode_Fifo });
+
+    WGPUShaderSourceWGSL src = { { 0, WGPUSType_ShaderSourceWGSL }, S(code) };
+    WGPUShaderModule mod = wgpuDeviceCreateShaderModule(device, &(WGPUShaderModuleDescriptor){ .nextInChain = &src.chain });
+    WGPUBuffer ub = wgpuDeviceCreateBuffer(device, &(WGPUBufferDescriptor){ .size = 32, .usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst });
+    WGPUBuffer pb = wgpuDeviceCreateBuffer(device, &(WGPUBufferDescriptor){ .size = (uint64_t)n * 16, .usage = WGPUBufferUsage_Storage });
+    WGPUBindGroupLayoutEntry le[3] = {
+        { .binding = 0, .visibility = WGPUShaderStage_Compute | WGPUShaderStage_Vertex, .buffer.type = WGPUBufferBindingType_Uniform },
+        { .binding = 1, .visibility = WGPUShaderStage_Compute, .buffer.type = WGPUBufferBindingType_Storage },
+        { .binding = 2, .visibility = WGPUShaderStage_Vertex, .buffer.type = WGPUBufferBindingType_ReadOnlyStorage } };
+    WGPUBindGroupLayout cl = wgpuDeviceCreateBindGroupLayout(device, &(WGPUBindGroupLayoutDescriptor){ .entryCount = 2, .entries = le });
+    le[1] = le[2];
+    WGPUBindGroupLayout rl = wgpuDeviceCreateBindGroupLayout(device, &(WGPUBindGroupLayoutDescriptor){ .entryCount = 2, .entries = le });
+    WGPUPipelineLayout cp = wgpuDeviceCreatePipelineLayout(device, &(WGPUPipelineLayoutDescriptor){ .bindGroupLayoutCount = 1, .bindGroupLayouts = &cl });
+    WGPUPipelineLayout rp = wgpuDeviceCreatePipelineLayout(device, &(WGPUPipelineLayoutDescriptor){ .bindGroupLayoutCount = 1, .bindGroupLayouts = &rl });
+    WGPUBindGroupEntry e[2] = { { .binding = 0, .buffer = ub, .size = 32 }, { .binding = 1, .buffer = pb, .size = WGPU_WHOLE_SIZE } };
+    WGPUBindGroup cg = wgpuDeviceCreateBindGroup(device, &(WGPUBindGroupDescriptor){ .layout = cl, .entryCount = 2, .entries = e });
+    e[1].binding = 2;
+    WGPUBindGroup rg = wgpuDeviceCreateBindGroup(device, &(WGPUBindGroupDescriptor){ .layout = rl, .entryCount = 2, .entries = e });
+    WGPUComputePipeline init = wgpuDeviceCreateComputePipeline(device, &(WGPUComputePipelineDescriptor){ .layout = cp, .compute = { .module = mod, .entryPoint = S("init") } });
+    WGPUComputePipeline go = wgpuDeviceCreateComputePipeline(device, &(WGPUComputePipelineDescriptor){ .layout = cp, .compute = { .module = mod, .entryPoint = S("go") } });
+    WGPUBlendComponent add = { WGPUBlendOperation_Add, WGPUBlendFactor_One, WGPUBlendFactor_One }; WGPUBlendState blend = { add, add };
+    WGPUColorTargetState ct = { .format = cap.formats[0], .blend = &blend, .writeMask = WGPUColorWriteMask_All };
+    WGPUFragmentState fs = { .module = mod, .entryPoint = S("fs"), .targetCount = 1, .targets = &ct };
+    WGPURenderPipeline draw = wgpuDeviceCreateRenderPipeline(device, &(WGPURenderPipelineDescriptor){ .layout = rp, .vertex = { .module = mod, .entryPoint = S("vs") }, .primitive.topology = WGPUPrimitiveTopology_PointList, .multisample = { .count = 1, .mask = 0xffffffff }, .fragment = &fs });
+
+    struct { float mx, my, aspect, push, time; unsigned n, pad[2]; } u = { 0, 0, (float)W / H, 1, 0, n };
+    for (int frame = 0;; frame++) {
+        GEvent ev; int quit = 0;
+        while (gfx_event(&ev)) if (ev.type == EV_CLOSE || (ev.type == EV_KEY && ev.a == K_ESC)) quit = 1;
+        if (quit) break;
+        if (gfx_mousex() >= 0) { u.mx = (gfx_mousex() * 2.f / W - 1) * u.aspect; u.my = 1 - gfx_mousey() * 2.f / H; }
+        u.push = gfx_mouseb() ? -3 : 1; u.time = frame / 60.f;
+        wgpuQueueWriteBuffer(queue, ub, 0, &u, sizeof u);
+        WGPUSurfaceTexture st = WGPU_SURFACE_TEXTURE_INIT; wgpuSurfaceGetCurrentTexture(surf, &st); if (!st.texture) continue;
+        WGPUTextureView view = wgpuTextureCreateView(st.texture, 0);
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device, 0);
+        WGPUComputePassEncoder c = wgpuCommandEncoderBeginComputePass(enc, 0);
+        unsigned g = (n + 127) / 128, gx = g < 65535 ? g : 65535, gy = (g + 65534) / 65535;
+        wgpuComputePassEncoderSetBindGroup(c, 0, cg, 0, 0);
+        if (!frame) { wgpuComputePassEncoderSetPipeline(c, init); wgpuComputePassEncoderDispatchWorkgroups(c, gx, gy, 1); }
+        wgpuComputePassEncoderSetPipeline(c, go); wgpuComputePassEncoderDispatchWorkgroups(c, gx, gy, 1);
+        wgpuComputePassEncoderEnd(c); wgpuComputePassEncoderRelease(c);
+        WGPURenderPassColorAttachment ca = { .view = view, .depthSlice = WGPU_DEPTH_SLICE_UNDEFINED, .loadOp = WGPULoadOp_Clear, .storeOp = WGPUStoreOp_Store, .clearValue = { 0.01, 0.015, 0.04, 1 } };
+        WGPURenderPassEncoder r = wgpuCommandEncoderBeginRenderPass(enc, &(WGPURenderPassDescriptor){ .colorAttachmentCount = 1, .colorAttachments = &ca });
+        wgpuRenderPassEncoderSetPipeline(r, draw); wgpuRenderPassEncoderSetBindGroup(r, 0, rg, 0, 0); wgpuRenderPassEncoderDraw(r, n, 1, 0, 0);
+        wgpuRenderPassEncoderEnd(r); wgpuRenderPassEncoderRelease(r);
+        WGPUCommandBuffer cb = wgpuCommandEncoderFinish(enc, 0); wgpuQueueSubmit(queue, 1, &cb);
+        wgpuCommandBufferRelease(cb); wgpuCommandEncoderRelease(enc); wgpuTextureViewRelease(view); wgpuTextureRelease(st.texture);
+        wgpuSurfacePresent(surf);
+    }
+    gfx_close();
+}

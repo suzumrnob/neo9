@@ -8,7 +8,7 @@
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
-3D         help g3  help gl
+3D         help g3  help gl  help webgpu
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
 くわしくは help dir のように打ちます。
@@ -153,13 +153,22 @@ SDL_Renderer の絵は GPU で描きます。OpenGL を使うプログラムは 
 形は毎コマ描き直し、g3_show で出します。右が +x、上が +y、手前が +z です。
 キー、マウス、文字は gfx のものがそのまま使えます (2D は 3D の上に重なります)。
 使える手続きの一覧は  list /h0/DEFS/g3.h     見本は  /h0/SAMPLES/scene.c
+@webgpu
+WebGPU。描くだけでなく、GPU で計算もできます。中身は 1 つのモジュール wgpu です。
+  cc prog.c -lwebgpu         #include <webgpu/webgpu.h>  (世界で共通の見出し)
+  見本: cc /h0/SAMPLES/particles.c -lwebgpu -o particles
+        particles            100 万個の粒。計算も描画も GPU だけ
+窓につなぐには、gfx_open のあと neo9_surface(instance, gfx_window()) とします
+(#include <webgpu/neo9.h>)。窓を開かず、計算だけに使うこともできます。
+シェーダーは WGSL で書きます。誤りは、文で端末に出ます。
+ブラウザーが WebGPU に対応していないときは、アダプターが 0 になります。
 @gl
 OpenGL ES 3.0。中身は 1 つのモジュール gl で、ブラウザーの WebGL2 を使って GPU で描きます。
   cc prog.c -lGL             #include <GLES3/gl3.h> か <GL/gl.h> を使うプログラム
   cc prog.c -lSDL2 -lGL      SDL_GL_CreateContext などを使うプログラム
 gfx の窓でも、gfx_open のあと gfx_gl(4) とすれば使えます (4 は輪郭のなめらかさ)。
 OpenGL 3.3 用のシェーダー (#version 330) は、自動で直して動かします。
-glBegin などの古い命令、計算シェーダー、ジオメトリーシェーダーは使えません。
+glBegin などの古い命令、計算シェーダー、ジオメトリーシェーダーは使えません (計算シェーダーは help webgpu)。
 @qt
 qt プログラム.cpp [ほかの .cpp .ui .qrc] [-o 名前] [-v]
 qt アプリ.pro

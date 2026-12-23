@@ -31,8 +31,23 @@ ed(R,'#if (GS_NEED_THREADS || GS_NEED_PAR) && !defined(__TINYC__)','#if (GS_NEED
 // コンパイル用のスレッドは作らず、そのまま動く
 ed('main.cpp','pthread_create(&th, &attr, CompilerThreadMain, &t);','1;');ed('main.cpp','pthread_join(th, nullptr);','');
 ed('main.cpp','extern "C" void gs_raise_main_stack(void);','');ed('main.cpp','    gs_raise_main_stack();','');
-// ----- シェーダー ----- SPIR-V などの代わりに、GLSL ES 3.00 だけを埋め込む。前に「//種類と番号 名前」の行をつけて、goose/gfx/n9sdl3_gpu.c が結びつけに使う
-ed('shaderc.c','    opts.emit_hlsl = true;\n    opts.emit_msl = true;','    opts.emit_glsl300 = true;   /* neo9 */');
-ed('shaderc.c','static unsigned char *write_blob(','static char *n9_glsl(const CSPV_Result *r) {\n    const CSPV_Reflection *rf = &r->reflection;\n    char *s = shaderc_printf("//neo9\\n"), *t;\n    for (int i = 0; i < (int)asize(rf->uniform_blocks); i++, free(t)) { t = s; s = shaderc_printf("%s//u%d %s\\n", t, rf->uniform_blocks[i].binding, rf->uniform_blocks[i].name); }\n    for (int i = 0; i < (int)asize(rf->samplers); i++, free(t)) { t = s; s = shaderc_printf("%s//s%d %s\\n", t, rf->samplers[i].binding, rf->samplers[i].name); }\n    t = s; s = shaderc_printf("%s%s", t, r->glsl300 ? r->glsl300 : ""); free(t);\n    return s;\n}\n\nstatic unsigned char *write_blob(');
-ed('shaderc.c','size_t msl_len = strlen(r->msl), hlsl_len = strlen(r->hlsl);','char *n9g = n9_glsl(r); const char *n9h = ""; size_t msl_len = strlen(n9g), hlsl_len = 0;');
-ed('shaderc.c','h.spirv_size = (uint32_t)(r->word_count * 4);','h.spirv_size = 0;');ed('shaderc.c','    memcpy(blob + h.spirv_offset, r->spirv, h.spirv_size);\n','');ed('shaderc.c','r->msl, msl_len);','n9g, msl_len); free(n9g);');ed('shaderc.c','r->hlsl, hlsl_len','n9h, hlsl_len');
+// ----- シェーダー ----- SPIR-V などの代わりに、WebGL2 用の GLSL ES 3.00 と WebGPU 用の WGSL を、1 つの文にして MSL の欄に入れる。
+// 前の「//種類と番号 名前」の行は、goose/gfx/n9sdl3_gpu.c が結びつけに使う。WGSL は、命令 spv2wgsl (tools/spv2wgsl) が SPIR-V から作る。片方に直せないものは、もう片方だけで動く
+const SH=(a,b)=>ed('shaderc.c',a,b);
+SH('static unsigned char *write_blob(',`char *n9_wgsl(const void *spv, size_t size);
+static const char *n9_src; static CSPV_Stage n9_st; static CSPV_Options n9_op;
+static char *n9_both(const CSPV_Result *r) {
+    const CSPV_Reflection *rf = &r->reflection;
+    char *s = shaderc_printf("//neo9\\n"), *t;
+    for (int i = 0; i < (int)asize(rf->uniform_blocks); i++, free(t)) { t = s; s = shaderc_printf("%s//u%d %s\\n", t, rf->uniform_blocks[i].binding, rf->uniform_blocks[i].name); }
+    for (int i = 0; i < (int)asize(rf->samplers); i++, free(t)) { t = s; s = shaderc_printf("%s//s%d %s\\n", t, rf->samplers[i].binding, rf->samplers[i].name); }
+    char *w = n9_wgsl(r->spirv, (size_t)r->word_count * 4), *g = NULL;
+    if (n9_st != CSPV_STAGE_COMPUTE) { CSPV_Options o = n9_op; o.emit_glsl300 = true; CSPV_Result q = cspv_compile_ex(n9_src, n9_st, &o); if (q.success && q.glsl300) g = shaderc_strdup(q.glsl300); cspv_free(&q); }
+    t = s; s = shaderc_printf("%s%s\\n//WGSL\\n%s", t, g ? g : "", w ? w : ""); free(t); free(w); free(g);
+    return s;
+}
+
+static unsigned char *write_blob(`);
+SH('size_t msl_len = strlen(r->msl), hlsl_len = strlen(r->hlsl);','char *n9g = n9_both(r); const char *n9h = ""; size_t msl_len = strlen(n9g), hlsl_len = 0;');
+SH('h.spirv_size = (uint32_t)(r->word_count * 4);','h.spirv_size = 0;');SH('    memcpy(blob + h.spirv_offset, r->spirv, h.spirv_size);\n','');SH('r->msl, msl_len);','n9g, msl_len); free(n9g);');SH('r->hlsl, hlsl_len','n9h, hlsl_len');
+SH('    CSPV_Result r = cspv_compile_ex(source, cs, &opts);','    n9_src = source; n9_st = cs; n9_op = opts;\n    CSPV_Result r = cspv_compile_ex(source, cs, &opts);');

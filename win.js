@@ -32,6 +32,9 @@ if(w.q||w.adv){k.addEventListener('compositionupdate',e=>{if(w.q&&!w.over)this.m
 const chars=s=>{if(w.q){if(!w.over){this.mail(w,1,'');if(s)this.mail(w,2,s);}k.value='';return;}if(!w.over)for(const q of s)w.push(3,0,q.codePointAt(0),0);k.value='';};k.addEventListener('compositionend',e=>chars(e.data||''));k.addEventListener('input',e=>{if(e.isComposing)return;if(e.inputType==='deleteContentBackward'){w.push(1,8,8,42<<8);w.push(2,8,0,42<<8);k.value='';}else if(e.inputType==='insertLineBreak'){w.push(1,13,13,40<<8);w.push(2,13,0,40<<8);k.value='';}else if(!/omposition/.test(e.inputType))chars(k.value);});if(w.q){this.place(w);this.front(w);}}
 // 3D の窓: 絵を出す面を GPU 係に渡す。見えない元の面は、マウスを受けるために重ねておく
 async gl(w,mem,hdr){this.ungl(w);if(!hdr)return 0;const c=w.gc=document.createElement('canvas');c.className='gl';w.cv.before(c);w.cv.style.opacity=0;this.size(w);const k=w.gpu=new Worker('gpu.js'+(this.V||''),{type:'module'}),o=c.transferControlToOffscreen();const r=await new Promise(r=>{k.onmessage=e=>r(e.data.r);k.onerror=()=>r(-208);setTimeout(()=>r(-208),15000);k.postMessage({mem,hdr,canvas:o,ops:this.ops},[o]);});if(r<0){this.ungl(w);return r;}mem.grow?.(0);w.gf=new Int32Array(mem.buffer,hdr,16);w.gn=0;return 0;}
+// WebGPU
+async wgpu(mem,hdr){const k=new Worker('wgpu.js'+(this.V||''),{type:'module'}),r=await new Promise(r=>{k.onmessage=e=>r(e.data.r);k.onerror=()=>r(-208);setTimeout(()=>r(-208),15000);k.postMessage({mem,hdr});});if(r<0){k.terminate();return null;}return k;}
+wgcanvas(w,k,mem,hdr,ptr){this.ungl(w);const c=w.gc=document.createElement('canvas');c.className='gl';w.cv.before(c);w.cv.style.opacity=0;this.size(w);const o=c.transferControlToOffscreen();k.postMessage({canvas:o,win:ptr},[o]);w.gf=new Int32Array(mem.buffer,hdr,16);w.gn=w.gf[13];return 0;}
 ungl(w){w.gpu?.terminate();w.gpu=w.gf=null;w.gc?.remove();w.gc=null;w.cv.style.opacity='';}
 screen(){return Math.min(4096,document.documentElement.clientWidth)|Math.min(4096,innerHeight)<<16;}clip(s){navigator.clipboard?.writeText(s).catch(()=>{});}
 // 知らせの箱。押されたボタンの番号を返す
@@ -41,6 +44,6 @@ size(w){if(w.gc){w.gc.style.width=w.w*w.s+'px';w.gc.style.height=w.h*w.s+'px';}w
 move(w,x,y){w.x=x;w.y=y;w.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;}
 front(w){w.el.style.zIndex=(w.top?1e6:0)+ ++this.z;if(w.nf)return;w.kb.focus({preventScroll:true});}
 paint(w){if(w.gf){const n=w.gf[13];w.fpsn+=n-w.gn;w.gn=n;}else if(w.grab(w.pic.data)){w.g.putImageData(w.pic,0,0);w.fpsn++;}const t=performance.now();if(t-w.fpst>1000){w.note.textContent=w.fpsn>4&&!w.q?Math.round(w.fpsn*1000/(t-w.fpst))+' コマ/秒':'';w.fpsn=0;w.fpst=t;}}
-end(w,m){if(w.gpu){w.gpu.postMessage({end:1});w.gf=null;}else try{if(w.grab(w.pic.data))w.g.putImageData(w.pic,0,0);}catch{}w.over=true;w.lock=0;if(document.pointerLockElement===w.cv)document.exitPointerLock();w.note.textContent='終わりました';w.el.classList.add('over');if(m.close||w.v?.[11]||m.st&0x200||m.st===228)this.close(w);else if(document.activeElement===w.kb)this.back?.();}
+end(w,m){if(w.gpu){w.gpu.postMessage({end:1});w.gf=null;}else if(w.gf)w.gf=null;else try{if(w.grab(w.pic.data))w.g.putImageData(w.pic,0,0);}catch{}w.over=true;w.lock=0;if(document.pointerLockElement===w.cv)document.exitPointerLock();w.note.textContent='終わりました';w.el.classList.add('over');if(m.close||w.v?.[11]||m.st&0x200||m.st===228)this.close(w);else if(document.activeElement===w.kb)this.back?.();}
 close(w){const f=w.el.contains(document.activeElement);this.all.delete(w);w.gpu?.terminate();w.gpu=null;w.el.remove();w.over=true;if(f)this.back?.();}
 }

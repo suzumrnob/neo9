@@ -49,9 +49,9 @@
    "version": "2026.12.21",
    "title": "Goose (速さとメモリーの安全を両立する新しい言語)",
    "file": "goose-2026.12.21.n9p",
-   "size": 3330588,
-   "disk": 14164079,
-   "sha256": "f8755a030d4a5bcff719db66e0ad05df13268b1019b887764bf13304001fd362",
+   "size": 3775099,
+   "disk": 15621275,
+   "sha256": "0235e1eee6742c1afec4c987d2b9723a1073a37a6af6ef276fa0595a027a6af2",
    "license": "Apache-2.0",
    "home": "https://github.com/aardappel/goose",
    "about": [
@@ -69,7 +69,8 @@
     "cc"
    ],
    "run": [
-    "goose"
+    "goose",
+    "spv2wgsl"
    ]
   },
   {
@@ -77,9 +78,9 @@
    "version": "2026.12.21",
    "title": "ミニ Minecraft とミニ Doom (Goose の公式の見本)",
    "file": "goosegames-2026.12.21.n9p",
-   "size": 2469843,
-   "disk": 5516967,
-   "sha256": "eac315c13f8461cf15e7336532420a1bac588543cdf7c8eb83c93f1968c031db",
+   "size": 2500000,
+   "disk": 5617623,
+   "sha256": "b871e66205284f29e693d4490ee17a91623180374183aef02eaf3ad94b53b112",
    "license": "Apache-2.0",
    "home": "https://github.com/aardappel/goose",
    "about": [

@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/675b35a347eb134d",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/096961e68be8d6b5",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -130,6 +130,17 @@
    "licenseDeclared": "MIT",
    "copyrightText": "NOASSERTION",
    "comment": "入っている所: gl/ / 変更: なし / 条件の文書: gl/GLES3/gl3.h"
+  },
+  {
+   "SPDXID": "SPDXRef-webgpu-headers-webgpu.h",
+   "name": "webgpu-headers (webgpu.h)",
+   "versionInfo": "a1dc774",
+   "downloadLocation": "https://github.com/webgpu-native/webgpu-headers",
+   "filesAnalyzed": false,
+   "licenseConcluded": "BSD-3-Clause",
+   "licenseDeclared": "BSD-3-Clause",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: wgpu/ / 変更: なし (disk.bin に入れるものは、条件の文を残して説明の注釈だけを省く) / commit a1dc774 / 条件の文書: wgpu/webgpu/webgpu.h"
   },
   {
    "SPDXID": "SPDXRef-doomgeneric",
@@ -262,6 +273,17 @@
    "licenseDeclared": "Zlib OR Unlicense",
    "copyrightText": "NOASSERTION",
    "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし / 条件の文書: LICENSES/cute_spirv.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-naga-27-Rust-spv2wgsl",
+   "name": "naga ほか 27 個の Rust の部品 (spv2wgsl)",
+   "versionInfo": "31.0.1",
+   "downloadLocation": "https://github.com/gfx-rs/wgpu",
+   "filesAnalyzed": false,
+   "licenseConcluded": "(MIT OR Apache-2.0) AND Apache-2.0 AND MIT AND Zlib AND Unicode-3.0",
+   "licenseDeclared": "(MIT OR Apache-2.0) AND Apache-2.0 AND MIT AND Zlib AND Unicode-3.0",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし (tools/spv2wgsl/ から呼ぶ) / 条件の文書: LICENSES/spv2wgsl.txt"
   },
   {
    "SPDXID": "SPDXRef-libc-libc-abi-libunwind-Goose",
@@ -512,7 +534,7 @@
    "checksums": [
     {
      "algorithm": "SHA256",
-     "checksumValue": "f8755a030d4a5bcff719db66e0ad05df13268b1019b887764bf13304001fd362"
+     "checksumValue": "0235e1eee6742c1afec4c987d2b9723a1073a37a6af6ef276fa0595a027a6af2"
     }
    ],
    "licenseConcluded": "NOASSERTION",
@@ -524,7 +546,7 @@
    "checksums": [
     {
      "algorithm": "SHA256",
-     "checksumValue": "eac315c13f8461cf15e7336532420a1bac588543cdf7c8eb83c93f1968c031db"
+     "checksumValue": "b871e66205284f29e693d4490ee17a91623180374183aef02eaf3ad94b53b112"
     }
    ],
    "licenseConcluded": "NOASSERTION",
@@ -590,6 +612,11 @@
   {
    "spdxElementId": "SPDXRef-DOCUMENT",
    "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-webgpu-headers-webgpu.h"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
    "relatedSpdxElement": "SPDXRef-doomgeneric"
   },
   {
@@ -646,6 +673,11 @@
    "spdxElementId": "SPDXRef-DOCUMENT",
    "relationshipType": "DESCRIBES",
    "relatedSpdxElement": "SPDXRef-cute-spirv-ckit"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-naga-27-Rust-spv2wgsl"
   },
   {
    "spdxElementId": "SPDXRef-DOCUMENT",
@@ -806,6 +838,11 @@
    "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-cute-spirv-ckit"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-naga-27-Rust-spv2wgsl"
   },
   {
    "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",

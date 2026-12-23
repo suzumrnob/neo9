@@ -1,5 +1,6 @@
 /* SDL_GPU を OpenGL ES 3.0 (WebGL2) の上に作る。シェーダーは goose が埋め込んだ GLSL ES 3.00 (goose/patch.mjs) を使う。
    SDL_GPU は「絵の 0 行目が上」。シェーダーの終わりで上下を返しているので、メモリーの並びは SDL_GPU と同じになり、窓に出すときだけ上下を返す */
+#include "gl_names.h"
 #include "n9sdl3.h"
 #include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
@@ -239,8 +240,8 @@ void SDL_ReleaseGPUSampler(SDL_GPUDevice *d, SDL_GPUSampler *s) { if (!s) return
 /* ----- シェーダー ----- コードの前に「//番号と名前」の行がある */
 SDL_GPUShader *SDL_CreateGPUShader(SDL_GPUDevice *d, const SDL_GPUShaderCreateInfo *c) {
     if (!ready()) return NULL;
-    char *z = malloc(c->code_size + 1); memcpy(z, c->code, c->code_size); z[c->code_size] = 0; char *g = strstr(z, "#version");
-    if (strncmp(z, "//neo9", 6) || !g) { free(z); n9_err("the shader has no GLSL ES code: compile the program with goose on neo9"); return NULL; }
+    char *z = malloc(c->code_size + 1); memcpy(z, c->code, c->code_size); z[c->code_size] = 0; char *g = strstr(z, "#version"), *wg = strstr(z, "\n//WGSL\n"); if (wg) *wg = 0; if (g && wg && g > wg) g = NULL;
+    if (strncmp(z, "//neo9", 6) || !g) { free(z); n9_err("this shader cannot run on WebGL2, it needs WebGPU"); return NULL; }
     if (c->num_storage_textures) { free(z); n9_err("storage textures need compute-class hardware, which WebGL2 does not have"); return NULL; }
     SDL_GPUShader *s = calloc(1, sizeof *s); s->stage = c->stage; s->ns = c->num_samplers; s->nb = c->num_storage_buffers; s->nu = c->num_uniform_buffers; s->names = malloc(g - z + 1); memcpy(s->names, z, g - z); s->names[g - z] = 0;
     s->s = glCreateShader(c->stage ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char *p = g; glShaderSource(s->s, 1, &p, NULL); glCompileShader(s->s); free(z); return s;

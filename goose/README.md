@@ -17,6 +17,7 @@
 
 ```
 tools/gooseeh.sh ../ext        例外つきの libc++ (1 回だけ)
+(tools/spv2wgsl で) cargo build --release --target wasm32-wasip1   WGSL に直す命令 → ../ext/nagatool/target/ に置く
 tools/goose.sh ../ext          コンパイラー → ../ext/goose/goose.wasm
 tools/goosegfx.sh ../ext       公式の部品 → ../ext/goose/pkgobj/libgfx.a libphysics.a
 node tools/mkpkg.mjs ../ext goose
@@ -34,12 +35,19 @@ python3 test/goosegfx.test.py ../ext/goose/src     (Chrome が要る)
 
 ## 公式の gfx・ui・audio・physics
 
-公式の部品は SDL3 の GPU 機能 (Vulkan、Metal、Direct3D 12) の上に作られています。ブラウザーで今すぐどこでも使えるのは WebGL2 なので、公式のソースには手を加えず、**使われている SDL3 の関数だけ**を `gfx/` に作りました。
+公式の部品は SDL3 の GPU 機能 (Vulkan、Metal、Direct3D 12) の上に作られています。公式のソースには手を加えず、**使われている SDL3 の関数だけ**を `gfx/` に作りました。GPU の部分は 2 通りあり、始めるときに選びます。
 
-- シェーダー: Goose のコンパイラーには GLSL ES 3.00 を出す機能がもう入っていたので、それを埋め込むようにしました (`patch.mjs` の終わり)。
-- `gfx/n9sdl3_gpu.c`: バッファー、絵、パイプライン、描く先などを OpenGL ES 3.0 で作ります。シェーダーから読む表 (storage buffer) は、絵に写して渡します。
+| 使うもの | いつ | 中身 |
+|---|---|---|
+| WebGPU | ブラウザーが対応していれば | `gfx/n9sdl3_wgpu.c`。計算シェーダーも使える |
+| WebGL2 | なければ | `gfx/n9sdl3_gpu.c`。シェーダーから読む表 (storage buffer) は、絵に写して渡す |
+
+環境変数 `GOOSE_GFX_DRIVER` を `webgl2` か `webgpu` にすると固定できます (C の `setenv` など、プログラムの中で決めます)。
+
+- シェーダー: Goose のコンパイラーは GLSL を SPIR-V に直します。そこから、WebGL2 用の GLSL ES 3.00 (コンパイラーに入っている機能) と、WebGPU 用の WGSL (`spv2wgsl` という命令。Rust の [naga](https://github.com/gfx-rs/wgpu/tree/trunk/naga) を使う) の両方を作り、プログラムに入れます (`patch.mjs` の終わり)。片方にしか直せないシェーダーは、直せたほうだけで動きます。
+- `gfx/names.mjs`: 2 通りを 1 つのライブラリーに入れるための、名前の付けかえ。
 - `gfx/n9sdl3_win.c`: 窓、キー、マウス、ゲームパッド、音、PNG。
 - `gfx/emmintrin.h`: Box3D の SIMD を WebAssembly の SIMD で動かします。
 
-WebGL2 にないため、使えないもの: 計算シェーダー (compute shader)、storage texture、線だけの描画 (`wireframe` は塗りになります)、間接描画の高速化 (動きますが、1 回ずつ GPU から読み戻すので遅い)、BGRA8 の絵。計算シェーダーを使うプログラムは、コンパイルか、パイプラインを作るところでエラーになります。
-窓なし (`open_headless`) で描くときは、WebGL2 の描く場所として小さな窓が 1 つ開きます。
+WebGPU のとき: 線だけの描画 (`wireframe`) は塗りになります。`r8` `rg8` の絵への計算シェーダーからの書き込みは、GPU とブラウザーが `texture-formats-tier1` に対応しているときだけ使えます。
+WebGL2 のとき: 計算シェーダーと、そこから書く絵は使えません。間接描画は動きますが、1 回ずつ読み戻すので遅くなります。窓なし (`open_headless`) で描くときも、描く場所として小さな窓が 1 つ開きます。

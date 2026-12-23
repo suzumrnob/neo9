@@ -9,7 +9,7 @@ X="$F -std=c++20 -fwasm-exceptions -nostdinc++ -isystem $E/ehb/include/c++/v1"
 cat $W/*.h | cksum > $W.sum
 for f in main process version progress; do [ -z "$ALL" ] && cmp -s $W/$f.cpp $O/$f.src && cmp -s $W.sum $O/sum || { $S/clang++ $X -c $W/$f.cpp -o $O/$f.o; cp $W/$f.cpp $O/$f.src; } & done
 cmp -s $W/shaderc.c $O/shaderc.src || { cp $W/shaderc.c $O/shaderc.src; $S/clang $F -mexception-handling -mllvm -wasm-enable-sjlj -std=gnu11 -I$E/goose/src/third_party/cute_spirv -c $W/shaderc.c -o $O/shaderc.o; } &
-wait
+wait; for f in main process version progress shaderc; do [ -f $O/$f.o ] || { echo "$f のコンパイルに失敗"; exit 1; }; done
 $S/clang --target=wasm32-wasip1 -mexception-handling -c $N/goose/tag.s -o $O/tag.o
 $S/clang++ --target=wasm32-wasip1 -O2 -s -nostdlib++ -L$E/eh/lib $O/*.o -lc++ -lc++abi -lunwind -lsetjmp -lwasi-emulated-signal -lwasi-emulated-mman -lwasi-emulated-getpid -lwasi-emulated-process-clocks -Wl,-z,stack-size=8388608 -Wl,--wrap=getcwd -o $E/goose/goose.wasm
 ls -la $E/goose/goose.wasm

@@ -150,6 +150,7 @@ API(int,open,(const char*t,int w,int h)){if(opened)return 0;if(w<1||h<1||w>8192|
 static void need(void){if(!opened)g_open("",640,480);}
 static int wr;static u32 was[8];
 static void glout(int sync){for(int i=0;i<8;i++)was[i]=__atomic_exchange_n(W.hit+i,0,__ATOMIC_SEQ_CST);void*ov=0;if(W.dirty){W.dirty=0;ov=W.buf[wr];__builtin_memcpy(ov,W.back,W.w*W.h*4);wr=(wr+1)%3;}glswap(sync,W.w,W.h,ov);leave();}
+API(void*,window,(void)){need();W.mode=1;return&W;}
 API(int,gl,(int samples)){need();if(glm)return 0;int m=F_Link("gl");if(m<0)die(m,"gfx");int(*o)(void*,int,int,int)=(void*)F_Entry(m,"gl_open");glswap=(void*)F_Entry(m,"gl_swap");glclose=(void*)F_Entry(m,"gl_close");int r=o(&W,W.w,W.h,samples);if(r<0)return r;glm=1;W.mode=1;wr=0;g_clear(-1);W.dirty=0;return 0;}
 API(void,flip,(void)){need();if(glm){glout(0);return;}W.mode=1;for(int i=0;i<8;i++)was[i]=__atomic_exchange_n(W.hit+i,0,__ATOMIC_SEQ_CST);__builtin_memcpy(W.buf[wr],W.back,W.w*W.h*4);wr=__atomic_exchange_n(&W.ready,wr|4,__ATOMIC_SEQ_CST)&3;leave();F_ID();}
 __attribute__((target("atomics"))) static void sleepon(int*p,int v){__builtin_wasm_memory_atomic_wait32(p,v,100000000);}

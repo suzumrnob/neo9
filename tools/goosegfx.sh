@@ -6,8 +6,9 @@ E=$(cd "$1" && pwd); N=$(cd "$(dirname "$0")/.." && pwd); C=$(ls -d $E/wsdk/wasi
 { echo '/* SDL3 の src/events/SDL_keymap.c から抜き出したもの (zlib License) */'; sed -n '/^static const char \*SDL_scancode_names/,/^};/p' $E/SDL3/src/events/SDL_keymap.c; } > $O/names.h
 F="--target=wasm32-wasip1 -O3 -msimd128 -mbulk-memory -msign-ext -mnontrapping-fptoint -ffunction-sections -fdata-sections -fno-math-errno -w -DNDEBUG"
 G=$E/gpk_goose_gfx/src; P=$E/gpk_goose_physics/src; B=$E/box3d
-S="-I$E/SDL3/include -I$N/gl -I$N/sdl -I$N/goose/gfx -I$O"
-for f in $G/gfx/*.c $G/audio/*.c $N/goose/gfx/n9sdl3_*.c; do $C/clang $F -std=gnu11 $S -c $f -o $O/gfx/$(basename $f .c).o & done; wait
+node $N/goose/gfx/names.mjs $E/SDL3/include/SDL3/SDL_gpu.h $O
+S="-I$E/SDL3/include -I$N/gl -I$N/wgpu -I$N/sdl -I$N/goose/gfx -I$O"
+for f in $G/gfx/*.c $G/audio/*.c $N/goose/gfx/n9sdl3_*.c $O/n9sdl3_sel.c; do $C/clang $F -std=gnu11 $S -c $f -o $O/gfx/$(basename $f .c).o & done; wait
 for f in $G/ui/*.c; do $C/clang $F -std=gnu11 -I$E/nuklear -c $f -o $O/gfx/$(basename $f .c).o & done; wait
 # Box3D は、WebAssembly の SIMD で動く道を選ぶ (公式が Emscripten 用に持っている分かれ道)。時計とスレッドは、機械を選ばない道
 for f in $B/src/*.c; do x=-D__EMSCRIPTEN__; case $f in */timer.c) x=;; esac; echo "$C/clang $F -flax-vector-conversions=all -std=gnu17 $x -I$N/goose/gfx -I$B/include -I$B/src -c $f -o $O/physics/b_$(basename $f .c).o"; done | xargs -P 4 -I{} sh -c '{}'

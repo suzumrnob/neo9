@@ -1,11 +1,14 @@
 # Goose の公式の gfx・ui・audio・physics の試験。Chrome の中で動かし、公式の正しい出力と 1 文字ずつ比べる
 #   python3 test/goosegfx.test.py Goose のソース [名前の正規表現]     (playwright と Chrome が要る)
 import time,subprocess,os,sys,re,base64
+GL='webgl2' in sys.argv
+if GL: sys.argv.remove('webgl2')
 from playwright.sync_api import sync_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PORT=8139;S=os.path.join(os.path.abspath(sys.argv[1]),'test')+'/';PAT=re.compile(sys.argv[2] if len(sys.argv)>2 else '')
 srv=subprocess.Popen(['python3','-m','http.server',str(PORT),'--bind','127.0.0.1'],cwd=R,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 # WebGL2 には計算シェーダーがない。描画方式の名前も 1 つしかない
-SKIP={'gfx_compute','gfx_compute_views','gfx_copies','gfx_image3d','gfx_indirect','gfx_readback_later','gfx_shader_dialect','gfx_backend'}
+GPU=[] if GL else ['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader']
+SKIP={'gfx_compute','gfx_compute_views','gfx_copies','gfx_image3d','gfx_indirect','gfx_readback_later','gfx_shader_dialect','gfx_backend'} if GL else {'gfx_image3d','gfx_backend'}  # backend: Vulkan などの名前を調べる試験。image3d: r8 への書き込み (tier1) がソフト描画にない
 FIX={'physics_world':lambda s:s.replace('workers 1 and 4','workers 1 and 1')}   # スレッドは 1 つ
 ok=ng=0
 def A(n,v,x=''):
@@ -14,7 +17,7 @@ def A(n,v,x=''):
     else: ng+=1;print('NG:',n,str(x)[:900])
 try:
   with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);g=b.new_context(viewport={'width':1440,'height':1000}).new_page();E=[]
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',*GPU]);g=b.new_context(viewport={'width':1440,'height':1000}).new_page();E=[]
     g.on('pageerror',lambda e:E.append(str(e)));g.on('console',lambda m:E.append(m.text) if m.type=='error' else 0)
     g.goto(f'http://127.0.0.1:{PORT}/');g.wait_for_function("globalThis.neo9&&neo9.text().includes('$')",timeout=20000);txt=lambda:g.evaluate('neo9.text(0,100)')
     def wait(mx=60):

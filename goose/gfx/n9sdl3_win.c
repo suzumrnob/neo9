@@ -16,10 +16,12 @@ const char *SDL_GetError(void) { return err; }
 void SDL_SetAssertionHandler(SDL_AssertionHandler h, void *u) {}
 bool SDL_SetHint(const char *n, const char *v) { return true; }
 bool SDL_ResetHint(const char *n) { return true; }
-SDL_PropertiesID SDL_CreateProperties(void) { return 1; }
+extern const char *n9_want;
+SDL_PropertiesID SDL_CreateProperties(void) { n9_want = NULL; return 1; }
 void SDL_DestroyProperties(SDL_PropertiesID p) {}
 bool SDL_SetBooleanProperty(SDL_PropertiesID p, const char *n, bool v) { return true; }
-bool SDL_SetStringProperty(SDL_PropertiesID p, const char *n, const char *v) { return true; }
+extern const char *n9_want;
+bool SDL_SetStringProperty(SDL_PropertiesID p, const char *n, const char *v) { if (!strcmp(n, SDL_PROP_GPU_DEVICE_CREATE_NAME_STRING)) n9_want = v; return true; }
 void *SDL_GetPointerProperty(SDL_PropertiesID p, const char *n, void *d) { return d; }
 Sint64 SDL_GetNumberProperty(SDL_PropertiesID p, const char *n, Sint64 d) { return d; }
 Uint64 SDL_GetTicksNS(void) { static double t0; double t = F_Tick(); if (!t0) t0 = t - 1; return (Uint64)((t - t0) * 1e6); }

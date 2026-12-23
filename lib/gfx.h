@@ -47,7 +47,8 @@ X(int,          down,    (int k),(k))                                           
 X(int,          event,   (GEvent*e),(e)) X(int,wait,(GEvent*e),(e))                /* できごとを取り出す (なければ 0)、来るまで待つ */ \
 X(void,         keepopen,(int on),(on))                                            /* 1 なら、× で終わらずに EV_CLOSE が届く */ \
 X(double,       time,    (void),())                                                /* ミリ秒の時計 */ \
-X(int,          gl,      (int samples),(samples))                                   /* この窓を OpenGL ES 3.0 (GLES3/gl3.h) で描く。samples は輪郭のなめらかさ 0 2 4 8。2D の絵は 3D の上に重なる */
+X(int,          gl,      (int samples),(samples))                                   /* この窓を OpenGL ES 3.0 (GLES3/gl3.h) で描く。samples は輪郭のなめらかさ 0 2 4 8。2D の絵は 3D の上に重なる */ \
+X(void*,        window,  (void),())                                                 /* この窓を WebGPU (webgpu/neo9.h の neo9_surface) で描くための番地 */
 #define GFX_F(r,n,a,c) r(*n)a;
 typedef struct{GFX_LIST(GFX_F)}GfxApi;
 #ifndef GFX_IMPL
