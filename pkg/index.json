@@ -46,12 +46,12 @@
   },
   {
    "name": "goose",
-   "version": "2026.12.21",
+   "version": "2026.12.21-2",
    "title": "Goose (速さとメモリーの安全を両立する新しい言語)",
-   "file": "goose-2026.12.21.n9p",
-   "size": 3775099,
-   "disk": 15621275,
-   "sha256": "0235e1eee6742c1afec4c987d2b9723a1073a37a6af6ef276fa0595a027a6af2",
+   "file": "goose-2026.12.21-2.n9p",
+   "size": 3782261,
+   "disk": 15640097,
+   "sha256": "4f2ec9bca070edb2345130c926b7cbba87426af5e9c8e73e413b20c624fb9b12",
    "license": "Apache-2.0",
    "home": "https://github.com/aardappel/goose",
    "about": [
@@ -61,6 +61,7 @@
    "usage": [
     "goose /h0/PKG/goose/samples/hello.goose",
     "goose /h0/PKG/goose/samples/swarm.goose    (窓に 5 万個の粒)",
+    "goose /h0/PKG/goose/samples/mandel_mt.goose    (コアの数で手分け。スペースで 1 本と比べる)",
     "goose /h0/PKG/goose/samples/official/28_physics_boxes.goose    (3D と物理)",
     "遊ぶなら: pkg goosegames    (ミニ Minecraft、ミニ Doom)",
     "公式の見本: /h0/PKG/goose/samples/official   説明: help goose"
