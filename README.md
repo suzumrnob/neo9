@@ -440,7 +440,7 @@ python3 -m http.server      # http://localhost:8000/ で開く
 
 neo9 自身のコードは [MIT License](LICENSE) です (Copyright (c) 2026 suzumrnob)。使う、直す、配る、売るなど自由にできます。条件は、この表示を残すことだけです。neo9 で作ったプログラムは、作った人のものです (Qt などの部品を入れたときは、その部品の条件も付きます)。
 
-neo9 のコードの多くは、AI（Claude）が著者の指示を受けて書いたものです。
+neo9 のコードの多くは、AI（Claude Opus 5.6）が著者の指示を受けて書いたものです。
 
 次の部品には、それぞれの条件があります。
 
