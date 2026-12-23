@@ -66,6 +66,35 @@
    ]
   },
   {
+   "name": "qt",
+   "version": "6.8.3",
+   "title": "Qt (窓のアプリ作りのライブラリー、C++)",
+   "file": "qt-6.8.3.n9p",
+   "size": 18697547,
+   "disk": 61492014,
+   "sha256": "497e97d1668433579127ecc8074165761bbdb55c1ebe24630b411f3715994dc0",
+   "license": "LGPL-3.0",
+   "home": "https://www.qt.io/",
+   "about": [
+    "世界中のパソコンのアプリに使われている、窓・ボタン・メニュー・表・文章の部品です。本物の Qt 6 を neo9 用に組み立てました。",
+    "コンパイルは qt 命令 1 つでできます。日本語の書体つき。"
+   ],
+   "usage": [
+    "qt /h0/PKG/qt/samples/hello.cpp",
+    "hello",
+    "ほかの見本: memo (メモ帳) monitor (neo9 の中を見る)"
+   ],
+   "needs": [
+    "cc"
+   ],
+   "run": [
+    "qt",
+    "moc",
+    "uic",
+    "rcc"
+   ]
+  },
+  {
    "name": "raylib",
    "version": "5.5",
    "title": "raylib (ゲーム作りのライブラリー、2D と 3D)",

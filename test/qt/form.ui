@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0"><class>Form</class><widget class="QWidget" name="Form"><property name="windowTitle"><string>フォーム</string></property>
+<layout class="QVBoxLayout" name="v"><item><widget class="QLabel" name="label"/></item><item><widget class="QComboBox" name="box"><item><property name="text"><string>一</string></property></item><item><property name="text"><string>二</string></property></item></widget></item><item><widget class="QCalendarWidget" name="cal"/></item></layout></widget></ui>

@@ -81,7 +81,7 @@ const iov=(fd,v,n,o,f)=>{let t=0;chk(v,n*8);for(let i=0;i<n;i++){const p=DV().ge
 const wread=(fd,p,l)=>rd(fd,p,l,ftype(fd)===3?1:0),wwrite=(fd,p,l)=>{if(app.has(fd))K.k_seek(pid,fd,0,2);return wr(fd,p,l);};
 const at=(fd,off,f)=>{const s=K.k_seek(pid,fd,0,1);if(s<0)return we(s);K.k_seek(pid,fd,Number(off),0);const r=f();K.k_seek(pid,fd,s,0);return r;};
 const table=(l,a,b)=>{let q=b>>>0;l.forEach((s,i)=>{const u=text.encode(s);chk(q,u.length+1);w32((a>>>0)+i*4,q);pu8.set(u,q);pu8[q+u.length]=0;q+=u.length+1;});return 0;},sizes=(l,a,b)=>{w32(a,l.length);w32(b,l.reduce((n,s)=>n+text.encode(s).length+1,0));return 0;};
-const wenv=()=>['HOME=/h0/USER','PATH=/h0/CMDS','TERM=xterm-256color','LANG=C.UTF-8','TMPDIR=.'];
+const LANG=(()=>{const[l,r]=(NODE?'':self.name||navigator.language||'').split('-');return l&&l!=='en'||r?`${l}_${(r||{ja:'JP',ko:'KR',zh:'CN'}[l]||l).toUpperCase()}.UTF-8`:'C.UTF-8';})();const wenv=()=>['HOME=/h0/USER','PATH=/h0/CMDS','TERM=xterm-256color','LANG='+LANG,'TMPDIR=.'];
 const wasi={
 args_sizes_get:(a,b)=>sizes(wargs,a,b),args_get:(a,b)=>table(wargs,a,b),environ_sizes_get:(a,b)=>sizes(wenv(),a,b),environ_get:(a,b)=>table(wenv(),a,b),
 clock_res_get:(c,o)=>{w64(o,1e3);return 0;},clock_time_get:(c,p,o)=>{chk(o,8);DV().setBigUint64(o>>>0,BigInt(Math.round((c===0?performance.timeOrigin+performance.now():performance.now())*1e3))*1000n,true);return 0;},

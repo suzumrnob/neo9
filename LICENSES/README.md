@@ -9,6 +9,7 @@
   - `doom`: doomgeneric (GPL-2.0)。使ったソースの全部と作り方を、パッケージの `src/` に入れてあります
   - `freedoom`: Freedoom 0.13.0 (BSD-3-Clause)
   - `raylib`: raylib 5.5 (zlib License)。変えたのは音の出口の 2 か所だけです (`packages/raylib/`)
+  - `qt`: Qt 6.8.3 の qtbase (LGPL-3.0)。変更と、組み立てのすべての手順は `qt/` `tools/qtport.mjs` `tools/qtconf.sh` にあります。部品の言葉の翻訳は qttranslations (GPL-3.0、Qt の例外つき)。書体は M PLUS 1p (SIL Open Font License) と DejaVu Sans Mono (Bitstream Vera の条件)
   - `lua`: Lua 5.4.7 (MIT)、`zlib`: zlib 1.3.1 (zlib License)、`sqlite`: SQLite 3.38.2 (パブリックドメイン)
 
 それ以外の neo9 のコードは、この作品のために一から書いたものです。

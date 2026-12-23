@@ -160,6 +160,14 @@ OpenGL ES 3.0。中身は 1 つのモジュール gl で、ブラウザーの We
 gfx の窓でも、gfx_open のあと gfx_gl(4) とすれば使えます (4 は輪郭のなめらかさ)。
 OpenGL 3.3 用のシェーダー (#version 330) は、自動で直して動かします。
 glBegin などの古い命令、計算シェーダー、ジオメトリーシェーダーは使えません。
+@qt
+qt プログラム.cpp [ほかの .cpp .ui .qrc] [-o 名前] [-v]
+qt アプリ.pro
+  本物の Qt 6 で、窓・ボタン・メニュー・表のあるアプリを作ります。先に  pkg qt  で入れます。
+  moc、uic、rcc は必要なときに自動で動きます。-v で中の動きを見せます。
+  見本   qt /h0/PKG/qt/samples/hello.cpp    (ほかに memo.cpp monitor.cpp)
+使えるのは Core、Gui、Widgets、Xml です。
+スレッド、ネットワーク、OpenGL、QProcess、印刷、QML は入っていません。
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
   pkg list             一覧

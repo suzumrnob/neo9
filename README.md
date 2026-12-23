@@ -179,6 +179,24 @@ cc shader.c -lSDL2 -lGL        SDL の窓で使う
 
 自分のモジュールも、同じ方法でどの言語からもつなげます。C で `EXPORT("名前")` を付けた関数を書いて `cc -sub` で作り、Pascal なら `procedure 名前(...); external 'モジュール名';` と書きます。
 
+## Qt
+
+[Qt](https://www.qt.io/) は、世界中のパソコンのアプリに使われている、窓・ボタン・メニュー・表・文章の部品です (C++)。本物の Qt 6.8.3 を neo9 用に組み立てました。
+
+```
+pkg qt                                入れる (約 18 MB)
+qt /h0/PKG/qt/samples/memo.cpp        コンパイル
+memo                                  メモ帳が開く
+```
+
+`qt` 命令は、必要なら `moc` `uic` `rcc` を動かしてから C++ コンパイラーを呼びます。`.ui` (画面の設計図)、`.qrc` (絵などの埋め込み)、簡単な `.pro` も渡せます。
+
+- Qt の窓の 1 つ 1 つが、neo9 の窓になります。画面の倍率に合わせてくっきり描き、文字は M PLUS 1p で出ます。
+- 日本語の入力、ページの外との文字のコピーと貼り付け、ファイルを開く箱や色の箱が使えます。部品の言葉は、ブラウザーの言語に合わせて変わります。
+- 使えるのは Core、Gui、Widgets、Xml です。**スレッド、ネットワーク、OpenGL、QProcess、印刷、QML は入っていません**。C++ の例外も使えません。
+- Qt の利用条件は LGPL-3.0 です。Qt の中身はプログラムの中に一緒に入るので、作ったアプリを配るときは、この条件に従ってください (ソースも一緒に配るのが簡単です)。
+- 移植の中身と組み立て方は `qt/` と [qt/README.md](qt/README.md) にあります。
+
 ## パッケージ
 
 ゲーム、言語、ライブラリー、データを、1 行で入れられます。画面の「パッケージ」の板からも同じことができます。
@@ -192,7 +210,7 @@ pkg update                  新しい版にする
 pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
 ```
 
-公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです。作り方は `packages/`、出来上がりは `pkg/` にあります。
+公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
 
 ### 自分で作って配る
 
@@ -328,6 +346,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `examples/hello-pkg/` | 配るパッケージの見本 |
 | `samples/` | 見本 (`/h0/SAMPLES`) |
 | `sdl/` `tools/mksdl.mjs` | SDL2 を neo9 のモジュールにする部品と組み立て |
+| `qt/` `tools/qtport.mjs` `tools/qtconf.sh` | Qt の neo9 用の部品、小さな変更、組み立ての設定 |
 | `ring.js` | 音のスレッド (AudioWorklet) |
 | `cc/` | LLVM、標準ライブラリー、SDL2。利用条件は `LICENSES/` |
 | `tools/stamp.mjs` → `version.json` | 公開したファイルの版。新旧が混ざらないようにする |
@@ -345,6 +364,7 @@ node test/gfx.test.mjs
 node test/sdl.test.mjs
 node test/pkg.test.mjs
 python3 test/gl.test.py     # 3D。Chrome と playwright が要る
+python3 test/qt.test.py     # Qt。同じく
 python3 -m http.server      # http://localhost:8000/ で開く
 ```
 
@@ -356,6 +376,6 @@ python3 -m http.server      # http://localhost:8000/ で開く
 4. SDL2 (できました)
 5. パッケージの仕組み (できました)
 6. 3D (できました。WebGL2 の上の OpenGL ES 3.0。WebGPU は先の課題)
-7. Qt ← 次はここ
-8. パソコンのプログラムとのパイプ (許したものだけ)
+7. Qt (できました。Core、Gui、Widgets、Xml)
+8. パソコンのプログラムとのパイプ (許したものだけ) ← 次はここ
 9. Goose 言語 (C を作る新しい言語。作った C が動くことは確かめました)
