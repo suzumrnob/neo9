@@ -2,7 +2,7 @@
 #include "os9.h"
 #define VER "22.1.6-2"
 #define SDLVER "2.32.10-3"
-#define MTVER "32.0-1"
+#define MTVER "32.0-2"
 #define LIB "/h0/LIB/cc"
 static char buf[60000];static int n;static void add(const char*s){int q=strchr(s,' ')||!*s;if(n+(int)strlen(s)+4>(int)sizeof buf)die(E_MemFul,"cc");n+=sprintf(buf+n,q?"%s\"%s\"":"%s%s",n?" ":"",s);}
 static void adds(const char*s){char t[256];while(*s){int i=0;while(*s==' ')s++;while(*s&&*s!=' ')t[i++]=*s++;t[i]=0;if(i)add(t);}}
@@ -32,6 +32,6 @@ if(tty){add("-fcolor-diagnostics");snprintf(num,64,"-fmessage-length=%u",o.cols)
 int bad=waitall(k)|early;double t1=F_Tick();if(mode||bad){if(!mode)for(int i=0;i<ni;i++)if(obj[i][0]=='/'&&strncmp(obj[i],"/h0/TMP/cc",10)==0)I_Delete(obj[i],1);if(bad)sweep(pid);if(verb)fprintf(stderr,"compile %.0f ms\n",t1-t0);return bad?0x101:0;}
 char name[256];if(out)snprintf(name,256,"%s",out);else{const char*b=strrchr(in[0],'/');b=b?b+1:in[0];const char*e=ext(b);snprintf(name,256,"%.*s",(int)(strlen(b)-(*e?strlen(e)+1:0)),b);}char tmp[64];snprintf(tmp,64,"/h0/TMP/cc%d.wasm",pid);
 n=0;adds("-m wasm32 --gc-sections --no-check-features --import-memory --shared-memory --max-memory=4294967296");if(!keep)add("--strip-all");if(tty)add("--color-diagnostics");if(sub)adds("--experimental-pic -shared --no-entry --unresolved-symbols=import-dynamic");else adds("--export-table --growable-table --export=__stack_pointer --stack-first -z stack-size=1048576");if(!sub){add(mt?LIB "/mt/lib/crt1.o":LIB "/lib/crt1.o");add(LIB "/lib/n9crt.o");if(mt)add("-L" LIB "/mt/lib");}
-for(int i=0;i<ni;i++)add(obj[i]);if(!sub&&!keep&&strcmp(opt,"-O0"))add(LIB "/lib/n9end.o");for(int i=0;i<nl;i++)add(ld[i]);if(!sub){add("-L" LIB "/lib");if(mt)adds("--wrap=sysconf -lpthread");adds("-lc++ -lc++abi");adds("-los9 -lsetjmp -lc -lclang_rt.builtins");}add("-o");add(tmp);if(verb)fprintf(stderr,"wasm-ld %s\n",buf);
+for(int i=0;i<ni;i++)add(obj[i]);if(!sub&&!keep&&strcmp(opt,"-O0"))add(LIB "/lib/n9end.o");for(int i=0;i<nl;i++)add(ld[i]);if(!sub){add("-L" LIB "/lib");if(mt)adds("--wrap=sysconf --wrap=pthread_create -lpthread");adds("-lc++ -lc++abi");adds("-los9 -lsetjmp -lc -lclang_rt.builtins");}add("-o");add(tmp);if(verb)fprintf(stderr,"wasm-ld %s\n",buf);
 int r=F_Fork("wasm-ld",buf,n,0);if(r<0)die(r,"wasm-ld");I_SetStt(2,SS_Fg,r);bad=waitall(1);for(int i=0;i<ni;i++)if(!strncmp(obj[i],"/h0/TMP/cc",10))I_Delete(obj[i],1);if(bad)return 0x101;
 Stat s;int f=I_Open(tmp,1);if(f<0)die(f,tmp);I_GetStt(f,SS_FD,&s);u8*w=malloc(s.size),*m;I_Read(f,w,s.size);I_Close(f);I_Delete(tmp,1);r=mkmod(w,s.size,name,sub?0x21:0x11,ed,&m);if(r<0)die(r,name);I_Delete(name,1);f=I_Create(name,2,0x12f);if(f<0)die(f,name);int z=I_Write(f,m,r);if(z<0)die(z,name);I_Close(f);if(verb)fprintf(stderr,"compile %.0f ms, link %.0f ms, %s %d bytes\n",t1-t0,F_Tick()-t1,name,r);return 0;}
