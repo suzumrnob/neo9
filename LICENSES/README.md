@@ -1,6 +1,6 @@
 # 使っている部品と、その条件
 
-neo9 自身のコードは [MIT License](../LICENSE) です。ここに書くのは、ほかの人が作った部品の条件です。
+neo9 自身のコードは [MIT License](../LICENSE) です。neo9 のコードの多くは、AI（Claude）が著者の指示を受けて書いたものです。ここに書くのは、ほかの人が作った部品の条件です。
 
 neo9 は、公開されている多くの成果の上に作られています。それぞれの条件を守っていることを、だれでも自分で確かめられるようにしてあります。
 
@@ -31,7 +31,8 @@ neo9 は、公開されている多くの成果の上に作られています。
   - `freedoom`: Freedoom 0.13.0 (BSD-3-Clause)
   - `raylib`: raylib 5.5 (zlib License)。変えたのは音の出口の 2 か所だけです (`packages/raylib/`)
   - `qt`: Qt 6.8.3 の qtbase (LGPL-3.0)。もとのソースは https://github.com/qt/qtbase の v6.8.3。中で使われている 32 の小さな部品の表示は、パッケージの `LICENSES/THIRD-PARTY.txt`。変更と、組み立てのすべての手順は `qt/` `tools/qtport.mjs` `tools/qtconf.sh` にあります。部品の言葉の翻訳は qttranslations (GPL-3.0、Qt の例外つき)。書体は M PLUS 1p (SIL Open Font License) と DejaVu Sans Mono (Bitstream Vera の条件)
-  - `goose`: Goose (Apache-2.0)。上流への変更は `goose/patch.mjs` に集めてあります。シェーダーの変換に cute_spirv (zlib License かパブリックドメイン) を含みます
+  - `goose`: Goose (Apache-2.0)。上流への変更は `goose/patch.mjs` に集めてあります。シェーダーの変換に cute_spirv (zlib License かパブリックドメイン) を含みます。公式の部品 goose_gfx と goose_physics (Apache-2.0)、Box3D (MIT)、Nuklear (MIT かパブリックドメイン)、SDL3 の見出し (zlib License) も入っています
+  - `goosegames`: Goose の公式の見本のゲーム (Apache-2.0)。ミニ Doom の面と絵と音は Freedoom (BSD-3-Clause)
   - `lua`: Lua 5.4.7 (MIT)、`zlib`: zlib 1.3.1 (zlib License)、`sqlite`: SQLite 3.38.2 (パブリックドメイン)
 
 それ以外の neo9 のコードは、この作品のために一から書いたものです。
