@@ -197,6 +197,33 @@ memo                                  メモ帳が開く
 - Qt の利用条件は LGPL-3.0 です。Qt の中身はプログラムの中に一緒に入るので、作ったアプリを配るときは、この条件に従ってください (ソースも一緒に配るのが簡単です)。
 - 移植の中身と組み立て方は `qt/` と [qt/README.md](qt/README.md) にあります。
 
+## Goose
+
+[Goose](https://github.com/aardappel/goose) は、2026 年に公開された新しい言語です。C に近い書き方で、ヒープもごみ集めもないのに、メモリーの間違いが起きないように作られています。公開されている本物のコンパイラーを、neo9 の中で動くようにしました。
+
+```
+pkg goose
+goose /h0/PKG/goose/samples/swarm.goose     5 万個の粒が、マウスに集まって渦を巻く
+```
+
+```
+import neo9;
+fn main() {
+    neo9::open("まる", 400, 300);
+    loop {
+        neo9::clear(0x102040);
+        neo9::color(0xffc040);
+        neo9::disc(neo9::mousex(), neo9::mousey(), 20.0);
+        neo9::show();
+        if neo9::key() == 27 { break; }
+    }
+}
+```
+
+- `goose` は、プログラムを C に直し、neo9 の `cc` でコンパイルして、そのまま実行します。最初の 1 回だけ、実行時の部品のコンパイルに数秒かかります。
+- 公式の見本のうち、スレッドと公式の `gfx` を使わないものは、すべて正しい結果になることを確かめています。
+- スレッドと、公式の `gfx` `ui` `physics` は、まだ使えません。くわしくは [goose/README.md](goose/README.md)。
+
 ## パソコンのプログラムとのパイプ
 
 neo9 のパイプに、パソコンのプログラムをつなげます。標準入力、標準出力、エラー出力どうしがつながるので、1 行の中で行って戻ることもできます。
@@ -242,7 +269,7 @@ pkg update                  新しい版にする
 pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
 ```
 
-公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
+公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
 
 ### 自分で作って配る
 
@@ -380,6 +407,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `sdl/` `tools/mksdl.mjs` | SDL2 を neo9 のモジュールにする部品と組み立て |
 | `qt/` `tools/qtport.mjs` `tools/qtconf.sh` | Qt の neo9 用の部品、小さな変更、組み立ての設定 |
 | `pc.js` `pc/` `cmds/pc.c` | パソコンとの橋 (ページの側、パソコンの側、命令) |
+| `goose/` `tools/goose.sh` | Goose の neo9 用の部品と組み立て |
 | `ring.js` | 音のスレッド (AudioWorklet) |
 | `cc/` | LLVM、標準ライブラリー、SDL2。利用条件は `LICENSES/` |
 | `tools/stamp.mjs` → `version.json` | 公開したファイルの版。新旧が混ざらないようにする |
@@ -398,6 +426,7 @@ node test/sdl.test.mjs
 node test/pkg.test.mjs
 python3 test/gl.test.py     # 3D。Chrome と playwright が要る
 node tools/sbom.mjs --check  # 部品表と条件の文書
+node test/goose.test.mjs    # Goose の公式の見本
 node test/pc.test.mjs       # パソコンとの橋
 python3 test/qt.test.py     # Qt。同じく
 python3 -m http.server      # http://localhost:8000/ で開く
@@ -421,4 +450,5 @@ LLVM、SDL2、Qt、Doom など、公開されている成果を使っていま�
 6. 3D (できました。WebGL2 の上の OpenGL ES 3.0。WebGPU は先の課題)
 7. Qt (できました。Core、Gui、Widgets、Xml)
 8. パソコンのプログラムとのパイプ (できました。許したものだけ)
-9. Goose 言語 (C を作る新しい言語。作った C が動くことは確かめました) ← 次はここ
+9. Goose 言語 (できました。窓と 2D と音まで)
+10. Goose の公式のグラフィックス (`gfx` `ui` `physics`。SDL3 の GPU 機能を OpenGL ES の上に作る) ← 次はここ

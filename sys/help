@@ -184,6 +184,16 @@ pc            つながっているかを見る。はじめかたを出す
 pc -k 合言葉  つなぐ (最初の 1 回だけ)
   -d フォルダー  パソコンの、そのフォルダーで動かす (なければホーム)
   -j             出力が Shift_JIS のプログラムのとき、文字を直す
+@goose
+goose プログラム.goose [-- 引数...]     コンパイルして、そのまま実行する
+goose build プログラム.goose [-o 名前]  コンパイルだけ
+goose check プログラム.goose            間違いがないかだけを見る
+goose doc math                          部品の説明 (std math os time json regex vec mat など)
+goose format プログラム.goose           書き方をそろえる
+  C に近い書き方で、メモリーの間違いが起きない新しい言語です。先に  pkg goose  で入れます。
+  窓、絵、キー、音は  import neo9;  で使います:  neo9::open("題", 640, 400);  neo9::disc(x, y, r);  neo9::show();
+  見本   goose /h0/PKG/goose/samples/swarm.goose    (公式の見本は samples/official)
+使えないもの: スレッド、公式の gfx と ui (これから)
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
   pkg list             一覧

@@ -45,6 +45,32 @@
    "run": []
   },
   {
+   "name": "goose",
+   "version": "2026.12.21",
+   "title": "Goose (速さとメモリーの安全を両立する新しい言語)",
+   "file": "goose-2026.12.21.n9p",
+   "size": 2352123,
+   "disk": 10929387,
+   "sha256": "7bb459e32649aee47bc804fc6eb19e4c801b935a247a6abd2a122b501969743b",
+   "license": "Apache-2.0",
+   "home": "https://github.com/aardappel/goose",
+   "about": [
+    "ヒープもごみ集めもないのに、メモリーの間違いが起きない言語です。C に直して LLVM でコンパイルします。",
+    "公開されている本物のコンパイラー (6a4acbf) を、neo9 の中で動くようにしました。"
+   ],
+   "usage": [
+    "goose /h0/PKG/goose/samples/hello.goose",
+    "goose /h0/PKG/goose/samples/swarm.goose    (窓に 5 万個の粒)",
+    "公式の見本: /h0/PKG/goose/samples/official   説明: help goose"
+   ],
+   "needs": [
+    "cc"
+   ],
+   "run": [
+    "goose"
+   ]
+  },
+  {
    "name": "lua",
    "version": "5.4.7",
    "title": "Lua (小さくて速いスクリプト言語、絵と音つき)",

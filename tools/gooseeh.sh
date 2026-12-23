@@ -1,0 +1,13 @@
+#!/bin/sh
+# Goose のコンパイラーは C++ の例外を使うので、例外つきの libc++ を用意する (1 回だけ):  tools/gooseeh.sh 作業場所
+# 作業場所には wsdk/ (wasi-sdk 32) が要る。cmake と ninja も使う
+set -e
+E=$(cd "$1" && pwd); N=$(cd "$(dirname "$0")/.." && pwd); S=$(ls -d $E/wsdk/wasi-sdk-*/ | tail -1); S=${S%/}; cd $E
+[ -d llvmrt ] || { git clone -q --depth 1 --filter=blob:none --sparse -b llvmorg-22.1.0 https://github.com/llvm/llvm-project.git llvmrt; (cd llvmrt; git sparse-checkout set runtimes libcxx libcxxabi libunwind cmake llvm/cmake llvm/utils/llvm-lit libc third-party); }
+sed -i 's/^#  *define _LIBCPP_FILESYSTEM_USE_COPY_FILE_RANGE/#  define N9_NO_CFR/' llvmrt/libcxx/src/filesystem/operations.cpp
+F="-fwasm-exceptions -mbulk-memory -msign-ext -mnontrapping-fptoint -fdeclspec -w"
+T="-DCMAKE_SYSTEM_NAME=WASI -DCMAKE_SYSTEM_PROCESSOR=wasm32 -DCMAKE_MODULE_PATH=$N/qt/cmake -DCMAKE_C_COMPILER=$S/bin/clang -DCMAKE_CXX_COMPILER=$S/bin/clang++ -DCMAKE_ASM_COMPILER=$S/bin/clang -DCMAKE_AR=$S/bin/llvm-ar -DCMAKE_RANLIB=$S/bin/llvm-ranlib -DCMAKE_C_COMPILER_TARGET=wasm32-wasip1 -DCMAKE_CXX_COMPILER_TARGET=wasm32-wasip1 -DCMAKE_ASM_COMPILER_TARGET=wasm32-wasip1 -DCMAKE_SYSROOT=$S/share/wasi-sysroot -DCMAKE_C_COMPILER_WORKS=ON -DCMAKE_CXX_COMPILER_WORKS=ON -DUNIX=ON"
+cmake -G Ninja -S llvmrt/runtimes -B ehb $T -DCMAKE_BUILD_TYPE=Release -DLLVM_ENABLE_RUNTIMES="libcxx;libcxxabi;libunwind" -DCMAKE_C_FLAGS="$F" -DCMAKE_CXX_FLAGS="$F" -DCMAKE_ASM_FLAGS="$F" -DLIBCXX_ENABLE_THREADS=ON -DLIBCXX_HAS_PTHREAD_API=ON -DLIBCXX_ENABLE_SHARED=OFF -DLIBCXX_ENABLE_EXCEPTIONS=ON -DLIBCXX_ENABLE_ABI_LINKER_SCRIPT=OFF -DLIBCXX_CXX_ABI=libcxxabi -DLIBCXX_HAS_MUSL_LIBC=ON -DLIBCXX_ABI_VERSION=2 -DLIBCXX_INCLUDE_TESTS=OFF -DLIBCXX_INCLUDE_BENCHMARKS=OFF -DLIBCXXABI_ENABLE_EXCEPTIONS=ON -DLIBCXXABI_ENABLE_SHARED=OFF -DLIBCXXABI_HAS_PTHREAD_API=ON -DLIBCXXABI_SILENT_TERMINATE=ON -DLIBCXXABI_USE_LLVM_UNWINDER=ON -DLIBCXXABI_ENABLE_ASSERTIONS=OFF -DLIBCXXABI_INCLUDE_TESTS=OFF -DLIBUNWIND_ENABLE_SHARED=OFF -DLIBUNWIND_ENABLE_THREADS=OFF -DLIBUNWIND_ENABLE_ASSERTIONS=OFF -DLIBUNWIND_INCLUDE_TESTS=OFF
+ninja -C ehb -k 0 cxx_static cxxabi_static unwind_static || true      # libunwind の一部は、下で直接作る
+mkdir -p eh/lib; $S/bin/clang --target=wasm32-wasip1 -fwasm-exceptions -fdeclspec -DNDEBUG -mbulk-memory -O2 -Illvmrt/libunwind/include -D_LIBUNWIND_IS_NATIVE_ONLY -D_LIBUNWIND_HAS_NO_THREADS -w -c llvmrt/libunwind/src/Unwind-wasm.c -o ehb/uw.o
+$S/bin/llvm-ar rcs eh/lib/libunwind.a ehb/uw.o; $S/bin/llvm-ar rcs eh/lib/libc++.a $(find ehb/libcxx/src -name '*.o'); $S/bin/llvm-ar rcs eh/lib/libc++abi.a $(find ehb/libcxxabi/src/CMakeFiles/cxxabi_static* -name '*.o')

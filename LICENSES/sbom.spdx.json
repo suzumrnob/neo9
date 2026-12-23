@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/726f544423b8ef61",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/fd5c973f8b97e1ba",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -240,6 +240,39 @@
    "licenseDeclared": "Zlib",
    "copyrightText": "NOASSERTION",
    "comment": "入っている所: pkg/zlib-1.3.1.n9p / 変更: なし / commit 51b7f2a / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-Goose",
+   "name": "Goose",
+   "versionInfo": "2026.12.21",
+   "downloadLocation": "https://github.com/aardappel/goose",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0",
+   "licenseDeclared": "Apache-2.0",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: あり: goose/patch.mjs goose/ / commit 6a4acbf / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-cute-spirv-ckit",
+   "name": "cute_spirv / ckit",
+   "versionInfo": "1.15",
+   "downloadLocation": "https://github.com/RandyGaul/cute_framework",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Zlib OR Unlicense",
+   "licenseDeclared": "Zlib OR Unlicense",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし / 条件の文書: LICENSES/cute_spirv.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-libc-libc-abi-libunwind-Goose",
+   "name": "libc++ / libc++abi / libunwind (Goose のコンパイラーの中)",
+   "versionInfo": "22.1.0",
+   "downloadLocation": "https://github.com/llvm/llvm-project",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0 WITH LLVM-exception",
+   "licenseDeclared": "Apache-2.0 WITH LLVM-exception",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: tools/gooseeh.sh / 条件の文書: LICENSES/llvm.txt"
   }
  ],
  "files": [
@@ -362,6 +395,18 @@
    ],
    "licenseConcluded": "NOASSERTION",
    "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "fileName": "./pkg/goose-2026.12.21.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "7bb459e32649aee47bc804fc6eb19e4c801b935a247a6abd2a122b501969743b"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
   }
  ],
  "relationships": [
@@ -471,6 +516,21 @@
    "relatedSpdxElement": "SPDXRef-zlib"
   },
   {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Goose"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-cute-spirv-ckit"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-libc-libc-abi-libunwind-Goose"
+  },
+  {
    "spdxElementId": "SPDXRef-file-cc-clang.wasm.gz",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-LLVM-Clang-LLD"
@@ -564,6 +624,21 @@
    "spdxElementId": "SPDXRef-file-pkg-zlib-1.3.1.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-zlib"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Goose"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-cute-spirv-ckit"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-libc-libc-abi-libunwind-Goose"
   }
  ]
 }

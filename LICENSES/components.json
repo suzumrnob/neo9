@@ -18,5 +18,8 @@
  {"name":"DejaVu Sans Mono","version":"2.37","license":"Bitstream-Vera","source":"https://dejavu-fonts.github.io/","in":"pkg/qt-6.8.3.n9p","changed":"なし","texts":["LICENSES/DejaVu.txt"]},
  {"name":"raylib","version":"5.5","license":"Zlib","source":"https://github.com/raysan5/raylib","commit":"c1ab645","in":"pkg/raylib-5.5.n9p","changed":"あり: packages/raylib/","texts":["LICENSE"]},
  {"name":"SQLite","version":"3.38.2","license":"blessing","source":"https://sqlite.org/","in":"pkg/sqlite-3.38.2.n9p","changed":"packages/sqlite/ (ファイルの出入り口を足した)","texts":["LICENSE"]},
- {"name":"zlib","version":"1.3.1","license":"Zlib","source":"https://github.com/madler/zlib","commit":"51b7f2a","in":"pkg/zlib-1.3.1.n9p","changed":"なし","texts":["LICENSE"]}
+ {"name":"zlib","version":"1.3.1","license":"Zlib","source":"https://github.com/madler/zlib","commit":"51b7f2a","in":"pkg/zlib-1.3.1.n9p","changed":"なし","texts":["LICENSE"]},
+ {"name":"Goose","version":"2026.12.21","license":"Apache-2.0","source":"https://github.com/aardappel/goose","commit":"6a4acbf","in":"pkg/goose-2026.12.21.n9p","changed":"あり: goose/patch.mjs goose/","texts":["LICENSE"]},
+ {"name":"cute_spirv / ckit","version":"1.15","license":"Zlib OR Unlicense","source":"https://github.com/RandyGaul/cute_framework","in":"pkg/goose-2026.12.21.n9p","changed":"なし","texts":["LICENSES/cute_spirv.txt"]},
+ {"name":"libc++ / libc++abi / libunwind (Goose のコンパイラーの中)","version":"22.1.0","license":"Apache-2.0 WITH LLVM-exception","source":"https://github.com/llvm/llvm-project","in":"pkg/goose-2026.12.21.n9p","changed":"tools/gooseeh.sh","texts":["LICENSES/llvm.txt"]}
 ]
