@@ -8,6 +8,8 @@
 
 昔の 6809 の上で動く OS-9 は、姉妹作の [retro-6809](https://github.com/suzumrnob/retro-6809) にあります。
 
+ほかの姉妹作: [retro-z80](https://github.com/suzumrnob/retro-z80)、[retro-6502](https://github.com/suzumrnob/retro-6502)、[intellec-8080](https://github.com/suzumrnob/intellec-8080)
+
 ## 使い方
 
 ページを開くとシェルが始まります。書き方は OS-9 のものです。
