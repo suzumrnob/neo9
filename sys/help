@@ -6,6 +6,7 @@
 シェル     chd  chx  pd  ex  i=/w1  * メモ
 遊び       bench  mandel  plot fsin
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
+パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
@@ -141,6 +142,19 @@ SDL2。世の中のゲームやツールで広く使われている、窓・絵�
 初めてのときに、SDL の部品 (約 1.6 MB) を取り寄せます。SDL 本体は 1 つのモジュール SDL2 で、
 動くときに F$Link でつながります。画像・文字・音楽は、プログラムの中に入ります。
 使えないもの: スレッド (SDL_CreateThread)、OpenGL、録音。
+@pkg
+パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
+  pkg list             一覧
+  pkg doom             入れる (pkg install doom と同じ)。必要なものも一緒に入ります
+  pkg remove doom      消す
+  pkg update           新しい版にする
+  pkg info doom        説明
+  pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
+自分で作るとき
+  pkg new mine         ひな形 (mine/neo9.json と mine.c) を作る
+  pkg install mine/    試しに入れる
+  pkg make mine        1 つのファイル mine-1.0.n9p にまとめる
+中身は /h0/PKG/名前、命令は /h0/CMDS に入ります。
 @fixmod
 fixmod [-sub] ファイル.wasm [名前]
   ほかで作った WASI のプログラムなどを、neo9 のモジュールにします。

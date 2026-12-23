@@ -1,0 +1,5 @@
+// 本家のソース (doomgeneric) は変えずに、そのままコンパイルする。ソースも一緒に入れる (GPL)
+export default async(k,fs)=>{const D=k.src('doom/doomgeneric/'),mk=fs.readFileSync(D+'Makefile.sdl','utf8'),src=/SRC_DOOM = (.*)/.exec(mk)[1].trim().split(/\s+/).map(o=>o.replace('.o','.c'));
+const l=fs.readdirSync(D).filter(f=>src.includes(f)||/\.h$/.test(f));for(const f of l)k.put('src/'+f,D+f);const line=`cc -w -O3 -DFEATURE_SOUND ${src.join(' ')} -lSDL2 -lSDL2_mixer -o ../doomg`;await k.run('chd src');await k.run(line);
+k.file('doomg');for(const f of l)k.file('src/'+f,D+f);k.file('LICENSE',k.src('doom/LICENSE'));k.file('src/build',Buffer.from(`* 作り直すとき:  chd /h0/PKG/doom/src; build\n${line}\n`));
+return{version:'0.1',title:'Doom (3D のゲーム)',license:'GPL-2.0',home:'https://github.com/ozkl/doomgeneric',author:'id Software、Chocolate Doom、ozkl',needs:['sdl','freedoom'],run:{doom:'/h0/PKG/doom/doomg -iwad /h0/PKG/freedoom/freedoom1.wad'},about:['1993 年のゲーム Doom のエンジンです。公開されている SDL 版のソースを、変えずに neo9 の cc でコンパイルしました。','面と絵は freedoom のものです。音楽 (MIDI) は鳴りません。ソースは /h0/PKG/doom/src にあります。'],usage:['矢印 動く   Ctrl 撃つ   Space 開ける   Shift 走る   1-7 武器   Esc メニュー']};};

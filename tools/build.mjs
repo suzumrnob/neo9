@@ -1,6 +1,6 @@
 // neo9 を組み立てる: カーネル (kernel.wasm) と、最初のディスクの中身 (disk.bin)
 //   node tools/build.mjs   (clang と wasm-ld が要る。使うだけなら組み立ては不要)
-import {execFileSync} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {crc32} from 'node:zlib';
+import {execFileSync} from 'node:child_process';import {createHash} from 'node:crypto';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {crc32} from 'node:zlib';
 const root=path.resolve(import.meta.dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'neo9-'));process.chdir(root);
 const W='-Wall -Wno-parentheses -Wno-empty-body -Wno-dangling-else -Wno-unused-but-set-variable -Wno-missing-braces -Wno-misleading-indentation -Wno-logical-op-parentheses -Wno-shift-op-parentheses -Wno-bitwise-op-parentheses -Wno-unused-value'.split(' ');
 const F='-matomics -mbulk-memory -msign-ext -mnontrapping-fptoint -msimd128 -ffreestanding -nostdlib'.split(' ');
@@ -32,8 +32,8 @@ for(const f of fs.readdirSync('cmds').sort()){const n=f.slice(0,-2),o=`${tmp}/${
 // clang は大きいので、disk には「外にある」という印だけのモジュールを置く
 const stub=n=>{const e=Buffer.from('clang');return module_(Buffer.concat([Buffer.from([0,97,115,109,1,0,0,0,0,4+e.length,3]),Buffer.from('ext'),e]),n,{mem:0});};for(const n of['clang','wasm-ld','llvm-ar','llvm-nm','llvm-objdump'])add('CMDS/'+n,stub(n),0x2f);
 cc(['--target=wasm32','-O3','-c','-o',tmp+'/fast.o','lib/fast.c']);// JavaScript で書いたコンパイラー
-const jsmod=(n,...src)=>{const e=Buffer.from(src.map(f=>fs.readFileSync(f,'utf8')).join('\n')),l=[];let k=e.length+3;do{let c=k&127;k>>=7;l.push(k?c|128:c);}while(k);return module_(Buffer.concat([Buffer.from([0,97,115,109,1,0,0,0,0,...l,2]),Buffer.from('js'),e]),n,{mem:0});};
-add('CMDS/basic09',jsmod('basic09','lang/b09.js','lang/b09main.js'),0x2f);add('CMDS/pascal',jsmod('pascal','lang/pas.js','lang/pasmain.js'),0x2f);add('CMDS/m2',jsmod('m2','lang/m2.js','lang/m2main.js'),0x2f);dir('LIB');dir('LIB/m2');for(const f of fs.readdirSync('lang/m2lib'))add('LIB/m2/'+f,fs.readFileSync('lang/m2lib/'+f),0x0b);for(const h of['b09rt','m2rt','pasrt'])add(`DEFS/${h}.h`,h==='m2rt'?fs.readFileSync(`lang/${h}.h`,'utf8').replace(/\/\/@GFX.*/,()=>GL.c):fs.readFileSync(`lang/${h}.h`),0x0b);
+const JSL=[];const jsmod=(n,...src)=>{JSL.push(createHash('sha256').update(src.map(f=>fs.readFileSync(f,'utf8')).join('\n')).digest('hex'));const e=Buffer.from(src.map(f=>fs.readFileSync(f,'utf8')).join('\n')),l=[];let k=e.length+3;do{let c=k&127;k>>=7;l.push(k?c|128:c);}while(k);return module_(Buffer.concat([Buffer.from([0,97,115,109,1,0,0,0,0,...l,2]),Buffer.from('js'),e]),n,{mem:0});};
+add('CMDS/basic09',jsmod('basic09','lang/b09.js','lang/b09main.js'),0x2f);add('CMDS/pascal',jsmod('pascal','lang/pas.js','lang/pasmain.js'),0x2f);add('CMDS/m2',jsmod('m2','lang/m2.js','lang/m2main.js'),0x2f);add('CMDS/pkg',jsmod('pkg','lang/pkgmain.js'),0x2f);dir('PKG');dir('LIB');dir('LIB/m2');for(const f of fs.readdirSync('lang/m2lib'))add('LIB/m2/'+f,fs.readFileSync('lang/m2lib/'+f),0x0b);for(const h of['b09rt','m2rt','pasrt'])add(`DEFS/${h}.h`,h==='m2rt'?fs.readFileSync(`lang/${h}.h`,'utf8').replace(/\/\/@GFX.*/,()=>GL.c):fs.readFileSync(`lang/${h}.h`),0x0b);
 for(const n of['Gfx','Snd'])add(`LIB/m2/${n}.def`,GL.def[n],0x0b);for(const n of['gfx','snd'])add(`DEFS/${n}.inc`,GL.inc[n],0x0b);
 execFileSync('llvm-ar',['rcs',tmp+'/libos9.a',tmp+'/os9lib.o',tmp+'/fast.o',tmp+'/warm.o']);dir('TMP');dir('LIB');dir('LIB/cc');dir('LIB/cc/lib');cc(['--target=wasm32','-O2','-c','-o',tmp+'/n9crt.o','lib/n9crt.c']);add('LIB/cc/lib/n9end.o',fs.readFileSync(tmp+'/n9end.o'),0x0b);add('LIB/cc/lib/n9crt.o',fs.readFileSync(tmp+'/n9crt.o'),0x0b);add('LIB/cc/lib/libos9.a',fs.readFileSync(tmp+'/libos9.a'),0x0b);
 for(const h of['gfx','snd'])add(`DEFS/${h}.h`,fs.readFileSync(`lib/${h}.h`),0x0b);
@@ -43,5 +43,5 @@ add('startup',fs.readFileSync('sys/startup'),0x0b);
 add('DEFS/os9.h',fs.readFileSync('lib/os9.h'),0x0b);for(const f of fs.readdirSync('cmds'))add('SOURCE/'+f,fs.readFileSync('cmds/'+f),0x0b);for(const f of fs.readdirSync('mods'))add('SOURCE/'+f,fs.readFileSync('mods/'+f),0x0b);
 for(const f of fs.readdirSync('samples')){if(f.includes('.')){add('SAMPLES/'+f,fs.readFileSync('samples/'+f),0x0b);continue;}const D='SAMPLES/'+f.toUpperCase();dir(D);for(const g of fs.readdirSync('samples/'+f))add(D+'/'+g,fs.readFileSync('samples/'+f+'/'+g),0x0b);}
 const head=[],body=[];let at=0;for(const f of files){head.push({n:f.n,a:f.attr,s:f.data?.length??0,o:at});if(f.data){body.push(f.data);at+=f.data.length;}}
-const all=Buffer.concat(body),j=Buffer.from(JSON.stringify({ver:crc32(all).toString(16),files:head})),l=Buffer.alloc(8);l.write('N9DK');l.writeUInt32LE(j.length,4);fs.writeFileSync('disk.bin',Buffer.concat([l,j,all]));
+const all=Buffer.concat(body),j=Buffer.from(JSON.stringify({ver:crc32(all).toString(16),js:JSL,files:head})),l=Buffer.alloc(8);l.write('N9DK');l.writeUInt32LE(j.length,4);fs.writeFileSync('disk.bin',Buffer.concat([l,j,all]));
 fs.rmSync(tmp,{recursive:true});console.log('kernel.wasm',fs.statSync('kernel.wasm').size,' disk.bin',at,'bytes',files.length,'files');

@@ -2,6 +2,8 @@
 const NODE=typeof process!=='undefined'&&!!process.versions?.node;
 export const TW=256,TH=1024,NPROC=64;
 const enc=new TextEncoder(),dec=new TextDecoder();
+// gzip を縮める・戻す
+const gz=async(b,t,max=Infinity)=>{const l=[];let n=0;const r=new Blob([b]).stream().pipeThrough(t).getReader();for(;;){const{done,value}=await r.read();if(done)break;l.push(value);n+=value.length;if(n>max)throw new Error('too big');}const o=new Uint8Array(n);n=0;for(const x of l){o.set(x,n);n+=x.length;}return o;};
 export class Machine{
 // o: {kmod, disk (disk.bin), spawn() → Worker, diskMB, spare}
 constructor(o){this.o=o;this.w=new Map();this.starting=0;this.mods=new Map();this.dead=new Map();this.spare=o.spare??4;
@@ -29,16 +31,17 @@ del(path){this.xstr(path);return this.K.m_del();}
 install(all){return this.unpack(this.o.disk,all,true);}
 unpack(data,all,ver){const d=new Uint8Array(data),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true),h=JSON.parse(dec.decode(d.subarray(8,8+n))),b=8+n;for(const f of h.files){if(f.a&128){this.mkdir('/h0/'+f.n);continue;}if(!all&&f.n==='startup'&&this.find('/h0/'+f.n)>0)continue;const r=this.put('/h0/'+f.n,d.subarray(b+f.o,b+f.o+f.s),f.a);if(r<0&&!ver)return r;}if(ver)this.put('/h0/SYS/version',enc.encode(h.ver),0x0b);return 0;}
 version(){const b=this.get('/h0/SYS/version');return b?dec.decode(b):'';}
-diskver(){const d=new Uint8Array(this.o.disk),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true);return JSON.parse(dec.decode(d.subarray(8,8+n))).ver;}
+header(){const d=new Uint8Array(this.o.disk),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true);return JSON.parse(dec.decode(d.subarray(8,8+n)));}diskver(){return this.header().ver;}
 mount(){return this.K.m_mount();}
 // ----- Worker -----
-spawn(){let id=-1;for(let i=0;i<60;i++)if(!this.w.has(i)){id=i;break;}if(id<0)return;const w=this.o.spawn();const e={w,id,up:false,mem:null};this.w.set(id,e);this.starting++;w.onmessage=m=>this.msg(e,m.data);w.postMessage({id,kmod:this.o.kmod,kmem:this.kmem,rpc:this.rpc,maxp:this.maxp});}
+spawn(){let id=-1;for(let i=0;i<60;i++)if(!this.w.has(i)){id=i;break;}if(id<0)return;const w=this.o.spawn();const e={w,id,up:false,mem:null};this.w.set(id,e);this.starting++;w.onmessage=m=>this.msg(e,m.data);w.postMessage({id,kmod:this.o.kmod,kmem:this.kmem,rpc:this.rpc,maxp:this.maxp,js:this.jslist??=this.header().js||[]});}
 want(){return Atomics.load(this.i32,this.K.k_want()>>2);}
 // 足りなければ作る: 待っている仕事のぶんと、控えのぶん
 fill(){let idle=0;this.K.k_diskinfo(0);idle=this.i32[this.xb+24>>2];let n=this.want()+this.spare-idle-this.starting;while(n-->0&&this.w.size<60)this.spawn();}
 msg(e,m){switch(m.t){case'up':e.up=true;this.starting--;this.fill();break;case'want':this.fill();break;case'mem':e.mem=m.mem;break;case'done':this.ri.fill(0,256);this.w.delete(e.id);e.w.terminate?.();this.fill();break;case'sig':this.checksig();break;
 case'cpy':{let r=-224;const t=this.memof(m.pid);if(t){const u=new Uint8Array(t.buffer);r=m.from>=u.length?0:Math.min(m.n,u.length-m.from);this.u8.set(u.subarray(m.from,m.from+r),m.to);}Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);break;}
 case'win':case'wend':case'img':case'imgget':case'wctl':case'audio':this.gfx(e,m).then(r=>{Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;
+case'net':this.net(e,m).catch(x=>{this.echo(m.term,`${x.message||x}\n`);return-216;}).then(r=>{this.view();Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;
 case'ext':this.ext(m.name,m.term).then(x=>e.w.postMessage({ext:x}));break;case'pkg':this.pkg(m.name,m.term).then(r=>{this.view();Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;}this.onmsg?.(m);}
 // ----- 窓 ----- プロセスのメモリーの中の決まった場所 (mods/gfx.c の W) を、画面のスレッドと分け合う。wins: 動いている窓、ui: 画面側 (win.js)
 wins=new Map();rings=new Set();async gfx(e,m){if(m.t==='win'){if(!e.mem)return-207;e.mem.grow?.(0);this.wend(e.id,{ptr:m.ptr,close:1});const w=new Win(e.id,m.pid,e.mem,m.ptr);this.wins.set(e.id+'/'+m.ptr,w);this.ui?.open(w);return 0;}if(m.t==='wend'){this.wend(e.id,m);return 0;}
@@ -53,6 +56,14 @@ echo(t,s){if(t<0)return;const b=enc.encode(s);this.u8.set(b,this.xb);this.K.m_ec
 async bar(t,what,f){let last=0,shown=false;try{return await f((n,all)=>{const now=performance.now();if(now-last>80){last=now;shown=true;this.echo(t,`\r\x1b[90m${what} ${(n/1048576).toFixed(1)} / ${(all/1048576).toFixed(1)} MB\x1b[0m\x1b[K`);}});}finally{if(shown)this.echo(t,'\r\x1b[K');}}
 ext(name,t){let p=this.exts?.get(name);if(!p){(this.exts??=new Map()).set(name,p=this.bar(t,name+' を読み込んでいます',f=>this.o.loadExt(name,f)).catch(e=>{this.exts.delete(name);return String(e.message||e);}));}return p;}
 async pkg(name,t){try{if(this.pkgs?.has(name))return 0;const d=await this.bar(t,name+' の道具をディスクに入れています',f=>this.o.loadPkg(name,f));this.view();const r=this.unpack(d,true);if(r<0)return r;(this.pkgs??=new Set()).add(name);return 0;}catch(e){this.echo(t,String(e.message||e)+'\n');return-216;}}
+// ----- パッケージ ----- pkg 命令 (lang/pkgmain.js) から頼まれた、取り寄せ・検査・書き込み・梱包。.n9p は「N9DK、見出しの長さ、見出し (JSON)、中身」を gzip したもの
+async net(e,m){const safe=p=>typeof p==='string'&&p.length<240&&p.split('/').every(x=>x&&x!=='.'&&x!=='..'&&x.length<55&&!/[\x00-\x1f]/.test(x)),up=(p,k)=>{const s=p.split('/');for(let i=k;i<s.length;i++)this.mkdir(s.slice(0,i).join('/'));};
+const get=async()=>{if(m.file){const b=this.get(m.file);if(!b)throw new Error(m.file+' がありません');return b;}if(!/^(https:\/\/|http:\/\/localhost|pkg\/)/.test(m.url))throw new Error('https の場所だけが使えます');return m.quiet?this.o.fetchFile(m.url,()=>{}):this.bar(m.term,(m.what||m.url.split('/').pop())+' を取り寄せています',f=>this.o.fetchFile(m.url,f));};
+if(m.op==='get'){let b;try{b=await get();}catch(x){if(m.quiet)return-216;throw x;}this.view();const w=b[0]===0&&b[1]===97&&b[2]===115&&b[3]===109;const r=this.put(m.path,b,w?0x2f:0x0b);return r<0?r:b.length;}
+if(m.op==='arc'){const z=await get();if(m.sha){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',z))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h!==m.sha)throw new Error('中身が壊れています (SHA-256 が一覧と違います)');}
+const b=await gz(z,new DecompressionStream('gzip'),1<<30).catch(()=>{throw new Error('.n9p ではないか、壊れています');}),v=new DataView(b.buffer,b.byteOffset),n=v.getUint32(4,true);if(dec.decode(b.subarray(0,4))!=='N9DK'||n>b.length)throw new Error('.n9p ではありません');const h=JSON.parse(dec.decode(b.subarray(8,8+n))),at=8+n;for(const f of h.files)if(!safe(f.n)||!(f.o>=0&&f.s>=0&&at+f.o+f.s<=b.length))throw new Error('使えない名前か、壊れたファイルがあります: '+f.n);const j=h.files.find(f=>f.n==='neo9.json');if(!j)throw new Error('neo9.json が入っていません');(e.arcs??={})[m.key||0]={b,h,at};this.view();const r=this.put(m.path,b.subarray(at+j.o,at+j.o+j.s));return r<0?r:b.length;}
+if(m.op==='put'){const a=e.arcs?.[m.key||0];if(!a)return-216;delete e.arcs[m.key||0];const l=[];this.view();for(const f of a.h.files){if(f.n==='neo9.json')continue;const p=m.dir+'/'+f.n;up(p,m.dir.split('/').length+1);const d=a.b.subarray(a.at+f.o,a.at+f.o+f.s),r=this.put(p,d,d[0]===0&&d[1]===97&&d[2]===115&&d[3]===109?0x2f:0x0b);if(r<0)return r;l.push(f.n);}return this.put(m.path,enc.encode(JSON.stringify(l)));}
+if(m.op==='make'){const h=[],b=[];let o=0;this.view();for(const n of m.files){const d=this.get(m.dir+'/'+n);if(!d)return-216;h.push({n,s:d.length,o});b.push(d);o+=d.length;}const j=enc.encode(JSON.stringify({files:h})),u=new Uint8Array(8+j.length+o);u.set(enc.encode('N9DK'));new DataView(u.buffer).setUint32(4,j.length,true);u.set(j,8);let k=8+j.length;for(const d of b){u.set(d,k);k+=d.length;}const z=await gz(u,new CompressionStream('gzip'));this.view();const r=this.put(m.path,z);return r<0?r:z.length;}return-208;}
 P(p,o){return this.i32[this.PR+p*this.PS+o>>2];}
 memof(p){if(this.P(p,0)!==2)return null;return this.w.get(this.P(p,84))?.mem||null;}
 // ----- 端末 -----

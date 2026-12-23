@@ -1,0 +1,110 @@
+{
+ "core": {
+  "cc": "22.1.6-2",
+  "sdl": "2.32.10-1"
+ },
+ "packages": [
+  {
+   "name": "doom",
+   "version": "0.1",
+   "title": "Doom (3D のゲーム)",
+   "file": "doom-0.1.n9p",
+   "size": 678412,
+   "disk": 2399823,
+   "sha256": "82faa708537db99af958f58748c304da8b9bf3cf36aafa9d5d6202e97f6eefd8",
+   "license": "GPL-2.0",
+   "home": "https://github.com/ozkl/doomgeneric",
+   "about": [
+    "1993 年のゲーム Doom のエンジンです。公開されている SDL 版のソースを、変えずに neo9 の cc でコンパイルしました。",
+    "面と絵は freedoom のものです。音楽 (MIDI) は鳴りません。ソースは /h0/PKG/doom/src にあります。"
+   ],
+   "usage": [
+    "矢印 動く   Ctrl 撃つ   Space 開ける   Shift 走る   1-7 武器   Esc メニュー"
+   ],
+   "needs": [
+    "sdl",
+    "freedoom"
+   ],
+   "run": [
+    "doom"
+   ]
+  },
+  {
+   "name": "freedoom",
+   "version": "0.13.0",
+   "title": "Freedoom Phase 1 (Doom 用の自由に使えるデータ)",
+   "file": "freedoom-0.13.0.n9p",
+   "size": 10468029,
+   "disk": 28822338,
+   "sha256": "9b36eb25b1850d226aa7e42d0c4938f97f7318b773bbb76a89e5c8750fe97c66",
+   "license": "BSD-3-Clause",
+   "home": "https://freedoom.github.io/",
+   "about": [
+    "Doom のエンジンで遊べる、絵・音・面のデータです。元の Doom のデータは入っていません。"
+   ],
+   "run": []
+  },
+  {
+   "name": "lua",
+   "version": "5.4.7",
+   "title": "Lua (小さくて速いスクリプト言語、絵と音つき)",
+   "file": "lua-5.4.7.n9p",
+   "size": 129897,
+   "disk": 367527,
+   "sha256": "7bb08f09f6f6b054bd1dbf27a38a7f50c0ca839600480708d9104d45a1ef125b",
+   "license": "MIT",
+   "home": "https://www.lua.org/",
+   "about": [
+    "neo9 の gfx と snd も、gfx.line(...) snd.play(...) の形で使えます。使えるものは gfx.h と snd.h と同じです。"
+   ],
+   "usage": [
+    "lua                                    対話",
+    "lua /h0/PKG/lua/samples/stars.lua      絵の見本 (Esc で終わり)"
+   ],
+   "run": [
+    "lua"
+   ]
+  },
+  {
+   "name": "sqlite",
+   "version": "3.38.2",
+   "title": "SQLite (データベース)",
+   "file": "sqlite-3.38.2.n9p",
+   "size": 573108,
+   "disk": 1540590,
+   "sha256": "1669b2346337b0733386245352641e994abbd14ec6b12d516f7ecea4e0aa39e2",
+   "license": "Public Domain",
+   "home": "https://sqlite.org/",
+   "about": [
+    "1 つのファイルで完結するデータベースと、その対話の道具です。"
+   ],
+   "usage": [
+    "sqlite3 test.db \"create table t(a,b); insert into t values(1,2); select * from t\""
+   ],
+   "run": [
+    "sqlite3"
+   ]
+  },
+  {
+   "name": "zlib",
+   "version": "1.3.1",
+   "title": "zlib (圧縮のライブラリー、cc -lz)",
+   "file": "zlib-1.3.1.n9p",
+   "size": 72173,
+   "disk": 219196,
+   "sha256": "917aed1e6a2ed30541122a3180902e53c739247608e94a4c9503076c5b94f12d",
+   "license": "Zlib",
+   "home": "https://zlib.net/",
+   "about": [
+    "いろいろなソフトが使う圧縮のライブラリーです。C から #include <zlib.h> で使えます。"
+   ],
+   "usage": [
+    "cc prog.c -lz"
+   ],
+   "needs": [
+    "cc"
+   ],
+   "run": []
+  }
+ ]
+}

@@ -12,3 +12,6 @@ for(const u8*q=p;q<e;){int id=*q++;u32 l=leb(&q);const u8*x=q+l;if(id==2){u32 c=
 u8*o=malloc(65+rest);if(!o)return-E_MemFul;memset(o,0,65);memcpy(o,"\0asm\1\0\0\0",8);o[9]=55;memcpy(o+10,"\4neo9",5);u8*h=o+15;h[0]=0x87;h[1]=0xcd;h[2]=type;h[3]=0x81;h[4]=ed;const char*s=strrchr(name,'/');s=s?s+1:name;for(int i=0;i<31&&s[i];i++)h[6+i]=s[i];memcpy(o+65,p,rest);u32 v[3]={65+rest,mem,F_CRC(o+65,rest)};memcpy(h+38,v,12);*out=o;return 65+rest;}
 // 標準の system(): シェルに 1 行を渡して、終わるまで待つ
 int system(const char*c){if(!c)return 1;fflush(0);int n=strlen(c);char*b=malloc(n+8);if(!b)return-1;memcpy(b,"-c \"",4);for(int i=0;i<n;i++)b[4+i]=c[i]=='"'?1:c[i];b[4+n]='"';int p=F_Fork("shell",b,n+5,0),st=0;free(b);if(p<0)return-1;I_SetStt(2,SS_Fg,p);for(;;){int r=F_Wait(&st);if(r==p||(r<0&&r!=-E_Signal))break;}return(st&255)<<8;}
+// WASI の標準ライブラリーにない、一時ファイル
+char*tmpnam(char*s){static char b[32];static int k;if(!s)s=b;for(int i=0;i<10000;i++){snprintf(s,20,"/tmp/t%d.%d",F_ID(),k++);char p[40];snprintf(p,40,"/h0/TMP/%s",s+5);Stat st;if(I_Stat(p,1,&st)<0)return s;}return 0;}
+FILE*tmpfile(void){char n[32];if(!tmpnam(n))return 0;I_MakDir("/h0/TMP");return fopen(n,"w+");}

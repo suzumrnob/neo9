@@ -3,7 +3,7 @@ import {boot,cmd,ready,sleep} from './h.mjs';
 let ok=0,ng=0;const m=boot();const T=async(c,want,max=60000)=>{const r=await cmd(m,c,max);const p=want instanceof RegExp?want.test(r):typeof want==='function'?want(r):r===want;if(p)ok++;else{ng++;console.log('NG:',c,'\n  want',String(want),'\n  got ',JSON.stringify(r.slice(-700)));}return r;};const A=(n,v)=>{if(v)ok++;else{ng++;console.log('NG:',n);}};
 const put=(n,s)=>m.put('/h0/USER/'+n,new TextEncoder().encode(s));
 await ready(m);await T('chd /h0/USER','');
-for(const[f,w]of[['hello.c',/こんにちは、neo9/],['primes.c',/5761455 個/],['parallel.c',/pi = 3\.14159265/],['words.cc',/^\d+ +if\n[\s\S]*\n\d+ +return/],['simd.c',/SIMD \d+ ms/],['speed.c',/mainloop/]]){await T('cc /h0/SAMPLES/'+f,'');await T(f.replace(/\..*/,''),w);}
+for(const[f,w]of[['hello.c',/こんにちは、neo9/],['primes.c',/5761455 個/],['parallel.c',/pi = 3\.14159265/],['words.cc',/^\d+ +if\n[\s\S]*\n\d+ +int/],['simd.c',/SIMD \d+ ms/],['speed.c',/mainloop/]]){await T('cc /h0/SAMPLES/'+f,'');await T(f.replace(/\..*/,''),w);}
 await T('hello "a b" c',/引数 1: a b\n引数 2: c/);
 await T('cc -sub /h0/SAMPLES/curve.c; plot curve -8 8',/矩形波[\s\S]*[⠁-⣿]/);await T('ident curve',/Subroutine/);
 A('準備運動',WebAssembly.Module.exports(new WebAssembly.Module(m.get('/h0/USER/speed'))).some(e=>e.name==='__n9warm'));

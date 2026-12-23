@@ -127,9 +127,63 @@ cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer
 - 画像は PNG、JPEG、GIF、BMP、SVG など、音楽は WAV、OGG、MP3、FLAC です。文字は TrueType と OpenType の書体を使います (`/h0/SYS/DejaVuSans.ttf` が入ります)。
 - まだ使えないもの: スレッド (`SDL_CreateThread`)、OpenGL、録音、MIDI。絵は CPU で描きます。3D は次の段階です。
 
-確かめたこと: SDL に付いている公式の自動テストを neo9 の中でコンパイルして実行し、128 文字を超えるエラー文が短くなる 1 件を除いて通りました (OpenGL など対象外のものを除く)。また、公開されている SDL 版 Doom のソース ([doomgeneric](https://github.com/ozkl/doomgeneric)、84 ファイル) を、変更なしでコンパイルし、[Freedoom](https://freedoom.github.io/) のデータで動くことを確かめました (この作品には入っていません)。
+確かめたこと: SDL に付いている公式の自動テストを neo9 の中でコンパイルして実行し、128 文字を超えるエラー文が短くなる 1 件を除いて通りました (OpenGL など対象外のものを除く)。また、公開されている SDL 版 Doom のソース ([doomgeneric](https://github.com/ozkl/doomgeneric)、84 ファイル) を、変更なしでコンパイルし、[Freedoom](https://freedoom.github.io/) のデータで動くことを確かめました (`pkg doom` で入ります)。
 
 自分のモジュールも、同じ方法でどの言語からもつなげます。C で `EXPORT("名前")` を付けた関数を書いて `cc -sub` で作り、Pascal なら `procedure 名前(...); external 'モジュール名';` と書きます。
+
+## パッケージ
+
+ゲーム、言語、ライブラリー、データを、1 行で入れられます。画面の「パッケージ」の板からも同じことができます。
+
+```
+pkg list                    一覧
+pkg doom                    Doom を入れる (必要なデータも一緒に入る)
+doom                        遊ぶ
+pkg remove doom             消す
+pkg update                  新しい版にする
+pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
+```
+
+公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです。作り方は `packages/`、出来上がりは `pkg/` にあります。
+
+### 自分で作って配る
+
+`pkg new mine` でひな形ができます。ディレクトリに `neo9.json` を置くだけです。
+
+```json
+{
+ "name": "mine",
+ "version": "1.0",
+ "title": "短い説明",
+ "author": "名前",
+ "license": "MIT",
+ "needs": ["cc", "sdl"],
+ "files": ["mine.c", "data/title.png"],
+ "build": ["cc mine.c -lSDL2 -o mine"],
+ "bin": {"mine": "mine"}
+}
+```
+
+| 項目 | 意味 |
+|---|---|
+| `files` | 入れるファイル。`/h0/PKG/名前/` の下に同じ形で入る |
+| `needs` | 先に入れるもの。公式の名前、`持ち主/リポジトリー`、`cc` (コンパイラー)、`sdl` |
+| `build` | 入れるときに、その場所で実行する命令。コンパイル済みのものを配るなら要らない |
+| `bin` | 命令の名前と、そのモジュール。普通の WASI の `.wasm` でもよい (自動でモジュールになる) |
+| `run` | 命令の名前と、`/h0/PKG/名前` に移ってから実行する 1 行。データを近くに置くゲームなどに |
+| `install` | ほかの場所に置くファイル。`LIB` `DEFS` `SAMPLES` `SYS/FONTS` の下だけ。例: `{"libz.a": "LIB/cc/lib/libz.a"}` |
+| `usage` `about` `home` | 使い方、説明、もとの場所 |
+
+- **GitHub に置く**: リポジトリーの一番上に置けば `pkg install 持ち主/リポジトリー`、下のディレクトリなら `持ち主/リポジトリー/ディレクトリ`、版を選ぶなら最後に `@タグ` を付けます。見本は `pkg install suzumrnob/neo9/examples/hello-pkg` です。
+- **1 つのファイルにする**: `pkg make mine` で `mine-1.0.n9p` ができます。どこかの https の場所に置き、`pkg install https://.../mine-1.0.n9p` で入れます (その場所が、ほかのサイトからの読み込み (CORS) を許している必要があります。GitHub Pages は許しています)。
+- **公式の一覧に載せる**: このリポジトリーに提案してください。
+
+### 安全について
+
+- 公式のものは、中身を SHA-256 で確かめてから入れます。
+- 公式の一覧にないものは、作者・使う条件・実行される命令を見せて、確かめてから入れます。
+- パッケージのプログラムは WebAssembly のモジュールとして動き、触れるのは neo9 のディスクと画面と音だけです。パソコンのファイルや、ネットワークには触れません。ただし、neo9 のディスクの中のファイルは読み書きできます。
+- JavaScript で書いたモジュールは、neo9 に最初から入っているものだけが動きます。
 
 ## 速さ
 
@@ -220,6 +274,8 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `win.js` `snd.js` | 窓と音の画面側 |
 | `term.js` `main.js` `index.html` `style.css` | 画面 |
 | `lang/` | BASIC09、Pascal、Modula-2 を C に直すコンパイラーと、実行時の部品 |
+| `packages/` `tools/mkpkg.mjs` | 公式のパッケージの作り方。出来上がりは `pkg/` |
+| `examples/hello-pkg/` | 配るパッケージの見本 |
 | `samples/` | 見本 (`/h0/SAMPLES`) |
 | `sdl/` `tools/mksdl.mjs` | SDL2 を neo9 のモジュールにする部品と組み立て |
 | `ring.js` | 音のスレッド (AudioWorklet) |
@@ -236,6 +292,7 @@ node test/cc.test.mjs
 node test/lang.test.mjs
 node test/gfx.test.mjs
 node test/sdl.test.mjs
+node test/pkg.test.mjs
 python3 -m http.server      # http://localhost:8000/ で開く
 ```
 
@@ -245,8 +302,8 @@ python3 -m http.server      # http://localhost:8000/ で開く
 2. neo9 の中で使う言語 (できました。C、C++、BASIC09、Pascal、Modula-2)
 3. 窓と 2D の絵、音、マウス (できました)
 4. SDL2 (できました)
-5. 3D (WebGL、WebGPU) ← 次はここ
-6. Qt
-7. モジュールやプログラムを取り寄せる仕組み (パッケージ)
+5. パッケージの仕組み (できました)
+6. 3D (WebGL、WebGPU) ← 次はここ
+7. Qt
 8. パソコンのプログラムとのパイプ (許したものだけ)
 9. Goose 言語 (C を作る新しい言語。作った C が動くことは確かめました)

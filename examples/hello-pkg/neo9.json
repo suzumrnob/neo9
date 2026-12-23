@@ -1,0 +1,12 @@
+{
+ "name": "hello-pkg",
+ "version": "1.0",
+ "title": "パッケージの見本",
+ "author": "neo9",
+ "license": "MIT",
+ "needs": ["cc"],
+ "files": ["hello.c", "neo9.txt"],
+ "build": ["cc hello.c -o hello"],
+ "bin": {"hello-pkg": "hello"},
+ "usage": ["hello-pkg"]
+}
