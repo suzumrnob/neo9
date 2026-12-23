@@ -11,6 +11,7 @@
 3D         help g3  help gl  help webgpu
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
+コピー     マウスでなぞって Ctrl+C か右クリック    貼り付け  Ctrl+V か右クリック
 くわしくは help dir のように打ちます。
 @dir
 dir [-e] [-x] [ディレクトリ...]
