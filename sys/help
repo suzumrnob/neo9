@@ -108,6 +108,15 @@ cc [-O0..-O3] [-o 名前] [-sub] [-c] [-S] [-v] ファイル.c ...
   -sub で、F$Link でつなぐ副プログラムのモジュールになります。
   -Idir -Dname=値 -Wall -ffast-math -c -S も使えます。見本は /h0/SAMPLES にあります。
   neo9 のシステムコールは #include <os9.h> で使えます。
+  -pthread でスレッドが使えます (help pthread)。
+@pthread thread
+スレッド。親とメモリーを分け合う、軽いプロセスです。番号を持ち、procs に並びます。
+  cc prog.c -pthread         #include <pthread.h>
+  見本: cc /h0/SAMPLES/particles_mt.c -pthread -o particles_mt
+        particles_mt         粒の計算を手分け。←→ でスレッドの数を変えて比べられます
+main が戻るか、どれかが exit するか、誤りで止まると、プログラム全体が終わります。
+窓や 3D や音 (gfx など) は、main からだけ使えます。pthread_exit は使えません
+(関数から return してください)。
 @basic09
 basic09 [-o 名前] [-c] [-sub] ファイル.b09 [手続き]
   コンパイルして、実行できるモジュールにします。-c は途中の C を見る、
@@ -161,6 +170,7 @@ WebGPU。描くだけでなく、GPU で計算もできます。中身は 1 つ�
         particles            100 万個の粒。計算も描画も GPU だけ
   比べる: cc /h0/SAMPLES/particles_cpu.c -o particles_cpu
         particles_cpu        同じ粒を、WebGPU なしの CPU だけで
+          (particles_mt.c は、それをスレッドで手分けしたもの)
 窓につなぐには、gfx_open のあと neo9_surface(instance, gfx_window()) とします
 (#include <webgpu/neo9.h>)。窓を開かず、計算だけに使うこともできます。
 シェーダーは WGSL で書きます。誤りは、文で端末に出ます。
