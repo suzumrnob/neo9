@@ -1,0 +1,60 @@
+// neo9 の本体を動かす側 (画面のスレッド)。カーネルのメモリーを作り、Worker をそろえ、キーを渡し、止まらないプロセスを片付ける
+const NODE=typeof process!=='undefined'&&!!process.versions?.node;
+export const TW=256,TH=1024,NPROC=64;
+const enc=new TextEncoder(),dec=new TextDecoder();
+export class Machine{
+// o: {kmod, disk (disk.bin), spawn() → Worker, diskMB, spare}
+constructor(o){this.o=o;this.w=new Map();this.starting=0;this.mods=new Map();this.dead=new Map();this.spare=o.spare??4;
+let mb=o.diskMB??512;for(;;mb>>=1){try{this.kmem=new WebAssembly.Memory({initial:320,maximum:(mb+96)*16,shared:true});break;}catch(e){if(mb<=32)throw e;}}this.diskMB=mb;this.maxp=mb>=256?16384:4096;
+this.K=new WebAssembly.Instance(o.kmod,{env:{memory:this.kmem}}).exports;const K=this.K;K.__stack_pointer.value=K.k_stack(64);this.heapMB=o.heapMB??64;
+const base=(K.k_xbuf(63)>>>0)+65536,heap=this.heapMB;const need=Math.ceil((base+8*1048576+heap*1048576)/65536)+80;const cur=this.kmem.buffer.byteLength/65536;if(need>cur)this.kmem.grow(need-cur);this.view();
+K.k_time(Date.now());this.disk0=K.m_init(heap,0)>>>0;this.PR=K.k_procs()>>>0;this.PS=K.k_psize();this.xb=K.k_xbuf(0)>>>0;this.rpc=new SharedArrayBuffer(4*256);this.ri=new Int32Array(this.rpc);}
+view(){this.K?.memory;this.kmem.grow(0);this.u8=new Uint8Array(this.kmem.buffer);this.i32=new Int32Array(this.kmem.buffer);this.u16=new Uint16Array(this.kmem.buffer);this.f64=new Float64Array(this.kmem.buffer);}
+see(a){if(a>this.u8.length)this.view();}
+get blocks(){return Math.floor((this.kmem.buffer.byteLength>this.disk0?this.diskMB+96:0)*1048576-this.disk0>>>12)||0;}
+// ----- ディスク -----
+format(){const max=Math.min(262144,Math.floor(((this.diskMB+96)*1048576-this.disk0)/4096));const r=this.K.m_format(max);this.view();return r;}
+// 保存してあったディスクの中身を戻す
+restore(buf){const u=new Uint8Array(buf);if(u.length<8192||dec.decode(u.subarray(0,8))!=='NEO9RBF1')return false;const max=Math.floor(((this.diskMB+96)*1048576-this.disk0)/4096);const want=new DataView(u.buffer,u.byteOffset).getUint32(8,true);if(u.length>max*4096)return false;const need=Math.ceil((this.disk0+u.length)/65536)-this.kmem.buffer.byteLength/65536;if(need>0)this.kmem.grow(need);this.view();this.u8.set(u,this.disk0);if(want>max)this.i32[this.disk0+8>>2]=want;return true;}
+xstr(s,at=0){const b=enc.encode(s);this.u8.set(b,this.xb+at);this.u8[this.xb+at+b.length]=0;return b.length+1;}
+put(path,data,attr=0x0b){this.xstr(path);const f=this.K.m_put(data.length,attr);if(f<0)return f;this.view();let o=0;for(const[a,n]of this.segs(f,data.length)){this.u8.set(data.subarray(o,o+n),a);this.K.m_mark(a,n);o+=n;}return 0;}
+segs(f,size){this.see(this.K.m_fdp(f)+4096);const p=this.K.m_fdp(f)>>>0,n=this.i32[p+8>>2],r=[];for(let i=0;i<n&&size>0;i++){const a=this.disk0+(this.i32[p+64+i*8>>2]>>>0)*4096,l=Math.min(size,this.i32[p+68+i*8>>2]*4096);this.see(a+l);r.push([a,l]);size-=l;}return r;}
+find(path){this.xstr(path);return this.K.m_find();}
+stat(f){const p=this.K.m_fdp(f)>>>0;this.see(p+4096);return{attr:this.i32[p>>2],size:this.i32[p+16>>2]>>>0,mtime:this.f64[p+24>>3],dir:!!(this.i32[p>>2]&128)};}
+get(path){const f=typeof path==='number'?path:this.find(path);if(f<0)return null;const s=this.stat(f),o=new Uint8Array(s.size);let k=0;for(const[a,n]of this.segs(f,s.size)){o.set(this.u8.subarray(a,a+n),k);k+=n;}return o;}
+list(path){const b=this.get(path);if(!b)return null;const r=[],dv=new DataView(b.buffer);for(let i=0;i<b.length;i+=64){const fd=dv.getUint32(i+56,true);if(!fd)continue;let e=i;while(b[e]&&e<i+56)e++;const name=dec.decode(b.subarray(i,e));if(name[0]==='.')continue;r.push({name,fd,...this.stat(fd)});}return r.sort((a,b)=>b.dir-a.dir||(a.name.toLowerCase()<b.name.toLowerCase()?-1:1));}
+mkdir(path){this.xstr(path);return this.K.m_mkdir();}
+del(path){this.xstr(path);return this.K.m_del();}
+// disk.bin の中身を入れる。all でなければ、利用者の作るファイル (startup) には触らない
+install(all){const d=new Uint8Array(this.o.disk),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true),h=JSON.parse(dec.decode(d.subarray(8,8+n))),b=8+n;for(const f of h.files){if(f.a&128){this.mkdir('/h0/'+f.n);continue;}if(!all&&f.n==='startup'&&this.find('/h0/'+f.n)>0)continue;this.put('/h0/'+f.n,d.subarray(b+f.o,b+f.o+f.s),f.a);}this.put('/h0/SYS/version',enc.encode(h.ver),0x0b);}
+version(){const b=this.get('/h0/SYS/version');return b?dec.decode(b):'';}
+diskver(){const d=new Uint8Array(this.o.disk),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true);return JSON.parse(dec.decode(d.subarray(8,8+n))).ver;}
+mount(){return this.K.m_mount();}
+// ----- Worker -----
+spawn(){let id=-1;for(let i=0;i<60;i++)if(!this.w.has(i)){id=i;break;}if(id<0)return;const w=this.o.spawn();const e={w,id,up:false,mem:null};this.w.set(id,e);this.starting++;w.onmessage=m=>this.msg(e,m.data);w.postMessage({id,kmod:this.o.kmod,kmem:this.kmem,rpc:this.rpc,maxp:this.maxp});}
+want(){return Atomics.load(this.i32,this.K.k_want()>>2);}
+// 足りなければ作る: 待っている仕事のぶんと、控えのぶん
+fill(){let idle=0;this.K.k_diskinfo(0);idle=this.i32[this.xb+24>>2];let n=this.want()+this.spare-idle-this.starting;while(n-->0&&this.w.size<60)this.spawn();}
+msg(e,m){switch(m.t){case'up':e.up=true;this.starting--;this.fill();break;case'want':this.fill();break;case'mem':e.mem=m.mem;break;case'done':this.w.delete(e.id);e.w.terminate?.();this.fill();break;case'sig':this.checksig();break;
+case'cpy':{let r=-224;const t=this.memof(m.pid);if(t){const u=new Uint8Array(t.buffer);r=m.from>=u.length?0:Math.min(m.n,u.length-m.from);this.u8.set(u.subarray(m.from,m.from+r),m.to);}Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);break;}}this.onmsg?.(m);}
+P(p,o){return this.i32[this.PR+p*this.PS+o>>2];}
+memof(p){if(this.P(p,0)!==2)return null;return this.w.get(this.P(p,84))?.mem||null;}
+// ----- 端末 -----
+start(term=0,cmd='shell',args='-l'){const n=this.xstr(cmd);this.xstr(args,n);const r=this.K.m_fork(args.length,term);this.fill();return r;}
+resize(t,c,r){this.K.m_resize(t,c,r);}
+key(t,s){for(const c of enc.encode(s)){this.K.m_key(t,c);if(c===3||c===5)this.checksig();}}
+// シグナルを受け取らないまま計算し続けるプロセスは、Worker ごと止める
+checksig(){clearTimeout(this.sigt);this.sigt=setTimeout(()=>{for(let p=1;p<NPROC;p++)if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const s=this.P(p,20),id=this.P(p,84);this.K.m_lock();if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const e=this.w.get(id);e?.w.terminate();const t=performance.now();while(performance.now()-t<3);this.K.m_reap(p,s===0x100?228:s&255);this.w.delete(id);}this.K.m_unlock();}this.fill();},250);}
+tick(){this.K.k_time(performance.timeOrigin+performance.now());if(this.want())this.fill();}
+term(i){const p=this.K.k_term(i)>>2,v=this.i32;return{used:v[p],cells:v[p+1]>>>0,cols:v[p+2],rows:v[p+3],x:v[p+4],y:v[p+5],base:v[p+11],lines:v[p+12],seq:v[p+13],curon:v[p+14],bell:v[p+TITLE],refs:v[p+42]};}
+// 画面の 1 行を文字列に (sb: さかのぼる行数)
+line(t,y,o=this.term(t)){let s='';const a=(o.cells+((o.base+y+TH)%TH)*TW*8)>>2;for(let x=0;x<o.cols;x++){const c=this.i32[a+x*2]&0x1fffff;if(c!==0xffff&&c!==0xfffe)s+=String.fromCodePoint(c||32);}return s.replace(/ +$/,'');}
+text(t=0,back=0){const o=this.term(t),r=[];for(let y=-Math.min(back,o.lines);y<o.rows;y++)r.push(this.line(t,y,o));return r.join('\n').replace(/\n+$/,'');}
+procs(){const r=[];for(let p=1;p<NPROC;p++){const s=this.P(p,0);if(!s)continue;const b=this.PR+p*this.PS;const str=(o,n)=>{let e=b+o;while(this.u8[e]&&e<b+o+n)e++;return dec.decode(this.u8.slice(b+o,e));};r.push({pid:p,state:s,ppid:this.P(p,4),mod:this.P(p,8),wait:this.P(p,16),prio:this.P(p,32),mem:this.P(p,56),t0:this.f64[b+64>>3],worker:this.P(p,84),calls:this.P(p,88)>>>0,name:str(92,32),cwd:str(188,256),paths:Array.from(this.u16.slice(b+124>>1,b+188>>1))});}return r;}
+modules(){const r=[],m=this.K.m_mods()>>2,z=this.K.m_msize()>>2;for(let i=0;i<256;i++){const p=m+i*z;if(!this.i32[p])continue;let e=(p+9)*4,s=e;while(this.u8[e]&&e<s+32)e++;r.push({k:i,ptr:this.i32[p+1]>>>0,size:this.i32[p+2],link:this.i32[p+3],type:this.i32[p+4],attr:this.i32[p+5],ed:this.i32[p+6],crc:this.i32[p+7]>>>0,name:dec.decode(this.u8.slice(s,e))});}return r;}
+// n 番より後のできごと
+events(n){const e=this.K.m_evn()>>>0,b=this.K.m_evs()>>>0,r=[];if(e-n>1000)n=e-1000;for(;n<e;n++){const p=b+n%1024*56;let q=p+24;while(this.u8[q]&&q<p+56)q++;r.push({type:this.i32[p>>2],pid:this.i32[p+4>>2],ppid:this.i32[p+8>>2],st:this.i32[p+12>>2],t:this.f64[p+16>>3],name:dec.decode(this.u8.slice(p+24,q))});}return[e,r];}
+info(){this.K.k_diskinfo(0);const v=this.i32,p=this.xb>>2;return{blocks:v[p],free:v[p+1],heapfree:v[p+3]>>>0,heap:v[p+4]>>>0,pages:v[p+5],idle:v[p+6],workers:this.w.size};}
+stop(){for(const e of this.w.values())e.w.terminate();}
+}
+const TITLE=44;

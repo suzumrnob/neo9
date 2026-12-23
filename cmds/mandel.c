@@ -1,0 +1,6 @@
+// mandel [-p プロセス数]: マンデルブロ集合を色つきで描く。行をプロセスに分けて同時に計算する
+#include "os9.h"
+int main(int ac,char**av){Opt o={3,0,80,25,1};I_GetStt(1,SS_Opt,&o);int W=o.cols,H=(o.rows-2)*2;if(ac>4&&!strcmp(av[1],"-w")){int k=atoi(av[2]),n=atoi(av[3]);W=atoi(av[4]);H=atoi(av[5]);static char b[8192];for(int y=k;y<H/2;y+=n){int m=sprintf(b,"\x1b[%d;1H",y+1);for(int x=0;x<W;x++){int c[2];for(int q=0;q<2;q++){double s=2.6/H,cr=(x-W*.66)*s,ci=(y*2+q-H/2.)*s,a=0,d=0;int i=0;for(;i<20000&&a*a+d*d<16;i++){double t=a*a-d*d+cr;d=2*a*d+ci;a=t;}c[q]=i==20000?0:i;}
+#define COL(i) (i)?(int)(127+127*sin((i)*.15+4)):8,(i)?(int)(127+127*sin((i)*.15+5.2)):8,(i)?(int)(127+127*sin((i)*.15+.6)):16
+m+=sprintf(b+m,"\x1b[38;2;%d;%d;%dm\x1b[48;2;%d;%d;%dm▀",COL(c[0]),COL(c[1]));if(m>8000){I_Write(1,b,m);m=0;}}m+=sprintf(b+m,"\x1b[0m");I_Write(1,b,m);}return 0;}
+int n=4;if(ac>2&&!strcmp(av[1],"-p"))n=atoi(av[2]);if(n<1)n=1;if(n>32)n=32;printf("\x1b[2J");fflush(stdout);double t=F_Tick();for(int i=0;i<n;i++){char a[64];int l=sprintf(a,"-w %d %d %d %d",i,n,W,H);int r=F_Fork("mandel",a,l,0);if(r<0)die(r,"mandel");I_SetStt(1,SS_Fg,r);}for(int i=0;i<n;i++)F_Wait(0);printf("\x1b[%d;1H%d processes, %.0f ms\n",H/2+1,n,F_Tick()-t);return 0;}

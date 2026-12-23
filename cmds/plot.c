@@ -1,0 +1,6 @@
+// plot モジュール [始め 終わり]: 副プログラムのモジュールを実行中につないで (F$Link)、その関数のグラフを描く
+//   例: plot fsin    plot fwave -10 10    plot fbell
+#include "os9.h"
+int main(int ac,char**av){if(ac<2){puts("Usage: plot <module> [from to]   (fsin fwave fbell)");return 0;}int m=F_Link(av[1]);if(m<0)die(m,av[1]);int e=F_Entry(m,"f"),t=F_Entry(m,"title");if(e<0)die(e,av[1]);double(*f)(double)=(double(*)(double))e;double a=ac>2?atof(av[2]):-6.3,b=ac>3?atof(av[3]):6.3;Opt o={3,0,80,25,1};I_GetStt(1,SS_Opt,&o);int W=o.cols-2,H=o.rows-4;if(W>250)W=250;static double v[1000];double lo=1e300,hi=-1e300;for(int i=0;i<W*2;i++){v[i]=f(a+(b-a)*i/(W*2-1));if(v[i]<lo)lo=v[i];if(v[i]>hi)hi=v[i];}if(hi==lo)hi=lo+1;
+printf("%s   x: %g .. %g   y: %g .. %g\n",t>0?((const char*(*)(void))t)():av[1],a,b,lo,hi);static u8 g[256][256];int Z=H*4;for(int i=0;i<W*2;i++){int y=(int)((hi-v[i])/(hi-lo)*(Z-1)+.5),p=i?(int)((hi-v[i-1])/(hi-lo)*(Z-1)+.5):y;int s=y<p?y:p,q=y<p?p:y;for(int k=s;k<=q;k++)g[k/4][i/2]|=i&1?(k%4==3?128:8<<k%4):(k%4==3?64:1<<k%4);}
+int zy=lo<0&&hi>0?(int)(hi/(hi-lo)*(H-1)+.5):-1;for(int y=0;y<H;y++){printf("\x1b[92m");for(int x=0;x<W;x++){u8 c=g[y][x];if(c)printf("%c%c%c",0xe2,0xa0|c>>6,0x80|c&63);else if(y==zy)printf("\x1b[90m-\x1b[92m");else putchar(32);}puts("\x1b[0m");}F_UnLink(m);return 0;}

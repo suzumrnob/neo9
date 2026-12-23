@@ -1,0 +1,102 @@
+ファイル   dir [-e] [-x]  list  copy  del  rename  makdir  deldir  attr  build
+           merge  dump  free  more
+文字       echo  display  grep  sort  count  tee  date
+モジュール mdir [-e]  load  unlink  ident  plot
+プロセス   procs  kill  setpr  sleep  spin  w  mfree
+シェル     chd  chx  pd  ex  i=/w1  * メモ
+遊び       bench  mandel  plot fsin
+書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
+キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
+くわしくは help dir のように打ちます。
+@dir
+dir [-e] [-x] [ディレクトリ...]
+  中身の一覧。-e は日付・属性・大きさつき、-x は実行ディレクトリ (/h0/CMDS)。
+@list
+list ファイル...
+  文字のファイルを表示します。長いものは  list 名前 ! more
+@copy
+copy 元 先  /  copy 元... ディレクトリ
+@del
+del [-x] ファイル...   -x で実行ディレクトリの中を消します。
+@deldir
+deldir [-y] ディレクトリ   中身ごと消します。-y なら聞きません。
+@makdir
+makdir ディレクトリ
+@rename
+rename 前 後   後がディレクトリなら、そこへ移します。
+@attr
+attr ファイル [w -w e -e r -r]
+  属性の表示と変更。d ディレクトリ、s 共有しない、e 実行、w 書く、r 読む (前半は他の人用)。
+@build
+build ファイル   打った行をファイルにします。空の行で終わり。
+@merge
+merge ファイル... >出力   つなげます。モジュールをまとめて 1 つにするときにも使います。
+@dump
+dump ファイル              ファイルの中身を 16 進で
+dump -m モジュール         メモリーにあるモジュール
+dump -p 番号 [番地 [長さ]] 動いているプロセスのメモリー
+dump -s [番地 [長さ]]      システムのメモリー
+  番地はどれも 0 から始まる、その中だけのものです。
+@more
+more [ファイル]   空白で次の画面、Enter で 1 行、q でやめます。
+@free
+free   ディスクの空き
+@mfree
+mfree   システムのメモリーの空き
+@grep
+grep [-i] [-n] [-v] 文字 [ファイル...]   文字を含む行。-i 大小を区別しない、-n 行番号、-v 含まない行
+@sort
+sort [-r] [ファイル]   行を並べ替えます。
+@count
+count [ファイル...]   行、語、バイトの数
+@tee
+tee ファイル...   流れてきたものを、画面とファイルの両方へ
+@echo
+echo 文字...
+@display
+display 41 42 a   16 進の番号の文字を出します。display c で画面を消します。
+@date
+date   今の日付と時刻
+@mdir
+mdir [-e]   メモリーにあるモジュール。-e で番地、大きさ、リンクの数
+@load
+load ファイル...   モジュールを読み込み、使われていなくても置いておきます。
+@unlink
+unlink モジュール...   リンクを 1 つ減らします。0 になるとメモリーから消えます。
+@ident
+ident [-m] [-x] 名前   モジュールの見出し。-m メモリーの中、-x 実行ディレクトリ
+@procs
+procs   動いているプロセス
+@kill
+kill 番号...   プロセスを止めます。
+@setpr
+setpr 番号 優先度   優先度の記録だけを変えます (割り当てはブラウザーが決めます)。
+@sleep
+sleep 秒
+@spin
+spin [秒]   計算し続けます。Ctrl+C や kill を試すためのものです。
+@w wait
+w   裏で動いている仕事が終わるのを待ちます。
+@chd cd
+chd ディレクトリ   作業ディレクトリを移ります。... は 2 つ上です。
+@chx
+chx ディレクトリ   実行ディレクトリ (命令を探す所) を変えます。
+@pd
+pd [-x]   今いるディレクトリ
+@ex exit logout
+ex [命令]   シェルを終わります。命令があれば、それに入れ替わります。
+@i
+shell i=/w1 &   端末 /w1 で、もう 1 つシェルを始めます。
+@shell
+shell ファイル [引数...]   手続きファイルを実行します。名前だけ打っても同じです。
+  中では $1 $2 が引数、行の始めの * はメモ、-t で実行する行を表示、goon でエラーでも続行。
+  #64k のように書くと、そのぶんメモリーを足して始めます。
+@plot
+plot モジュール [始め 終わり]
+  動きながら副プログラムのモジュール (fsin fwave fbell) をつなぎ、グラフを描きます。
+@mandel
+mandel [-p 数]   その数のプロセスに分けて描きます。-p 1 と -p 8 で時間を比べてみてください。
+@bench
+bench   計算、システムコール、プロセス、パイプ、ファイルの速さ
+@help
+help [命令]
