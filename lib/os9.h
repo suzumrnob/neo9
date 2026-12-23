@@ -46,6 +46,7 @@ SYS("F$Time") double F_Time(void);                              // 1970 年か�
 SYS("F$Tick") double F_Tick(void);                              // 細かい時計 (ミリ秒)
 SYS("F$TZ") int F_TZ(void);                                     // 時差 (分)
 SYS("F$Parm") int F_Parm(char*buf,int max);
+SYS("F$Tid") int F_Tid(void);                                   // 自分のスレッドの番号 (main では F_ID と同じ)
 SYS("F$Cores") int F_Cores(void);                               // このコンピューターのコアの数
 SYS("F$GPrDsc") int F_GPrDsc(int pid,void*buf);                 // Prdsc に入る。lead はスレッドの親の番号 (普通のプロセスは 0)
 SYS("F$GModDr") int F_GModDr(void*buf,int max);
