@@ -10,6 +10,9 @@
 #define M(m) ((pthread_mutex_t*)(m))
 #define C(c) ((pthread_cond_t*)(c))
 _Static_assert(sizeof(mtx_t)==sizeof(pthread_mutex_t)&&sizeof(cnd_t)==sizeof(pthread_cond_t)&&sizeof(tss_t)==sizeof(pthread_key_t),"C11");
+// 最初のスレッドを作る前に、メモリーをまとめて伸ばしておく。あとから 1 つのスレッドが伸ばすと、ほかのスレッドで memcpy などのまとめて写す命令が、伸びる前の大きさで検査されて「範囲の外」と止まることがある (V8)。触るまでは、本物のメモリーは減らない
+int __real_pthread_create(pthread_t*restrict,const pthread_attr_t*restrict,void*(*)(void*),void*restrict);
+int __wrap_pthread_create(pthread_t*restrict t,const pthread_attr_t*restrict a,void*(*f)(void*),void*restrict p){static _Atomic int done;if(!done&&!__c11_atomic_exchange(&done,1,__ATOMIC_SEQ_CST))for(size_t n=256u<<20;n>=1u<<20;n/=2){void*q=malloc(n);__asm__ volatile("":"+r"(q));/* 消されないように */if(q){free(q);break;}}return __real_pthread_create(t,a,f,p);}
 struct st{thrd_start_t f;void*a;};
 static void*go(void*p){struct st s=*(struct st*)p;free(p);return(void*)s.f(s.a);}
 int thrd_create(thrd_t*t,thrd_start_t f,void*a){struct st*s=malloc(sizeof*s);if(!s)return thrd_nomem;s->f=f;s->a=a;int e=pthread_create(t,0,go,s);if(e)free(s);return R(e);}
