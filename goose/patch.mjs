@@ -31,3 +31,8 @@ ed(R,'#if (GS_NEED_THREADS || GS_NEED_PAR) && !defined(__TINYC__)','#if (GS_NEED
 // コンパイル用のスレッドは作らず、そのまま動く
 ed('main.cpp','pthread_create(&th, &attr, CompilerThreadMain, &t);','1;');ed('main.cpp','pthread_join(th, nullptr);','');
 ed('main.cpp','extern "C" void gs_raise_main_stack(void);','');ed('main.cpp','    gs_raise_main_stack();','');
+// ----- シェーダー ----- SPIR-V などの代わりに、GLSL ES 3.00 だけを埋め込む。前に「//種類と番号 名前」の行をつけて、goose/gfx/n9sdl3_gpu.c が結びつけに使う
+ed('shaderc.c','    opts.emit_hlsl = true;\n    opts.emit_msl = true;','    opts.emit_glsl300 = true;   /* neo9 */');
+ed('shaderc.c','static unsigned char *write_blob(','static char *n9_glsl(const CSPV_Result *r) {\n    const CSPV_Reflection *rf = &r->reflection;\n    char *s = shaderc_printf("//neo9\\n"), *t;\n    for (int i = 0; i < (int)asize(rf->uniform_blocks); i++, free(t)) { t = s; s = shaderc_printf("%s//u%d %s\\n", t, rf->uniform_blocks[i].binding, rf->uniform_blocks[i].name); }\n    for (int i = 0; i < (int)asize(rf->samplers); i++, free(t)) { t = s; s = shaderc_printf("%s//s%d %s\\n", t, rf->samplers[i].binding, rf->samplers[i].name); }\n    t = s; s = shaderc_printf("%s%s", t, r->glsl300 ? r->glsl300 : ""); free(t);\n    return s;\n}\n\nstatic unsigned char *write_blob(');
+ed('shaderc.c','size_t msl_len = strlen(r->msl), hlsl_len = strlen(r->hlsl);','char *n9g = n9_glsl(r); const char *n9h = ""; size_t msl_len = strlen(n9g), hlsl_len = 0;');
+ed('shaderc.c','h.spirv_size = (uint32_t)(r->word_count * 4);','h.spirv_size = 0;');ed('shaderc.c','    memcpy(blob + h.spirv_offset, r->spirv, h.spirv_size);\n','');ed('shaderc.c','r->msl, msl_len);','n9g, msl_len); free(n9g);');ed('shaderc.c','r->hlsl, hlsl_len','n9h, hlsl_len');

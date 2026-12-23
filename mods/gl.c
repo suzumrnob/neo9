@@ -156,7 +156,7 @@ API(void,glClearDepth,(double d)){glClearDepthf(d);}API(void,glDepthRange,(doubl
 EXPORT("gl_open") int gl_open(void*win,int W,int h,int samples){if(on)return 0;if(!H.ring){long a=__builtin_wasm_memory_grow(0,RW*4>>16);if(a<0)return-E_MemFul;H.ring=(u32*)(a<<16);}H.magic=0x334c474e;H.words=RW;H.head=H.tail=0;H.done=H.swaps=H.shown=H.sleep=H.lost=H.frames=0;H.w=W;H.h=h;H.samples=samples&255;H.rsv[0]=samples>>8;w=lim=base=H.ring;at=0;int r=F_GL(win,&H);if(r<0)return r;on=1;gwin=win;return 0;}
 // 出来上がった絵を出す。sync: 画面のコマに合わせる。GPU 係が 2 枚遅れていたら待つ。ov: 上に重ねる 2D の絵 (W×h、0 なら前のまま、-1 ならなし)
 EXPORT("gl_swap") void gl_swap(int sync,int W,int h,void*ov){{CMD(OP_swap,4);p[0]=sync;p[1]=W;p[2]=h;p[3]=(u32)ov;}H.swaps++;pub();for(;;){int s=__atomic_load_n(&H.shown,__ATOMIC_SEQ_CST);if(H.swaps-s<2)break;waiton(&H.shown,s);chk();}F_ID();}
-EXPORT("gl_close") void gl_close(void){if(!on)return;fin();F_GL(gwin,0);on=0;w=lim=0;vao=abuf=upbuf=pkbuf=el0=cl=en0=0;for(int i=0;i<K_N;i++)nid[i]=nf[i]=0;if(elv)__builtin_memset(elv,0,nel*4);ua=pa=4;url=uih=usr=usp=usi=prl=psr=psp=0;}
+EXPORT("gl_close") void gl_close(void){if(!on)return;fin();__atomic_add_fetch(&H.rsv[1],1,__ATOMIC_SEQ_CST);/* 古い GPU 係に、もう読まないよう伝える */F_GL(gwin,0);on=0;w=lim=0;vao=abuf=upbuf=pkbuf=el0=cl=en0=0;for(int i=0;i<K_N;i++)nid[i]=nf[i]=0;if(elv)__builtin_memset(elv,0,nel*4);ua=pa=4;url=uih=usr=usp=usi=prl=psr=psp=0;}
 #define T_(r,n,a,c) r(*n)a;
 typedef struct{GL_FUNCS(T_)}GlApi;static GlApi A;
 EXPORT("api") const GlApi*api(void){

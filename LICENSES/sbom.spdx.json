@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/fd5c973f8b97e1ba",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/675b35a347eb134d",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -273,6 +273,116 @@
    "licenseDeclared": "Apache-2.0 WITH LLVM-exception",
    "copyrightText": "NOASSERTION",
    "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: tools/gooseeh.sh / 条件の文書: LICENSES/llvm.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-goose-gfx-gfx-audio-ui",
+   "name": "goose_gfx (gfx・audio・ui)",
+   "versionInfo": "v5",
+   "downloadLocation": "https://github.com/aardappel/goose_gfx",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0",
+   "licenseDeclared": "Apache-2.0",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし (下で使う SDL3 の関数だけを goose/gfx/ で自作) / commit 73c7122 / 条件の文書: pkg/gfx/LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-goose-physics",
+   "name": "goose_physics",
+   "versionInfo": "2026.10.10",
+   "downloadLocation": "https://github.com/aardappel/goose_physics",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0",
+   "licenseDeclared": "Apache-2.0",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし / commit 805ad86 / 条件の文書: pkg/physics/LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-Box3D",
+   "name": "Box3D",
+   "versionInfo": "0.2.0",
+   "downloadLocation": "https://github.com/erincatto/box3d",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT",
+   "licenseDeclared": "MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし (SSE2 の命令を goose/gfx/emmintrin.h で置きかえ) / commit f555ee4 / 条件の文書: LICENSES/box3d.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-SDL3",
+   "name": "SDL3 (見出しとキーの名前の表だけ)",
+   "versionInfo": "3.4.16",
+   "downloadLocation": "https://github.com/libsdl-org/SDL",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Zlib",
+   "licenseDeclared": "Zlib",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: tools/goosegfx.sh で抜き出した / commit fa2c02b / 条件の文書: LICENSES/SDL3.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-Nuklear",
+   "name": "Nuklear",
+   "versionInfo": "9f77502",
+   "downloadLocation": "https://github.com/Immediate-Mode-UI/Nuklear",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT OR Unlicense",
+   "licenseDeclared": "MIT OR Unlicense",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし / commit 9f77502 / 条件の文書: LICENSES/nuklear.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-ProggyClean-Nuklear",
+   "name": "ProggyClean (Nuklear の中の字形)",
+   "versionInfo": "-",
+   "downloadLocation": "https://github.com/bluescan/proggyfonts",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT",
+   "licenseDeclared": "MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし / 条件の文書: LICENSES/ProggyClean.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-Roboto",
+   "name": "Roboto",
+   "versionInfo": "-",
+   "downloadLocation": "https://github.com/googlefonts/roboto",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0",
+   "licenseDeclared": "Apache-2.0",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goose-2026.12.21.n9p / 変更: なし (Goose の公式の見本に付属) / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-Goose",
+   "name": "Goose の公式の見本のゲーム",
+   "versionInfo": "2026.12.21",
+   "downloadLocation": "https://github.com/aardappel/goose",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0",
+   "licenseDeclared": "Apache-2.0",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goosegames-2026.12.21.n9p / 変更: なし / commit 6a4acbf / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-goose-gfx-SDL3-Nuklear",
+   "name": "goose_gfx と SDL3・Nuklear (ゲームの中)",
+   "versionInfo": "v5",
+   "downloadLocation": "https://github.com/aardappel/goose_gfx",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0 AND Zlib",
+   "licenseDeclared": "Apache-2.0 AND Zlib",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goosegames-2026.12.21.n9p / 変更: 上と同じ / commit 73c7122 / 条件の文書: LICENSES/gpk_goose_gfx.txt LICENSES/SDL3.txt LICENSES/nuklear.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-Freedoom-E1M1",
+   "name": "Freedoom (E1M1 だけ)",
+   "versionInfo": "0.13.0",
+   "downloadLocation": "https://freedoom.github.io/",
+   "filesAnalyzed": false,
+   "licenseConcluded": "BSD-3-Clause",
+   "licenseDeclared": "BSD-3-Clause",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/goosegames-2026.12.21.n9p / 変更: Goose の作者が 1 面だけを切り出したもの / 条件の文書: LICENSES/freedoom.txt"
   }
  ],
  "files": [
@@ -402,7 +512,19 @@
    "checksums": [
     {
      "algorithm": "SHA256",
-     "checksumValue": "7bb459e32649aee47bc804fc6eb19e4c801b935a247a6abd2a122b501969743b"
+     "checksumValue": "f8755a030d4a5bcff719db66e0ad05df13268b1019b887764bf13304001fd362"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-goosegames-2026.12.21.n9p",
+   "fileName": "./pkg/goosegames-2026.12.21.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "eac315c13f8461cf15e7336532420a1bac588543cdf7c8eb83c93f1968c031db"
     }
    ],
    "licenseConcluded": "NOASSERTION",
@@ -531,6 +653,56 @@
    "relatedSpdxElement": "SPDXRef-libc-libc-abi-libunwind-Goose"
   },
   {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-goose-gfx-gfx-audio-ui"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-goose-physics"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Box3D"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-SDL3"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Nuklear"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-ProggyClean-Nuklear"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Roboto"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Goose"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-goose-gfx-SDL3-Nuklear"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Freedoom-E1M1"
+  },
+  {
    "spdxElementId": "SPDXRef-file-cc-clang.wasm.gz",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-LLVM-Clang-LLD"
@@ -639,6 +811,56 @@
    "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-libc-libc-abi-libunwind-Goose"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-goose-gfx-gfx-audio-ui"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-goose-physics"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Box3D"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-SDL3"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Nuklear"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-ProggyClean-Nuklear"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Roboto"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goosegames-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Goose"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goosegames-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-goose-gfx-SDL3-Nuklear"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-goosegames-2026.12.21.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Freedoom-E1M1"
   }
  ]
 }

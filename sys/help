@@ -192,7 +192,10 @@ goose doc math                          部品の説明 (std math os time json r
 goose format プログラム.goose           書き方をそろえる
   C に近い書き方で、メモリーの間違いが起きない新しい言語です。先に  pkg goose  で入れます。
   窓、絵、キー、音は  import neo9;  で使います:  neo9::open("題", 640, 400);  neo9::disc(x, y, r);  neo9::show();
+  import neo9;   窓、2D の絵、キー、音 (やさしい)
+  import gfx;    3D (GPU)     import ui;  窓の部品     import audio;  音     import physics;  物理
   見本   goose /h0/PKG/goose/samples/swarm.goose    (公式の見本は samples/official)
+  遊ぶ   pkg goosegames   →  minicraft   minidoom
 使えないもの: スレッド、公式の gfx と ui (これから)
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。

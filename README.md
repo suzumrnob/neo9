@@ -204,6 +204,8 @@ memo                                  メモ帳が開く
 ```
 pkg goose
 goose /h0/PKG/goose/samples/swarm.goose     5 万個の粒が、マウスに集まって渦を巻く
+goose /h0/PKG/goose/samples/official/28_physics_boxes.goose     何千個もの箱が降って積もる (3D と物理)
+pkg goosegames                              公式の見本のゲーム。minicraft と minidoom
 ```
 
 ```
@@ -221,8 +223,9 @@ fn main() {
 ```
 
 - `goose` は、プログラムを C に直し、neo9 の `cc` でコンパイルして、そのまま実行します。最初の 1 回だけ、実行時の部品のコンパイルに数秒かかります。
-- 公式の見本のうち、スレッドと公式の `gfx` を使わないものは、すべて正しい結果になることを確かめています。
-- スレッドと、公式の `gfx` `ui` `physics` は、まだ使えません。くわしくは [goose/README.md](goose/README.md)。
+- 公式の部品 `gfx` (3D)、`ui` (窓の部品)、`audio` (音)、`physics` (物理。Box3D) も、そのまま `import` できます。シェーダーは、コンパイルのときに WebGL2 用に直されます。
+- 公式の見本は、スレッドを使う 2 本のほかは動きます。公式の試験の結果とも比べています。
+- スレッドと、計算シェーダー (compute shader) は使えません。くわしくは [goose/README.md](goose/README.md)。
 
 ## パソコンのプログラムとのパイプ
 
@@ -269,7 +272,7 @@ pkg update                  新しい版にする
 pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
 ```
 
-公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
+公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`、`goosegames` (ミニ Minecraft とミニ Doom)。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt と Goose の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
 
 ### 自分で作って配る
 
@@ -407,7 +410,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `sdl/` `tools/mksdl.mjs` | SDL2 を neo9 のモジュールにする部品と組み立て |
 | `qt/` `tools/qtport.mjs` `tools/qtconf.sh` | Qt の neo9 用の部品、小さな変更、組み立ての設定 |
 | `pc.js` `pc/` `cmds/pc.c` | パソコンとの橋 (ページの側、パソコンの側、命令) |
-| `goose/` `tools/goose.sh` | Goose の neo9 用の部品と組み立て |
+| `goose/` `tools/goose.sh` `tools/goosegfx.sh` | Goose の neo9 用の部品と組み立て |
 | `ring.js` | 音のスレッド (AudioWorklet) |
 | `cc/` | LLVM、標準ライブラリー、SDL2。利用条件は `LICENSES/` |
 | `tools/stamp.mjs` → `version.json` | 公開したファイルの版。新旧が混ざらないようにする |
@@ -427,6 +430,7 @@ node test/pkg.test.mjs
 python3 test/gl.test.py     # 3D。Chrome と playwright が要る
 node tools/sbom.mjs --check  # 部品表と条件の文書
 node test/goose.test.mjs    # Goose の公式の見本
+python3 test/goosegfx.test.py ../ext/goose/src   # Goose の公式の gfx・ui・audio・physics の試験。Chrome と Goose のソースが要る
 node test/pc.test.mjs       # パソコンとの橋
 python3 test/qt.test.py     # Qt。同じく
 python3 -m http.server      # http://localhost:8000/ で開く
@@ -450,5 +454,5 @@ LLVM、SDL2、Qt、Doom など、公開されている成果を使っていま�
 6. 3D (できました。WebGL2 の上の OpenGL ES 3.0。WebGPU は先の課題)
 7. Qt (できました。Core、Gui、Widgets、Xml)
 8. パソコンのプログラムとのパイプ (できました。許したものだけ)
-9. Goose 言語 (できました。窓と 2D と音まで)
-10. Goose の公式のグラフィックス (`gfx` `ui` `physics`。SDL3 の GPU 機能を OpenGL ES の上に作る) ← 次はここ
+9. Goose 言語 (できました)
+10. Goose の公式のグラフィックス (できました。`gfx` `ui` `audio` `physics`)
