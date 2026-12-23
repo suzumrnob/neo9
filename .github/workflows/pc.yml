@@ -22,3 +22,12 @@ jobs:
       - run: node test/pc.test.mjs
         env:
           V: 1
+      # 公開ページから 1 行で始める書き方 (Windows PowerShell 5.1)。文字が化けず、橋が動くこと
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $t = irm https://suzumrnob.github.io/neo9/pc/windows.txt
+          if ($t -notmatch ('neo9 ' + [char]0x3068)) { throw 'garbled' }
+          $p = Start-Process powershell -PassThru -RedirectStandardOutput out.txt -ArgumentList '-NoProfile','-Command','irm https://suzumrnob.github.io/neo9/pc/windows.txt | iex'
+          for ($i = 0; $i -lt 40 -and -not (Get-Content out.txt -Encoding UTF8 -ErrorAction SilentlyContinue | Select-String 'pc -k'); $i++) { Start-Sleep 1 }
+          $o = Get-Content out.txt -Encoding UTF8 -Raw; Stop-Process $p; if ($o -notmatch 'pc -k [A-Z2-9]{4}-[A-Z2-9]{4}') { throw 'no key' }
