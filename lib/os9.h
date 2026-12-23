@@ -1,12 +1,17 @@
-// neo9 のプログラム用の見出し。システムコールの名前は OS-9 と同じ
+// neo9 のプログラム用の見出し (標準の stdio.h などは一緒に入る)。システムコールの名前は OS-9 と同じ
 #ifndef OS9_H
 #define OS9_H
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <ctype.h>
+#include <math.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef unsigned long long u64;
-typedef unsigned long size_t; typedef __builtin_va_list va_list;
-#define NULL ((void*)0)
-#define va_start __builtin_va_start
-#define va_arg __builtin_va_arg
-#define va_end __builtin_va_end
 #define SYS(n) __attribute__((import_module("os9"),import_name(n)))
 #define EXPORT(n) __attribute__((export_name(n)))
 // 戻り値は 0 以上なら成功、負ならエラー番号にマイナスを付けたもの
@@ -31,7 +36,7 @@ SYS("I$Pipe") int I_Pipe(int*rw);
 SYS("F$Fork") int F_Fork(const char*mod,const char*param,int plen,int kbytes);
 SYS("F$Chain") int F_Chain(const char*mod,const char*param,int plen,int kbytes);
 SYS("F$Wait") int F_Wait(int*status);
-SYS("F$Exit") _Noreturn void F_Exit(int status);
+SYS("F$Exit") __attribute__((noreturn)) void F_Exit(int status);
 SYS("F$Send") int F_Send(int pid,int sig);
 SYS("F$Icpt") int F_Icpt(void(*handler)(int));
 SYS("F$Sleep") int F_Sleep(double ms);                          // 0 ならシグナルが来るまで
@@ -49,6 +54,7 @@ SYS("F$Load") int F_Load(const char*file);
 SYS("F$UnLink") int F_UnLink(int mod);
 SYS("F$UnLoad") int F_UnLoad(const char*name);
 SYS("F$Entry") int F_Entry(int mod,const char*func);            // つないだモジュールの関数のポインター
+SYS("F$Pkg") int F_Pkg(const char*name);                         // 追加の道具を取り寄せてディスクに入れる
 SYS("F$CRC") u32 F_CRC(const void*p,int n);
 SYS("F$CpyMem") int F_CpyMem(int pid,u32 from,int n,void*to);   // pid 0 はシステム、-1-k はモジュール k の中
 typedef struct{u32 attr,links,nseg,fd;double size,mtime,ctime;}Stat;
@@ -60,20 +66,13 @@ typedef struct{u32 type,obj,cols,rows,echo;}Opt;
 enum{SS_Opt=0,SS_Ready=1,SS_Size=2,SS_EOF=6,SS_FD=15,SS_Attr=28,SS_Fg=64};
 enum{S_Kill=0,S_Wake=1,S_Abort=2,S_Intrpt=3};
 enum{E_PthFul=200,E_BPNum=201,E_BMode=203,E_BMID=205,E_MemFul=207,E_UnkSvc=208,E_EOF=211,E_FNA=214,E_BPNam=215,E_PNNF=216,E_CEF=218,E_MNF=221,E_IPrcID=224,E_NoChld=226,E_BTyp=249,E_Signal=255};
-// ----- 標準ライブラリー -----
-typedef struct FILE FILE;
-extern FILE*stdin,*stdout,*stderr;
-#define EOF (-1)
-int printf(const char*,...),fprintf(FILE*,const char*,...),sprintf(char*,const char*,...),snprintf(char*,size_t,const char*,...),vsnprintf(char*,size_t,const char*,va_list),vfprintf(FILE*,const char*,va_list);
-FILE*fopen(const char*,const char*),*fdopen(int,const char*);int fclose(FILE*),fflush(FILE*),fgetc(FILE*),fputc(int,FILE*),ungetc(int,FILE*),fputs(const char*,FILE*),puts(const char*),getchar(void),putchar(int),fileno(FILE*),feof(FILE*);char*fgets(char*,int,FILE*);size_t fread(void*,size_t,size_t,FILE*),fwrite(const void*,size_t,size_t,FILE*);
-void*malloc(size_t),*calloc(size_t,size_t),*realloc(void*,size_t);void free(void*);_Noreturn void exit(int);int atoi(const char*);long strtol(const char*,char**,int);double strtod(const char*,char**),atof(const char*);void qsort(void*,size_t,size_t,int(*)(const void*,const void*));int abs(int),rand(void);void srand(unsigned);
-void*memcpy(void*,const void*,size_t),*memmove(void*,const void*,size_t),*memset(void*,int,size_t);int memcmp(const void*,const void*,size_t);size_t strlen(const char*);char*strcpy(char*,const char*),*strncpy(char*,const char*,size_t),*strcat(char*,const char*),*strchr(const char*,int),*strrchr(const char*,int),*strstr(const char*,const char*),*strdup(const char*);int strcmp(const char*,const char*),strncmp(const char*,const char*,size_t),strcasecmp(const char*,const char*);int isspace(int),isdigit(int),isalpha(int),isalnum(int),toupper(int),tolower(int),isprint(int);
-#define MATH(n) __attribute__((import_module("math"),import_name(n)))
-MATH("sin") double sin(double);MATH("cos") double cos(double);MATH("tan") double tan(double);MATH("asin") double asin(double);MATH("acos") double acos(double);MATH("atan") double atan(double);MATH("atan2") double atan2(double,double);MATH("exp") double exp(double);MATH("log") double log(double);MATH("log10") double log10(double);MATH("pow") double pow(double,double);double sqrt(double),floor(double),ceil(double),fabs(double),fmod(double,double);
 // ----- neo9 の小道具 -----
 const char*errmsg(int e);                                       // エラー番号の説明
-_Noreturn void die(int e,const char*what);                      // 「ERROR #216 - ...」を出して終わる
+__attribute__((noreturn)) void die(int e,const char*what);                      // 「ERROR #216 - ...」を出して終わる
 typedef struct{int y,mo,d,h,mi,s,wd;}Tm;void timeof(double ms,Tm*t);
 int dwidth(const char*s);                                       // 画面での幅 (全角は 2)
-int main(int,char**);
+int mkmod(const u8*wasm,u32 n,const char*name,int type,int ed,u8**out); // 普通の wasm にモジュールの見出しを付ける
+#ifdef __cplusplus
+}
+#endif
 #endif

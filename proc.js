@@ -11,20 +11,24 @@ const chk=(a,n)=>{if((a>>>0)+(n>>>0)>pu8.length){rp();if((a>>>0)+(n>>>0)>pu8.len
 const str=(a,at=0)=>{a>>>=0;chk(a,1);let e=pu8.indexOf(0,a);if(e<0){rp();e=pu8.indexOf(0,a);if(e<0)throw new Fault('memory');}if(e-a>4000)e=a+4000;const n=e-a;ku8.set(pu8.subarray(a,e),XB+at);ku8[XB+at+n]=0;return at+n+1;};
 const jstr=a=>{a>>>=0;let s='';for(;pu8[a];a++)s+=String.fromCharCode(pu8[a]);return s;};
 const now=()=>K.k_time(performance.timeOrigin+performance.now());
-const text=new TextEncoder();
+const text=new TextEncoder(),dec=new TextDecoder();
 // 届いたシグナルの処理。受け手 (F$Icpt) がなければ終わる
-const signal=()=>{const s=K.k_getsig(pid);if(!s)return;const f=ki32[P+24>>2];if(f&&s!==0x100)inst.exports.__indirect_function_table.get(f)(s);else quit(s===0x100?228:s);};
+const signal=()=>{const s=K.k_getsig(pid);if(!s)return;const f=ki32[P+24>>2];if(f&&s!==0x100)inst.exports.__indirect_function_table.get(f)(s);else quit((s===0x100?228:s)|0x200);};
 const quit=s=>{EXIT.status=s;throw EXIT;};
 const end=r=>{if(ki32[P+20>>2])signal();return r;};
 const rd=(p,a,n,line)=>{a>>>=0;n>>>=0;chk(a,n);let t=0;for(;;){const r=K.k_read(pid,p,n-t,line);if(r<0)return end(t?t:r);const xa=ki32[P+44>>2]>>>0,xl=ki32[P+48>>2]>>>0;if(xa+xl>ku8.length)rk();pu8.set(ku8.subarray(xa,xa+xl),a+t);if(r===1)K.k_iodone(pid,p,0);t+=xl;if(r!==1||t>=n||line&&pu8[a+t-1]===10||!xl)return end(t);}};
 const wr=(p,a,n)=>{a>>>=0;n>>>=0;chk(a,n);let t=0;while(t<n){const file=K.k_ptype(pid,p)===1,m=file?n-t:Math.min(n-t,65536);if(!file){if(m<48)for(let i=0;i<m;i++)ku8[XB+i]=pu8[a+t+i];else ku8.set(pu8.subarray(a+t,a+t+m),XB);}const r=K.k_write(pid,p,m);if(r<0)return end(t?t:r);const xl=ki32[P+48>>2]>>>0;if(r===1){const xa=ki32[P+44>>2]>>>0;if(xa+xl>ku8.length)rk();ku8.set(pu8.subarray(a+t,a+t+xl),xa);K.k_iodone(pid,p,1);}t+=xl;if(!xl)break;}return end(t);};
 const out=(a,n)=>{chk(a,n);pu8.set(ku8.subarray(XB,XB+n),a>>>0);};
-const module_=k=>{const m=K.k_modinfo(k),crc=ki32[m+28>>2];let c=cache.get(crc);if(!c){const p=ki32[m+4>>2]>>>0,n=ki32[m+8>>2];const b=ku8.slice(p,p+n);const mod=new WebAssembly.Module(b);cache.set(crc,c={mod,mem:ki32[m+32>>2],dl:dylink(mod)});if(cache.size>200)cache.delete(cache.keys().next().value);}return c;};
+const module_=k=>{const m=K.k_modinfo(k),crc=ki32[m+28>>2];let c=cache.get(crc);if(!c){const p=ki32[m+4>>2]>>>0,n=ki32[m+8>>2];const b=ku8.slice(p,p+n);const mod=new WebAssembly.Module(b);cache.set(crc,c={mod,mem:ki32[m+32>>2],dl:dylink(mod),im:WebAssembly.Module.imports(mod).some(i=>i.kind==='memory'),wasi:WebAssembly.Module.imports(mod).some(i=>i.module.startsWith('wasi_')),ext:WebAssembly.Module.customSections(mod,'ext').length?dec.decode(WebAssembly.Module.customSections(mod,'ext')[0]):''});if(cache.size>200)cache.delete(cache.keys().next().value);}return c;};
 // 位置独立モジュールの必要な大きさ (dylink.0)
 const dylink=mod=>{const s=WebAssembly.Module.customSections(mod,'dylink.0');if(!s.length)return null;const u=new Uint8Array(s[0]);let i=0;const v=()=>{let r=0,h=0,b;do{b=u[i++];r|=(b&127)<<h;h+=7;}while(b&128);return r;};const o={mem:0,tab:0};while(i<u.length){const t=u[i++],n=v(),e=i+n;if(t===1){o.mem=v();v();o.tab=v();}i=e;}return o;};
 const link=k=>{let l=links.get(k);if(l){l.n++;return k;}const c=module_(k);if(!c.dl){K.k_unlink(pid,k);return-249;}const X=inst.exports,tab=X.__indirect_function_table;const mb=c.dl.mem?mem.grow(c.dl.mem+65535>>16)*65536:0,tb=tab.grow(c.dl.tab||0);rp();
-const env={memory:mem,__indirect_function_table:tab,__stack_pointer:X.__stack_pointer,__memory_base:new WebAssembly.Global({value:'i32'},mb),__table_base:new WebAssembly.Global({value:'i32'},tb)};for(const i of WebAssembly.Module.imports(c.mod))if(i.module==='env'&&i.kind==='function')env[i.name]=X[i.name]||(()=>{throw new Fault('unresolved '+i.name);});
-const I=new WebAssembly.Instance(c.mod,{env,os9:sys,math:Math});I.exports.__wasm_apply_data_relocs?.();I.exports.__wasm_call_ctors?.();links.set(k,{n:1,I,ent:new Map()});return k;};
+const env={memory:mem,__indirect_function_table:tab,__stack_pointer:X.__stack_pointer,__memory_base:new WebAssembly.Global({value:'i32'},mb),__table_base:new WebAssembly.Global({value:'i32'},tb)};for(const i of WebAssembly.Module.imports(c.mod))if(i.module==='env'&&i.kind==='function')env[i.name]=X[i.name]||(typeof Math[i.name]==='function'?Math[i.name]:()=>{throw new Fault('unresolved '+i.name);});
+const I=new WebAssembly.Instance(c.mod,{env,os9:sys,math:Math,wasi_snapshot_preview1:wasi});I.exports.__wasm_apply_data_relocs?.();I.exports.__wasm_call_ctors?.();links.set(k,{n:1,I,ent:new Map()});return k;};
+// 画面のスレッドに頼んで待つ
+const rpcall=m=>{Atomics.store(rpc,id,-1);post({...m,w:id,pid});Atomics.wait(rpc,id,-1);return Atomics.load(rpc,id);};
+const tty=()=>K.k_getstt(pid,2,0)>=0&&ki32[XB>>2]===3?ki32[(XB>>2)+1]:-1;
+let extw=null;const ext=n=>new Promise(r=>{extw=r;post({t:'ext',name:n,w:id,pid,term:tty()});});
 const forkargs=(m,q,n)=>{const o=str(m);n=Math.min(n>>>0,65000-o);chk(q,n);ku8.set(pu8.subarray(q>>>0,(q>>>0)+n),XB+o);return n;};
 const sys={
 'I$Open':(n,m)=>{str(n);return end(K.k_open(pid,m));},'I$Create':(n,m,a)=>{str(n);return end(K.k_create(pid,m,a));},'I$Close':p=>end(K.k_close(pid,p)),'I$Dup':p=>K.k_dup(pid,p),
@@ -42,19 +46,69 @@ const sys={
 'F$GPrDsc':(p,b)=>{if(p>>>0>=64||!ki32[PR+p*PS>>2])return-224;chk(b,PS);pu8.set(ku8.subarray(PR+p*PS,PR+p*PS+PS),b>>>0);return 0;},'F$GModDr':(b,n)=>{const c=K.k_mods(pid),m=Math.min(c*68,n);out(b,m);return c;},'F$GInfo':b=>{K.k_diskinfo(pid);out(b,64);return 0;},
 'F$Link':n=>{str(n);const k=K.k_link(pid,1);return end(k<0?k:link(k));},'F$Load':n=>{str(n);return end(K.k_load(pid));},'F$UnLink':k=>{const l=links.get(k);if(l&&!--l.n){links.delete(k);K.k_unlink(pid,k);return 0;}return l?0:-221;},'F$UnLoad':n=>{str(n);return end(K.k_unlink(pid,-1));},
 'F$Entry':(k,n)=>{const l=links.get(k);if(!l)return-221;const s=jstr(n);let e=l.ent.get(s);if(!e){const f=l.I.exports[s];if(typeof f!=='function')return-221;const T=inst.exports.__indirect_function_table;e=T.grow(1);T.set(e,f);l.ent.set(s,e);}return e;},
+'F$Pkg':n=>{str(n);const r=rpcall({t:'pkg',name:jstr(n),term:tty()});rk();return end(r);},
 'F$CRC':(a,n)=>{chk(a,n);let c=~0;for(let i=0;i<n;i+=65536){const m=Math.min(65536,n-i);ku8.set(pu8.subarray((a>>>0)+i,(a>>>0)+i+m),XB);c=K.k_crcs(c,XB,m);}return~c;},
 'F$CpyMem':(p,f,n,a)=>{n=Math.min(n>>>0,65536);f>>>=0;chk(a,n);if(p===0){if(f>=ku8.length)return 0;n=Math.min(n,ku8.length-f);pu8.set(ku8.subarray(f,f+n),a>>>0);return n;}if(p<0){const m=K.k_modinfo(-1-p);if(!ki32[m>>2])return-221;const b=ki32[m+4>>2]>>>0,z=ki32[m+8>>2];if(f>=z)return 0;n=Math.min(n,z-f);pu8.set(ku8.subarray(b+f,b+f+n),a>>>0);return n;}
 if(p===pid){rp();if(f>=pu8.length)return 0;n=Math.min(n,pu8.length-f);pu8.copyWithin(a>>>0,f,f+n);return n;}if(p>=64||ki32[PR+p*PS>>2]!==2)return-224;Atomics.store(rpc,id,-1);post({t:'cpy',w:id,pid:p,from:f,n,to:XB});Atomics.wait(rpc,id,-1);const r=Atomics.load(rpc,id);if(r>0)out(a,r);return end(r);},
 };
+// ===== WASI の窓口 ===== 世の中の普通の wasm プログラム (C の標準ライブラリーや clang など) を、neo9 のシステムコールで動かす。
+// WASI のファイル番号は、neo9 のパス番号そのもの。3 は今いるディレクトリ、4 は一番上のディレクトリ
+const WE={201:8,203:8,200:33,207:48,208:70,214:2,215:44,216:44,218:20,221:44,245:64,248:51};
+let fdn,app,wargs;const we=r=>r>=0?0:WE[-r]??29;
+const DV=()=>dv.buffer===mem.buffer&&dv.byteLength?dv:(rp(),dv=new DataView(mem.buffer));let dv=new DataView(new ArrayBuffer(0));
+const w32=(a,v)=>{chk(a,4);DV().setUint32(a>>>0,v,true);},w64=(a,v)=>{chk(a,8);DV().setBigUint64(a>>>0,BigInt(Math.round(v)),true);};
+const wstr=(a,n)=>{chk(a,n);return dec.decode(pu8.slice(a>>>0,(a>>>0)+n));};
+// fd の下の名前 → neo9 の名前
+const wpath=(fd,a,n)=>{const s=wstr(a,n),d=fdn.get(fd);if(d===undefined)return null;let r=s[0]==='/'?s:fd===3?s||'.':d+(d.endsWith('/')?'':'/')+s;// 標準ライブラリーは今いる所を / と思っているので、装置の名前で始まらないものは今いる所から探す
+if(/^\/*(dev\/(null|tty)$|tmp(\/|$))/.test(r))r=r.replace(/^\/*dev\/null/,'/nil').replace(/^\/*dev\/tty/,'/term').replace(/^\/*tmp/,'/h0/TMP');
+if(r[0]==='/'&&!isroot(r)&&!DEVS.test(r))r=r.replace(/^\/+(\.\/+)*/,'')||'.';return r;};
+const DEVS=/^\/+(h0|term|w[1-3]|nil)(\/|$)/i;
+const kstr=(s,at=0)=>{const b=text.encode(s);if(b.length>4000)return 0;ku8.set(b,XB+at);ku8[XB+at+b.length]=0;return at+b.length+1;};
+const isroot=s=>/^\/+\.?$/.test(s);
+const wstat=(p,a,root)=>{const X=XB>>2;const attr=root?128:ki32[X],D=(chk(a,64),DV()),F=new Float64Array(kmem.buffer,XB+16,3);a>>>=0;for(let i=0;i<64;i+=8)D.setBigUint64(a+i,0n,true);D.setBigUint64(a,1n,true);D.setBigUint64(a+8,BigInt(root?1:ki32[X+3]),true);pu8[a+16]=attr&128?3:4;D.setBigUint64(a+24,1n,true);if(!root){D.setBigUint64(a+32,BigInt(F[0]),true);for(let i=40;i<64;i+=8)D.setBigUint64(a+i,BigInt(Math.round(F[1]*1e3))*1000n,true);}};
+const ftype=fd=>{const r=K.k_getstt(pid,fd,0);if(r<0)return-1;return ki32[XB>>2];};
+const iov=(fd,v,n,o,f)=>{let t=0;chk(v,n*8);for(let i=0;i<n;i++){const p=DV().getUint32((v>>>0)+i*8,true),l=DV().getUint32((v>>>0)+i*8+4,true);if(!l)continue;const r=f(fd,p,l);if(r<0){if(t||r===-211)break;return we(r);}t+=r;if(r<l)break;}w32(o,t);return 0;};
+const wread=(fd,p,l)=>rd(fd,p,l,ftype(fd)===3?1:0),wwrite=(fd,p,l)=>{if(app.has(fd))K.k_seek(pid,fd,0,2);return wr(fd,p,l);};
+const at=(fd,off,f)=>{const s=K.k_seek(pid,fd,0,1);if(s<0)return we(s);K.k_seek(pid,fd,Number(off),0);const r=f();K.k_seek(pid,fd,s,0);return r;};
+const table=(l,a,b)=>{let q=b>>>0;l.forEach((s,i)=>{const u=text.encode(s);chk(q,u.length+1);w32((a>>>0)+i*4,q);pu8.set(u,q);pu8[q+u.length]=0;q+=u.length+1;});return 0;},sizes=(l,a,b)=>{w32(a,l.length);w32(b,l.reduce((n,s)=>n+text.encode(s).length+1,0));return 0;};
+const wenv=()=>['HOME=/h0/USER','PATH=/h0/CMDS','TERM=xterm-256color','LANG=C.UTF-8','TMPDIR=.'];
+const wasi={
+args_sizes_get:(a,b)=>sizes(wargs,a,b),args_get:(a,b)=>table(wargs,a,b),environ_sizes_get:(a,b)=>sizes(wenv(),a,b),environ_get:(a,b)=>table(wenv(),a,b),
+clock_res_get:(c,o)=>{w64(o,1e3);return 0;},clock_time_get:(c,p,o)=>{chk(o,8);DV().setBigUint64(o>>>0,BigInt(Math.round((c===0?performance.timeOrigin+performance.now():performance.now())*1e3))*1000n,true);return 0;},
+random_get:(a,n)=>{chk(a,n);const t=new Uint8Array(Math.min(n,65536));for(let i=0;i<n;i+=65536){const u=t.subarray(0,Math.min(65536,n-i));crypto.getRandomValues(u);pu8.set(u,(a>>>0)+i);}return 0;},
+proc_exit:c=>quit(c),sched_yield:()=>0,proc_raise:s=>{K.k_send(pid,pid,s);end(0);return 0;},
+fd_prestat_get:(fd,o)=>{if(!fdn.has(fd)||fd>4)return 8;w32(o,0);w32(o+4,fd===3?1:1);return 0;},fd_prestat_dir_name:(fd,a,n)=>{chk(a,1);pu8[a>>>0]=fd===3?46:47;return 0;},
+fd_read:(fd,v,n,o)=>iov(fd,v,n,o,wread),fd_write:(fd,v,n,o)=>iov(fd,v,n,o,wwrite),fd_pread:(fd,v,n,off,o)=>at(fd,off,()=>iov(fd,v,n,o,wread)),fd_pwrite:(fd,v,n,off,o)=>at(fd,off,()=>iov(fd,v,n,o,wr)),
+fd_close:fd=>{fdn.delete(fd);app.delete(fd);return we(K.k_close(pid,fd));},fd_renumber:(f,t)=>{K.k_close(pid,t);const l=[];let r;while((r=K.k_dup(pid,f))>=0&&r!==t)l.push(r);for(const x of l)K.k_close(pid,x);K.k_close(pid,f);return r===t?0:8;},
+fd_seek:(fd,off,wh,o)=>{const r=K.k_seek(pid,fd,Number(off),wh);if(r<0)return we(r);w64(o,r);return 0;},fd_tell:(fd,o)=>{const r=K.k_seek(pid,fd,0,1);if(r<0)return we(r);w64(o,r);return 0;},
+fd_sync:()=>0,fd_datasync:()=>0,fd_advise:()=>0,fd_allocate:()=>52,fd_fdstat_set_flags:(fd,f)=>{f&1?app.add(fd):app.delete(fd);return 0;},fd_fdstat_set_rights:()=>0,fd_filestat_set_times:()=>0,path_filestat_set_times:()=>0,
+fd_fdstat_get:(fd,o)=>{const t=ftype(fd);if(t<0)return 8;chk(o,24);const D=DV();o>>>=0;for(let i=0;i<24;i+=8)D.setBigUint64(o+i,0n,true);pu8[o]=fdn.has(fd)?3:t===1?4:t===3||t===4?2:0;pu8[o+2]=app.has(fd)?1:0;D.setBigUint64(o+8,t===1?0x1fffffffn:0x1fffffffn&~0x24n,true);D.setBigUint64(o+16,0x1fffffffn,true);return 0;},
+fd_filestat_get:(fd,o)=>{const t=ftype(fd);if(t<0)return 8;if(t!==1){chk(o,64);pu8.fill(0,o>>>0,(o>>>0)+64);pu8[(o>>>0)+16]=t===3||t===4?2:0;return 0;}if(fd===4){wstat(0,o,true);return 0;}K.k_getstt(pid,fd,15);wstat(0,o);return 0;},
+fd_filestat_set_size:(fd,n)=>we(K.k_setstt(pid,fd,2,Number(n))),
+path_filestat_get:(fd,fl,a,n,o)=>{const s=wpath(fd,a,n);if(s===null)return 8;if(isroot(s)){wstat(0,o,true);return 0;}if(!kstr(s))return 37;const r=K.k_stat(pid,0);if(r<0)return we(r);wstat(0,o);return 0;},
+path_open:(dfd,lf,a,n,of,rt,ri,ff,o)=>{const s=wpath(dfd,a,n);if(s===null)return 8;const open=m=>{kstr(isroot(s)?'/h0':s);return K.k_open(pid,m);};let r,wt=!!(rt&64n),dir=false,m=wt?(rt&2n?3:2):1;if(of&2||isroot(s)){r=open(129);dir=true;if(r===-214)return 54;}else{r=of&8&&!(of&4)?-216:open(m);if(r>=0&&of&4){K.k_close(pid,r);return 20;}if(r===-216&&of&1||of&8&&!(of&4)){if(of&8&&!(of&1)){const q=open(1);if(q<0)return we(q);K.k_close(pid,q);}kstr(s);r=K.k_create(pid,m,0x100|0x0b);}else if(r===-214&&!wt){const q=open(129);if(q>=0){r=q;dir=true;}}}if(r<0)return we(r);if(dir)fdn.set(r,isroot(s)?'':s);if(ff&1)app.add(r);w32(o,r);end(0);return 0;},
+path_create_directory:(fd,a,n)=>{const s=wpath(fd,a,n);kstr(s);return we(K.k_makdir(pid));},path_unlink_file:(fd,a,n)=>{const s=wpath(fd,a,n);kstr(s);let r=K.k_stat(pid,0);if(r<0)return we(r);if(ki32[XB>>2]&128)return 31;kstr(s);return we(K.k_delete(pid,0));},path_remove_directory:(fd,a,n)=>{const s=wpath(fd,a,n);kstr(s);let r=K.k_stat(pid,0);if(r<0)return we(r);if(!(ki32[XB>>2]&128))return 54;kstr(s);r=K.k_delete(pid,0);return r===-214?55:we(r);},
+path_rename:(f,a,n,g,b,k)=>{const s=wpath(f,a,n),t=wpath(g,b,k);kstr(t);let r=K.k_stat(pid,0);if(r>=0&&!(ki32[XB>>2]&128)){kstr(t);K.k_delete(pid,0);}kstr(t,kstr(s));return we(K.k_rename(pid));},path_link:()=>52,path_symlink:()=>52,path_readlink:()=>28,
+fd_readdir:(fd,b,n,ck,o)=>{let off=Number(ck),u=0;b>>>=0;chk(b,n);const save=[];for(;;){K.k_seek(pid,fd,off*64,0);const r=K.k_read(pid,fd,4096,0);if(r<0)break;const xa=ki32[P+44>>2]>>>0,xl=ki32[P+48>>2]>>>0;if(xa+xl>ku8.length)rk();const c=ku8.slice(xa,xa+xl);if(r===1)K.k_iodone(pid,fd,0);const C=new DataView(c.buffer);for(let i=0;i<c.length;i+=64,off++){const f=C.getUint32(i+56,true);if(!f)continue;let e=i;while(c[e]&&e<i+56)e++;const h=new Uint8Array(24+e-i),H=new DataView(h.buffer);H.setBigUint64(0,BigInt(off+1),true);H.setBigUint64(8,BigInt(f),true);H.setUint32(16,e-i,true);h[20]=0;h.set(c.subarray(i,e),24);const l=Math.min(h.length,n-u);pu8.set(h.subarray(0,l),b+u);u+=l;if(u>=n){w32(o,u);return 0;}}if(!xl)break;}w32(o,u);return 0;},
+poll_oneoff:(i,o,n,c)=>{i>>>=0;o>>>=0;let k=0,best=null;const ev=(s,t,e)=>{chk(o+k*32,32);const D=DV();for(let q=0;q<32;q+=8)D.setBigUint64(o+k*32+q,0n,true);D.setBigUint64(o+k*32,D.getBigUint64(s,true),true);D.setUint16(o+k*32+8,e||0,true);pu8[o+k*32+10]=t;if(t)D.setBigUint64(o+k*32+16,1n,true);k++;};const wt=[];for(let q=0;q<n;q++){const s=i+q*48,D=DV(),t=pu8[s+8];if(t===0){let ms=Number(D.getBigUint64(s+24,true))/1e6;if(D.getUint16(s+40,true)&1)ms-=D.getUint32(s+16,true)===0?Date.now():performance.now();if(!best||ms<best.ms)best={ms,s};}else wt.push([s,t]);}
+const t0=performance.now();for(;;){for(const[s,t]of wt){const fd=DV().getUint32(s+16,true);if(t===2||K.k_getstt(pid,fd,1)!==0)ev(s,t);}if(k||!best&&!wt.length)break;const left=best?best.ms-(performance.now()-t0):1e9;if(left<=0){ev(best.s,0);break;}K.k_sleep(pid,wt.length?Math.min(left,8):left);end(0);}w32(c,k);return 0;},
+sock_accept:()=>58,sock_recv:()=>58,sock_send:()=>58,sock_shutdown:()=>58,
+};
+// 引数を分ける ("..." はひとまとまり、番号 1 の文字は " の代わり)
+const split=u=>{const s=dec.decode(u),r=[];let i=0;for(;;){while(s[i]===' ')i++;if(i>=s.length||s[i]==='\n'||s[i]==='\r')break;let o='',q=false;while(i<s.length&&(q||s[i]!==' ')&&s[i]!=='\n'){if(s[i]==='"')q=!q;else o+=s[i]==='\x01'?'"':s[i];i++;}r.push(o);}return r;};
 let PR,PS,parm;
 const err=s=>{const b=text.encode(s);ku8.set(b,XB);K.k_write(pid,2,b.length);};
-function run(p){pid=p;P=PR+p*PS;XB=K.k_xbuf(p)>>>0;chain=null;ki32[P+84>>2]=id;let st=0,big=false;
+async function run(p){pid=p;P=PR+p*PS;XB=K.k_xbuf(p)>>>0;chain=null;ki32[P+84>>2]=id;let st=0,big=false;
 do{chain=null;EXIT.status=0;links=new Map();const pl=ki32[P+52>>2];parm=ku8.slice(XB,XB+pl);let name='';for(let i=P+92;ku8[i];i++)name+=String.fromCharCode(ku8[i]);
-try{const c=module_(ki32[P+8>>2]),need=c.mem+(ki32[P+56>>2]+63>>6);if(mem&&pu8.length<=2<<20){rp();pu8.fill(0);if(pu8.length<need*65536)mem.grow(need-pu8.length/65536);}else{mem=new WebAssembly.Memory({initial:need,maximum:NODE?16384:maxp,shared:true});post({t:'mem',w:id,mem});}rp();
-inst=new WebAssembly.Instance(c.mod,{env:{memory:mem},os9:sys,math:Math});inst.exports._start();st=0;}
+try{let c=module_(ki32[P+8>>2]);if(c.ext){const n=c.ext;c=cache.get(n);if(!c){const mod=await ext(n);if(typeof mod==='string')throw new WebAssembly.LinkError(mod);cache.set(n,c={mod,mem:0,im:false,wasi:true});}}
+if(c.wasi){wargs=[name,...split(parm)];fdn=new Map();app=new Set();kstr('.');fdn.set(K.k_open(pid,129),'.');kstr('/h0');fdn.set(K.k_open(pid,129),'');}
+const imp={os9:sys,math:Math,wasi_snapshot_preview1:wasi,wasi_unstable:wasi};
+if(!c.im){inst=new WebAssembly.Instance(c.mod,imp);mem=inst.exports.memory;own=true;rp();inst.exports._start();}else{const need=c.mem+(ki32[P+56>>2]+63>>6);if(own){mem=null;own=false;}if(mem&&pu8.length<=2<<20){rp();pu8.fill(0);if(pu8.length<need*65536)mem.grow(need-pu8.length/65536);}else{mem=new WebAssembly.Memory({initial:need,maximum:NODE?16384:maxp,shared:true});post({t:'mem',w:id,mem});}rp();
+imp.env={memory:mem};inst=new WebAssembly.Instance(c.mod,imp);inst.exports._start();}st=0;}
 catch(e){if(e===EXIT)st=EXIT.status;else{const m=String(e.message||e);st=e instanceof Fault||/memory|bounds/i.test(m)&&!/table/i.test(m)?102:/divi|remainder|unrepresentable|overflow/i.test(m)&&!/stack/i.test(m)?105:/stack|recursion/i.test(m)?106:/unreachable/i.test(m)?104:103;err(`${name}: ${e instanceof WebAssembly.CompileError||e instanceof WebAssembly.LinkError?'cannot start - ':''}${m}\n`);}}
 for(const k of links.keys())K.k_unlink(pid,k);inst=null;links=null;}while(chain);
-now();big=mem&&mem.buffer.byteLength>16<<20;K.k_exit(p,st,big?0:1);return big;}
-let maxp=16384;
-function boot(d){id=d.id;kmem=d.kmem;rpc=new Int32Array(d.rpc);maxp=d.maxp;K=new WebAssembly.Instance(d.kmod,{env:{memory:kmem}}).exports;K.__stack_pointer.value=K.k_stack(id);rk();PR=K.k_procs()>>>0;PS=K.k_psize();for(const[c,m]of d.mods||[])cache.set(c,m);K.k_newworker();post({t:'up',w:id});for(;;)if(run(K.k_getwork())){post({t:'done',w:id});if(!NODE)self.close();return;}}
-if(NODE){const{parentPort}=await import('node:worker_threads');post=m=>parentPort.postMessage(m);parentPort.once('message',boot);}else{post=m=>self.postMessage(m);self.onmessage=e=>boot(e.data);}
+now();big=!own&&mem&&mem.buffer.byteLength>16<<20;if(own){mem=null;own=false;}K.k_exit(p,st,big?0:1);return big;}
+let maxp=16384,own=false;
+async function boot(d){id=d.id;kmem=d.kmem;rpc=new Int32Array(d.rpc);maxp=d.maxp;K=new WebAssembly.Instance(d.kmod,{env:{memory:kmem}}).exports;K.__stack_pointer.value=K.k_stack(id);rk();PR=K.k_procs()>>>0;PS=K.k_psize();for(const[c,m]of d.mods||[])cache.set(c,m);K.k_newworker();post({t:'up',w:id});for(;;)if(await run(K.k_getwork())){post({t:'done',w:id});if(!NODE)self.close();return;}}
+const on=d=>{if('ext'in d){extw?.(d.ext);extw=null;}else boot(d);};
+if(NODE){const{parentPort}=await import('node:worker_threads');post=m=>parentPort.postMessage(m);parentPort.on('message',on);}else{post=m=>self.postMessage(m);self.onmessage=e=>on(e.data);}

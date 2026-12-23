@@ -26,7 +26,8 @@ list(path){const b=this.get(path);if(!b)return null;const r=[],dv=new DataView(b
 mkdir(path){this.xstr(path);return this.K.m_mkdir();}
 del(path){this.xstr(path);return this.K.m_del();}
 // disk.bin の中身を入れる。all でなければ、利用者の作るファイル (startup) には触らない
-install(all){const d=new Uint8Array(this.o.disk),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true),h=JSON.parse(dec.decode(d.subarray(8,8+n))),b=8+n;for(const f of h.files){if(f.a&128){this.mkdir('/h0/'+f.n);continue;}if(!all&&f.n==='startup'&&this.find('/h0/'+f.n)>0)continue;this.put('/h0/'+f.n,d.subarray(b+f.o,b+f.o+f.s),f.a);}this.put('/h0/SYS/version',enc.encode(h.ver),0x0b);}
+install(all){return this.unpack(this.o.disk,all,true);}
+unpack(data,all,ver){const d=new Uint8Array(data),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true),h=JSON.parse(dec.decode(d.subarray(8,8+n))),b=8+n;for(const f of h.files){if(f.a&128){this.mkdir('/h0/'+f.n);continue;}if(!all&&f.n==='startup'&&this.find('/h0/'+f.n)>0)continue;const r=this.put('/h0/'+f.n,d.subarray(b+f.o,b+f.o+f.s),f.a);if(r<0&&!ver)return r;}if(ver)this.put('/h0/SYS/version',enc.encode(h.ver),0x0b);return 0;}
 version(){const b=this.get('/h0/SYS/version');return b?dec.decode(b):'';}
 diskver(){const d=new Uint8Array(this.o.disk),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true);return JSON.parse(dec.decode(d.subarray(8,8+n))).ver;}
 mount(){return this.K.m_mount();}
@@ -36,7 +37,13 @@ want(){return Atomics.load(this.i32,this.K.k_want()>>2);}
 // 足りなければ作る: 待っている仕事のぶんと、控えのぶん
 fill(){let idle=0;this.K.k_diskinfo(0);idle=this.i32[this.xb+24>>2];let n=this.want()+this.spare-idle-this.starting;while(n-->0&&this.w.size<60)this.spawn();}
 msg(e,m){switch(m.t){case'up':e.up=true;this.starting--;this.fill();break;case'want':this.fill();break;case'mem':e.mem=m.mem;break;case'done':this.w.delete(e.id);e.w.terminate?.();this.fill();break;case'sig':this.checksig();break;
-case'cpy':{let r=-224;const t=this.memof(m.pid);if(t){const u=new Uint8Array(t.buffer);r=m.from>=u.length?0:Math.min(m.n,u.length-m.from);this.u8.set(u.subarray(m.from,m.from+r),m.to);}Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);break;}}this.onmsg?.(m);}
+case'cpy':{let r=-224;const t=this.memof(m.pid);if(t){const u=new Uint8Array(t.buffer);r=m.from>=u.length?0:Math.min(m.n,u.length-m.from);this.u8.set(u.subarray(m.from,m.from+r),m.to);}Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);break;}
+case'ext':this.ext(m.name,m.term).then(x=>e.w.postMessage({ext:x}));break;case'pkg':this.pkg(m.name,m.term).then(r=>{this.view();Atomics.store(this.ri,e.id,r);Atomics.notify(this.ri,e.id);});break;}this.onmsg?.(m);}
+echo(t,s){if(t<0)return;const b=enc.encode(s);this.u8.set(b,this.xb);this.K.m_echo(t,b.length);}
+// 大きな外部のモジュール (clang など) と、追加の道具。取り寄せるのは初めて使うときだけ
+async bar(t,what,f){let last=0,shown=false;try{return await f((n,all)=>{const now=performance.now();if(now-last>80){last=now;shown=true;this.echo(t,`\r\x1b[90m${what} ${(n/1048576).toFixed(1)} / ${(all/1048576).toFixed(1)} MB\x1b[0m\x1b[K`);}});}finally{if(shown)this.echo(t,'\r\x1b[K');}}
+ext(name,t){let p=this.exts?.get(name);if(!p){(this.exts??=new Map()).set(name,p=this.bar(t,name+' を読み込んでいます',f=>this.o.loadExt(name,f)).catch(e=>{this.exts.delete(name);return String(e.message||e);}));}return p;}
+async pkg(name,t){try{if(this.pkgs?.has(name))return 0;const d=await this.bar(t,name+' の道具をディスクに入れています',f=>this.o.loadPkg(name,f));this.view();const r=this.unpack(d,true);if(r<0)return r;(this.pkgs??=new Set()).add(name);return 0;}catch(e){this.echo(t,String(e.message||e)+'\n');return-216;}}
 P(p,o){return this.i32[this.PR+p*this.PS+o>>2];}
 memof(p){if(this.P(p,0)!==2)return null;return this.w.get(this.P(p,84))?.mem||null;}
 // ----- 端末 -----
@@ -44,7 +51,7 @@ start(term=0,cmd='shell',args='-l'){const n=this.xstr(cmd);this.xstr(args,n);con
 resize(t,c,r){this.K.m_resize(t,c,r);}
 key(t,s){for(const c of enc.encode(s)){this.K.m_key(t,c);if(c===3||c===5)this.checksig();}}
 // シグナルを受け取らないまま計算し続けるプロセスは、Worker ごと止める
-checksig(){clearTimeout(this.sigt);this.sigt=setTimeout(()=>{for(let p=1;p<NPROC;p++)if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const s=this.P(p,20),id=this.P(p,84);this.K.m_lock();if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const e=this.w.get(id);e?.w.terminate();const t=performance.now();while(performance.now()-t<3);this.K.m_reap(p,s===0x100?228:s&255);this.w.delete(id);}this.K.m_unlock();}this.fill();},250);}
+checksig(){clearTimeout(this.sigt);this.sigt=setTimeout(()=>{for(let p=1;p<NPROC;p++)if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const s=this.P(p,20),id=this.P(p,84);this.K.m_lock();if(this.P(p,0)===2&&this.P(p,20)&&!this.P(p,16)){const e=this.w.get(id);e?.w.terminate();const t=performance.now();while(performance.now()-t<3);this.K.m_reap(p,(s===0x100?228:s&255)|0x200);this.w.delete(id);}this.K.m_unlock();}this.fill();},250);}
 tick(){this.K.k_time(performance.timeOrigin+performance.now());if(this.want())this.fill();}
 term(i){const p=this.K.k_term(i)>>2,v=this.i32;return{used:v[p],cells:v[p+1]>>>0,cols:v[p+2],rows:v[p+3],x:v[p+4],y:v[p+5],base:v[p+11],lines:v[p+12],seq:v[p+13],curon:v[p+14],bell:v[p+TITLE],refs:v[p+42]};}
 // 画面の 1 行を文字列に (sb: さかのぼる行数)

@@ -1,0 +1,3 @@
+// fixmod [-sub] ファイル [新しい名前]: 普通の wasm (WASI のプログラムなど) を neo9 のモジュールにする。モジュールなら CRC を付け直す
+#include "os9.h"
+int main(int ac,char**av){int sub=ac>1&&!strcmp(av[1],"-sub");if(sub)ac--,av++;if(ac<2){puts("Usage: fixmod [-sub] <file.wasm> [name]");return 0;}int f=I_Open(av[1],1);if(f<0)die(f,av[1]);Stat s;I_GetStt(f,SS_FD,&s);u8*b=malloc(s.size),*o;I_Read(f,b,s.size);I_Close(f);char n[256];snprintf(n,256,"%s",ac>2?av[2]:av[1]);if(ac<3){char*d=strrchr(n,'.');if(d&&!strchr(d,'/'))*d=0;}int r=mkmod(b,s.size,n,sub?0x21:0x11,1,&o);if(r<0)die(r,av[1]);f=I_Create(n,2,0x12f);if(f<0)die(f,n);r=I_Write(f,o,r);if(r<0)die(r,n);I_Close(f);printf("%s: %d bytes\n",n,r);return 0;}

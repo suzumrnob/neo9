@@ -4,7 +4,7 @@
 static int echo,stop=1,inter,last;static char cwd[256];
 static int bg[64],nbg;
 static void onsig(int s){(void)s;}
-static void err(int e){if(e<0)e=-e;if(e&&e!=S_Intrpt&&e!=S_Abort)fprintf(stderr,"ERROR #%d - %s\n",e,errmsg(e));}
+static void err(int e){if(e<0)e=-e;if(e){const char*m=errmsg(e);fprintf(stderr,*m=='U'&&e<200?"ERROR #%d\n":"ERROR #%d - %s\n",e,m);}}
 // ----- 語 -----
 #define MAXW 512
 typedef struct{char*w[MAXW];int n;char*in,*out,*er;int app,mem;}Cmd;
@@ -50,10 +50,10 @@ int r=e?e:start(&c);for(int i=0;i<3;i++){if(sv[i]<0)continue;I_Close(i);I_Dup(sv
 if(r<0){fprintf(stderr,"%s: ",c.w[0]);e=r;break;}if(!amp)I_SetStt(2,SS_Fg,r);pids[np++]=r;if(!pipe||np==32)break;}
 if(in>=0)I_Close(in);if(e){err(e);st=e<0?-e:e;}
 if(np&&amp){for(int i=0;i<np;i++)if(nbg<64)bg[nbg++]=pids[i];if(inter)fprintf(stderr,"[%d]\n",pids[np-1]);}
-else for(int i=0;i<np;i++){int k=waitfor(pids[i]);if(i==np-1&&!e){st=k&255;if(st==S_Intrpt||st==S_Abort)fputs("\n",stderr);else if(!(k>>8))err(k);}}
+else for(int i=0;i<np;i++){int k=waitfor(pids[i]);if(i==np-1&&!e){st=k&255;if(k&0x200&&st!=228)fputs("\n",stderr);else if(!(k&0x100))err(st);}}
 if(st&&stop&&!inter)return st|0x100;while(*s==' ')s++;if(*s==')')s++;}
 return st;}
-static void prompt(void){static Prdsc d;F_GPrDsc(F_ID(),&d);strcpy(cwd,d.cwds);printf("\x1b[0m\x1b[36mneo9\x1b[0m:%s\x1b[33m$\x1b[0m ",cwd);fflush(stdout);}
+static void prompt(void){static Prdsc d;F_GPrDsc(F_ID(),&d);strcpy(cwd,d.cwds);printf("\x1b[0m\x1b[?25h\x1b[36mneo9\x1b[0m:%s\x1b[33m$\x1b[0m ",cwd);fflush(stdout);}
 int main(int ac,char**av){static char l[4096];F_Icpt(onsig);
 if(ac>2&&!strcmp(av[1],"-c")){echo=0;return run(av[2],1);}
 if(ac>1&&!strcmp(av[1],"-l")){ac=1;int f=I_Open("/h0/SYS/motd",1);if(f>=0){int r;while((r=I_Read(f,l,4096))>0)I_Write(1,l,r);I_Close(f);}f=I_Open("/h0/startup",1);if(f>=0){I_Close(f);char b[]="shell /h0/startup";run(b,1);}}

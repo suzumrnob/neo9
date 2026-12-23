@@ -17,7 +17,7 @@ await T('sleep 5 & kill 99',/ERROR #224/);{const r=await cmd(m,'procs');const p=
 // 手続きファイル
 await T('echo "echo hello $1 $2" >s1; s1 A B','hello A B');await T('(echo "echo 1"; echo "list zzz"; echo "echo 2") >s2; s2',r=>/^1\nzzz: ERROR/.test(r)&&!/\n2/.test(r));
 // 名前の広がり
-await T('echo t?','t1 t2');await T('echo /h0/S*','/h0/SOURCE /h0/startup /h0/SYS');await T('echo "t?"','t?');await T('del t1 t2; echo t*','t*');
+await T('echo t?','t1 t2');await T('echo /h0/S*','/h0/SAMPLES /h0/SOURCE /h0/startup /h0/SYS');await T('echo "t?"','t?');await T('del t1 t2; echo t*','t*');
 // ファイル
 await T('makdir d1; makdir d1/d2; echo in >d1/d2/f; chd d1/d2; pd','/h0/USER/d1/d2');await T('list ../../d1/d2/f','in');await T('list .../d1/d2/f','in');await T('chd ../..; pd','/h0/USER');
 await T('del d1',/ERROR #214/);await T('rename d1/d2 d3; list d3/f; dir d1','in');await T('chd d3; chd ..; pd','/h0/USER');await T('rename d3 d3/x',/ERROR #214/);await T('rename f1 F1x; list f1X','three');await T('copy F1x d3; list d3/f1x','three');await T('copy F1x F1x',/218/);await T('deldir -y d3',/3 deleted/);await T('deldir -y d1',/1 deleted/);

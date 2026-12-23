@@ -14,9 +14,10 @@
 <p class="try">ためす<span id="tries"></span></p>
 </section>
 <section id="side" aria-label="システムの中">
-<div class="bar" role="tablist"><button role="tab" data-p="flow" aria-selected="true">流れ</button><button role="tab" data-p="dump">メモリーダンプ</button><button role="tab" data-p="files">ファイル</button></div>
+<div class="bar" role="tablist"><button role="tab" data-p="flow" aria-selected="true">流れ</button><button role="tab" data-p="prog">プログラム</button><button role="tab" data-p="dump">メモリーダンプ</button><button role="tab" data-p="files">ファイル</button></div>
 <div id="paper">
 <div class="pane" id="p-flow"><h2>プロセス <small>直近 <span id="span">10</span> 秒</small><button id="zoom" title="時間の幅を変える">時間の幅</button></h2><canvas id="flow"></canvas><h2>メモリーの中のモジュール <small id="modsum"></small></h2><canvas id="ribbon"></canvas><table id="mods"><thead><tr><th>番地</th><th>大きさ</th><th>リンク</th><th>名前</th></tr></thead><tbody></tbody></table></div>
+<div class="pane" id="p-prog" hidden><div class="tools"><select id="c-sel" aria-label="見本と作ったもの"></select><input id="c-name" value="hello.c" size="14" spellcheck="false" autocapitalize="off" aria-label="ファイル名"><button id="c-run" class="go">コンパイルして実行</button><button id="c-save">保存</button></div><textarea id="c-text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="ソース"></textarea><p class="note">C と C++ が使えます。<code>/h0/USER</code> に保存し、左の端末でコンパイルします (Ctrl+Enter)。初めてのときだけ、コンパイラー (約 25 MB) を取り寄せます。</p></div>
 <div class="pane" id="p-dump" hidden><div class="tools"><label>見る所 <select id="d-what"></select></label><label>番地 <input id="d-addr" value="0" size="9" spellcheck="false" autocapitalize="off"></label><button id="d-prev">前</button><button id="d-next">次</button></div><pre id="d-out" tabindex="0"></pre><p class="note">変わったバイトに色が付きます。番地はどれも 0 から始まる、その中だけのものです。</p></div>
 <div class="pane" id="p-files" hidden><div class="tools"><span id="f-path"></span><span class="sp"></span><button id="f-new">新規</button><button id="f-up">取り込む</button><input type="file" id="f-in" multiple hidden></div><ul id="f-list"></ul>
 <div id="f-edit" hidden><div class="tools"><b id="f-name"></b><span class="sp"></span><button id="f-save">保存</button><button id="f-dl">ダウンロード</button><button id="f-rm">削除</button><button id="f-close">閉じる</button></div><textarea id="f-text" spellcheck="false"></textarea><p class="note" id="f-note"></p></div>
@@ -26,7 +27,7 @@
 <article>
 <h2>neo9 とは</h2>
 <p>1980 年ごろの OS-9 は、6809 の小さなメモリーの上で、モジュール、プロセス、パイプをそろえて動かした OS でした。neo9 は、その考え方を今のブラウザーの上に一から作り直したものです。エミュレーターではなく、モジュールの中身は WebAssembly で、CPU がほぼそのままの速さで実行します。</p>
-<ul><li><b>プロセス</b>は別々のスレッドで、複数のコアで本当に同時に動きます。</li><li><b>システムコール</b>は <code>I$Read</code> や <code>F$Fork</code> など OS-9 と同じ名前で、カーネルを直接呼びます。</li><li><b>モジュール</b>は名前、版、CRC を持ち、一度読めばみんなで使います。動きながら別のモジュールをつなぐこともできます。</li><li><b>ディスク</b> /h0 は続いた区画で管理する OS-9 と同じ考え方の形で、閉じても残ります。</li></ul>
+<ul><li><b>プロセス</b>は別々のスレッドで、複数のコアで本当に同時に動きます。</li><li><b>システムコール</b>は <code>I$Read</code> や <code>F$Fork</code> など OS-9 と同じ名前で、カーネルを直接呼びます。</li><li><b>モジュール</b>は名前、版、CRC を持ち、一度読めばみんなで使います。動きながら別のモジュールをつなぐこともできます。</li><li><b>C と C++</b> のコンパイラー (LLVM) が、neo9 の中で動きます。作ったプログラムは、パソコンでコンパイルしたものに近い速さで動きます。</li><li><b>ディスク</b> /h0 は続いた区画で管理する OS-9 と同じ考え方の形で、閉じても残ります。</li></ul>
 <p><a href="https://github.com/suzumrnob/neo9">ソースとくわしい説明 (GitHub)</a>　姉妹作 <a href="https://suzumrnob.github.io/retro-6809/">retro-6809</a>　<a href="https://suzumrnob.github.io/retro-z80/">retro-z80</a>　<a href="https://suzumrnob.github.io/retro-6502/">retro-6502</a>　<a href="https://suzumrnob.github.io/intellec-8080/">intellec-8080</a></p>
 </article>
 <script type="module" src="main.js"></script>

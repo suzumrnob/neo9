@@ -5,6 +5,7 @@
 プロセス   procs  kill  setpr  sleep  spin  w  mfree
 シェル     chd  chx  pd  ex  i=/w1  * メモ
 遊び       bench  mandel  plot fsin
+コンパイル cc  fixmod
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
 くわしくは help dir のように打ちます。
@@ -96,6 +97,16 @@ plot モジュール [始め 終わり]
   動きながら副プログラムのモジュール (fsin fwave fbell) をつなぎ、グラフを描きます。
 @mandel
 mandel [-p 数]   その数のプロセスに分けて描きます。-p 1 と -p 8 で時間を比べてみてください。
+@cc
+cc [-O0..-O3] [-o 名前] [-sub] [-c] [-S] [-v] ファイル.c ...
+  C と C++ のコンパイラー (LLVM)。何も付けなければ -O3 です。ファイルはいくつでも。
+  例: cc hello.c; hello     cc -v a.c b.cc -o prog
+  -sub で、F$Link でつなぐ副プログラムのモジュールになります。
+  -Idir -Dname=値 -Wall -ffast-math -c -S も使えます。見本は /h0/SAMPLES にあります。
+  neo9 のシステムコールは #include <os9.h> で使えます。
+@fixmod
+fixmod [-sub] ファイル.wasm [名前]
+  ほかで作った WASI のプログラムなどを、neo9 のモジュールにします。
 @bench
 bench   計算、システムコール、プロセス、パイプ、ファイルの速さ
 @help
