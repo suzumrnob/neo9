@@ -1,0 +1,569 @@
+{
+ "spdxVersion": "SPDX-2.3",
+ "dataLicense": "CC0-1.0",
+ "SPDXID": "SPDXRef-DOCUMENT",
+ "name": "neo9",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/726f544423b8ef61",
+ "creationInfo": {
+  "created": "2026-12-23T00:00:00Z",
+  "creators": [
+   "Tool: neo9 tools/sbom.mjs"
+  ]
+ },
+ "packages": [
+  {
+   "SPDXID": "SPDXRef-neo9",
+   "name": "neo9",
+   "versionInfo": "NOASSERTION",
+   "downloadLocation": "https://github.com/suzumrnob/neo9",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT",
+   "licenseDeclared": "MIT",
+   "copyrightText": "Copyright (c) 2026 suzumrnob"
+  },
+  {
+   "SPDXID": "SPDXRef-LLVM-Clang-LLD",
+   "name": "LLVM / Clang / LLD",
+   "versionInfo": "22.1.6",
+   "downloadLocation": "https://codeberg.org/YoWASP/clang",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0 WITH LLVM-exception",
+   "licenseDeclared": "Apache-2.0 WITH LLVM-exception",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/clang.wasm.gz / 変更: なし (YoWASP の npm パッケージ @yowasp/clang 22.0.0-git20695-13 のまま) / 条件の文書: LICENSES/llvm-LICENSE.txt LICENSES/yowasp-clang-LICENSE.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-wasi-libc",
+   "name": "wasi-libc",
+   "versionInfo": "YoWASP 22.0.0-git20695-13",
+   "downloadLocation": "https://github.com/WebAssembly/wasi-libc",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "licenseDeclared": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/cc.pkg.gz / 変更: なし (使わない見出しを省いた) / 条件の文書: LIB/cc/LICENSES/wasi-libc-LICENSE.txt LIB/cc/LICENSES/wasi-libc-MIT.txt LIB/cc/LICENSES/wasi-libc-musl-COPYRIGHT.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-libc-libc-abi-compiler-rt",
+   "name": "libc++ / libc++abi / compiler-rt",
+   "versionInfo": "22.1.6",
+   "downloadLocation": "https://github.com/llvm/llvm-project",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Apache-2.0 WITH LLVM-exception",
+   "licenseDeclared": "Apache-2.0 WITH LLVM-exception",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/cc.pkg.gz / 変更: なし / 条件の文書: LIB/cc/LICENSES/llvm-LICENSE.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-SDL",
+   "name": "SDL",
+   "versionInfo": "2.32.10",
+   "downloadLocation": "https://github.com/libsdl-org/SDL",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Zlib",
+   "licenseDeclared": "Zlib",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/sdl.pkg.gz / 変更: あり: tools/mksdl.mjs、sdl/ / commit 5d24957 / 条件の文書: LIB/cc/LICENSES/SDL2.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-SDL-image",
+   "name": "SDL_image",
+   "versionInfo": "2.8.8",
+   "downloadLocation": "https://github.com/libsdl-org/SDL_image",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Zlib",
+   "licenseDeclared": "Zlib",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/sdl.pkg.gz / 変更: なし / commit c1bf224 / 条件の文書: LIB/cc/LICENSES/SDL_image.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-SDL-mixer",
+   "name": "SDL_mixer",
+   "versionInfo": "2.8.1",
+   "downloadLocation": "https://github.com/libsdl-org/SDL_mixer",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Zlib",
+   "licenseDeclared": "Zlib",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/sdl.pkg.gz / 変更: なし / commit 171eb2d / 条件の文書: LIB/cc/LICENSES/SDL_mixer.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-SDL-ttf",
+   "name": "SDL_ttf",
+   "versionInfo": "2.24.0",
+   "downloadLocation": "https://github.com/libsdl-org/SDL_ttf",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Zlib",
+   "licenseDeclared": "Zlib",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/sdl.pkg.gz / 変更: なし / commit 2a89147 / 条件の文書: LIB/cc/LICENSES/SDL_ttf.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-FreeType",
+   "name": "FreeType",
+   "versionInfo": "SDL_ttf 2.24.0 に付属",
+   "downloadLocation": "https://www.freetype.org/",
+   "filesAnalyzed": false,
+   "licenseConcluded": "FTL",
+   "licenseDeclared": "FTL",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/sdl.pkg.gz / 変更: なし / 条件の文書: LIB/cc/LICENSES/FreeType-FTL.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-DejaVu-Sans",
+   "name": "DejaVu Sans",
+   "versionInfo": "2.37",
+   "downloadLocation": "https://dejavu-fonts.github.io/",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Bitstream-Vera",
+   "licenseDeclared": "Bitstream-Vera",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: cc/sdl.pkg.gz / 変更: なし / 条件の文書: LIB/cc/LICENSES/DejaVu.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-OpenGL-ES-headers",
+   "name": "OpenGL ES headers",
+   "versionInfo": "3.0",
+   "downloadLocation": "https://github.com/KhronosGroup/OpenGL-Registry",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT",
+   "licenseDeclared": "MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: gl/ / 変更: なし / 条件の文書: gl/GLES3/gl3.h"
+  },
+  {
+   "SPDXID": "SPDXRef-doomgeneric",
+   "name": "doomgeneric",
+   "versionInfo": "0.1",
+   "downloadLocation": "https://github.com/ozkl/doomgeneric",
+   "filesAnalyzed": false,
+   "licenseConcluded": "GPL-2.0-only",
+   "licenseDeclared": "GPL-2.0-only",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/doom-0.1.n9p / 変更: あり: 使ったソースの全部を中の src/ に入れてある / commit e257a09 / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-Freedoom",
+   "name": "Freedoom",
+   "versionInfo": "0.13.0",
+   "downloadLocation": "https://freedoom.github.io/",
+   "filesAnalyzed": false,
+   "licenseConcluded": "BSD-3-Clause",
+   "licenseDeclared": "BSD-3-Clause",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/freedoom-0.13.0.n9p / 変更: なし / 条件の文書: COPYING.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-Lua",
+   "name": "Lua",
+   "versionInfo": "5.4.7",
+   "downloadLocation": "https://github.com/lua/lua",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT",
+   "licenseDeclared": "MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/lua-5.4.7.n9p / 変更: packages/lua/recipe.mjs / commit 1ab3208 / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-Qt-qtbase",
+   "name": "Qt (qtbase)",
+   "versionInfo": "6.8.3",
+   "downloadLocation": "https://github.com/qt/qtbase/tree/v6.8.3",
+   "filesAnalyzed": false,
+   "licenseConcluded": "LGPL-3.0-only",
+   "licenseDeclared": "LGPL-3.0-only",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/qt-6.8.3.n9p / 変更: あり: qt/ tools/qtport.mjs tools/qtconf.sh (組み立て直して差し替えられる) / commit c07c2d5a / 条件の文書: LICENSES/LGPL-3.0-only.txt LICENSES/GPL-3.0-only.txt LICENSES/THIRD-PARTY.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-qttranslations",
+   "name": "qttranslations",
+   "versionInfo": "6.8.3",
+   "downloadLocation": "https://github.com/qt/qttranslations/tree/v6.8.3",
+   "filesAnalyzed": false,
+   "licenseConcluded": "GPL-3.0-only WITH Qt-GPL-exception-1.0",
+   "licenseDeclared": "GPL-3.0-only WITH Qt-GPL-exception-1.0",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/qt-6.8.3.n9p / 変更: なし / 条件の文書: LICENSES/GPL-3.0-only.txt LICENSES/Qt-GPL-exception-1.0.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-M-PLUS-1p",
+   "name": "M PLUS 1p",
+   "versionInfo": "-",
+   "downloadLocation": "https://github.com/google/fonts/tree/main/ofl/mplus1p",
+   "filesAnalyzed": false,
+   "licenseConcluded": "OFL-1.1",
+   "licenseDeclared": "OFL-1.1",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/qt-6.8.3.n9p / 変更: なし / 条件の文書: fonts/OFL.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-DejaVu-Sans-Mono",
+   "name": "DejaVu Sans Mono",
+   "versionInfo": "2.37",
+   "downloadLocation": "https://dejavu-fonts.github.io/",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Bitstream-Vera",
+   "licenseDeclared": "Bitstream-Vera",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/qt-6.8.3.n9p / 変更: なし / 条件の文書: LICENSES/DejaVu.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-raylib",
+   "name": "raylib",
+   "versionInfo": "5.5",
+   "downloadLocation": "https://github.com/raysan5/raylib",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Zlib",
+   "licenseDeclared": "Zlib",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/raylib-5.5.n9p / 変更: あり: packages/raylib/ / commit c1ab645 / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-SQLite",
+   "name": "SQLite",
+   "versionInfo": "3.38.2",
+   "downloadLocation": "https://sqlite.org/",
+   "filesAnalyzed": false,
+   "licenseConcluded": "blessing",
+   "licenseDeclared": "blessing",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/sqlite-3.38.2.n9p / 変更: packages/sqlite/ (ファイルの出入り口を足した) / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-zlib",
+   "name": "zlib",
+   "versionInfo": "1.3.1",
+   "downloadLocation": "https://github.com/madler/zlib",
+   "filesAnalyzed": false,
+   "licenseConcluded": "Zlib",
+   "licenseDeclared": "Zlib",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/zlib-1.3.1.n9p / 変更: なし / commit 51b7f2a / 条件の文書: LICENSE"
+  }
+ ],
+ "files": [
+  {
+   "SPDXID": "SPDXRef-file-cc-clang.wasm.gz",
+   "fileName": "./cc/clang.wasm.gz",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "efac9c5290cf815f8268cf1dc79ab27191029d74c2852c20f8bf15b0c15fbd53"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-cc-cc.pkg.gz",
+   "fileName": "./cc/cc.pkg.gz",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "a4cf24ebe90c5925c29bf0de8e916482d88d8be31850438de58cb3a750eab34b"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-cc-sdl.pkg.gz",
+   "fileName": "./cc/sdl.pkg.gz",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "cf34a3a1faec636c88193671d46876dd980ba8048f0733aa43aa8ccbebd0c989"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-doom-0.1.n9p",
+   "fileName": "./pkg/doom-0.1.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "82faa708537db99af958f58748c304da8b9bf3cf36aafa9d5d6202e97f6eefd8"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-freedoom-0.13.0.n9p",
+   "fileName": "./pkg/freedoom-0.13.0.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "9b36eb25b1850d226aa7e42d0c4938f97f7318b773bbb76a89e5c8750fe97c66"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-lua-5.4.7.n9p",
+   "fileName": "./pkg/lua-5.4.7.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "7bb08f09f6f6b054bd1dbf27a38a7f50c0ca839600480708d9104d45a1ef125b"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-qt-6.8.3.n9p",
+   "fileName": "./pkg/qt-6.8.3.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "841ea630ee88862d1105f1d330d99ee1496ef6cf06db9baf1a58469db5591a4e"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-raylib-5.5.n9p",
+   "fileName": "./pkg/raylib-5.5.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "c44f3820dd253381da97634e5abb21f698da5ba7d02f6bb3ce59591a01325708"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-sqlite-3.38.2.n9p",
+   "fileName": "./pkg/sqlite-3.38.2.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "ca9248c1b8126e749dd1b69dda40211834d7c0edb81046dd17847efeccfc8e9b"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-zlib-1.3.1.n9p",
+   "fileName": "./pkg/zlib-1.3.1.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "917aed1e6a2ed30541122a3180902e53c739247608e94a4c9503076c5b94f12d"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  }
+ ],
+ "relationships": [
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-neo9"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-LLVM-Clang-LLD"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-wasi-libc"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-libc-libc-abi-compiler-rt"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-SDL"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-SDL-image"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-SDL-mixer"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-SDL-ttf"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-FreeType"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-DejaVu-Sans"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-OpenGL-ES-headers"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-doomgeneric"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Freedoom"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Lua"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-Qt-qtbase"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-qttranslations"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-M-PLUS-1p"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-DejaVu-Sans-Mono"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-raylib"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-SQLite"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-zlib"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-clang.wasm.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-LLVM-Clang-LLD"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-cc.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-wasi-libc"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-cc.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-libc-libc-abi-compiler-rt"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-sdl.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-SDL"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-sdl.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-SDL-image"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-sdl.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-SDL-mixer"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-sdl.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-SDL-ttf"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-sdl.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-FreeType"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-cc-sdl.pkg.gz",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-DejaVu-Sans"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-doom-0.1.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-doomgeneric"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-freedoom-0.13.0.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Freedoom"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-lua-5.4.7.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Lua"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-qt-6.8.3.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-Qt-qtbase"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-qt-6.8.3.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-qttranslations"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-qt-6.8.3.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-M-PLUS-1p"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-qt-6.8.3.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-DejaVu-Sans-Mono"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-raylib-5.5.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-raylib"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-sqlite-3.38.2.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-SQLite"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-zlib-1.3.1.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-zlib"
+  }
+ ]
+}

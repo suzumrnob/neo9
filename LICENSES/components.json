@@ -1,0 +1,22 @@
+[
+ {"name":"LLVM / Clang / LLD","version":"22.1.6","license":"Apache-2.0 WITH LLVM-exception","source":"https://codeberg.org/YoWASP/clang","in":"cc/clang.wasm.gz","changed":"なし (YoWASP の npm パッケージ @yowasp/clang 22.0.0-git20695-13 のまま)","texts":["LICENSES/llvm-LICENSE.txt","LICENSES/yowasp-clang-LICENSE.txt"]},
+ {"name":"wasi-libc","version":"YoWASP 22.0.0-git20695-13","license":"Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT","source":"https://github.com/WebAssembly/wasi-libc","in":"cc/cc.pkg.gz","changed":"なし (使わない見出しを省いた)","texts":["LIB/cc/LICENSES/wasi-libc-LICENSE.txt","LIB/cc/LICENSES/wasi-libc-MIT.txt","LIB/cc/LICENSES/wasi-libc-musl-COPYRIGHT.txt"]},
+ {"name":"libc++ / libc++abi / compiler-rt","version":"22.1.6","license":"Apache-2.0 WITH LLVM-exception","source":"https://github.com/llvm/llvm-project","in":"cc/cc.pkg.gz","changed":"なし","texts":["LIB/cc/LICENSES/llvm-LICENSE.txt"]},
+ {"name":"SDL","version":"2.32.10","license":"Zlib","source":"https://github.com/libsdl-org/SDL","commit":"5d24957","in":"cc/sdl.pkg.gz","changed":"あり: tools/mksdl.mjs、sdl/","texts":["LIB/cc/LICENSES/SDL2.txt"]},
+ {"name":"SDL_image","version":"2.8.8","license":"Zlib","source":"https://github.com/libsdl-org/SDL_image","commit":"c1bf224","in":"cc/sdl.pkg.gz","changed":"なし","texts":["LIB/cc/LICENSES/SDL_image.txt"]},
+ {"name":"SDL_mixer","version":"2.8.1","license":"Zlib","source":"https://github.com/libsdl-org/SDL_mixer","commit":"171eb2d","in":"cc/sdl.pkg.gz","changed":"なし","texts":["LIB/cc/LICENSES/SDL_mixer.txt"]},
+ {"name":"SDL_ttf","version":"2.24.0","license":"Zlib","source":"https://github.com/libsdl-org/SDL_ttf","commit":"2a89147","in":"cc/sdl.pkg.gz","changed":"なし","texts":["LIB/cc/LICENSES/SDL_ttf.txt"]},
+ {"name":"FreeType","version":"SDL_ttf 2.24.0 に付属","license":"FTL","source":"https://www.freetype.org/","in":"cc/sdl.pkg.gz","changed":"なし","texts":["LIB/cc/LICENSES/FreeType-FTL.txt"]},
+ {"name":"DejaVu Sans","version":"2.37","license":"Bitstream-Vera","source":"https://dejavu-fonts.github.io/","in":"cc/sdl.pkg.gz","changed":"なし","texts":["LIB/cc/LICENSES/DejaVu.txt"]},
+ {"name":"OpenGL ES headers","version":"3.0","license":"MIT","source":"https://github.com/KhronosGroup/OpenGL-Registry","in":"gl/","changed":"なし","texts":["gl/GLES3/gl3.h"]},
+ {"name":"doomgeneric","version":"0.1","license":"GPL-2.0-only","source":"https://github.com/ozkl/doomgeneric","commit":"e257a09","in":"pkg/doom-0.1.n9p","changed":"あり: 使ったソースの全部を中の src/ に入れてある","texts":["LICENSE"],"needsSource":"src/"},
+ {"name":"Freedoom","version":"0.13.0","license":"BSD-3-Clause","source":"https://freedoom.github.io/","in":"pkg/freedoom-0.13.0.n9p","changed":"なし","texts":["COPYING.txt"]},
+ {"name":"Lua","version":"5.4.7","license":"MIT","source":"https://github.com/lua/lua","commit":"1ab3208","in":"pkg/lua-5.4.7.n9p","changed":"packages/lua/recipe.mjs","texts":["LICENSE"]},
+ {"name":"Qt (qtbase)","version":"6.8.3","license":"LGPL-3.0-only","source":"https://github.com/qt/qtbase/tree/v6.8.3","commit":"c07c2d5a","in":"pkg/qt-6.8.3.n9p","changed":"あり: qt/ tools/qtport.mjs tools/qtconf.sh (組み立て直して差し替えられる)","texts":["LICENSES/LGPL-3.0-only.txt","LICENSES/GPL-3.0-only.txt","LICENSES/THIRD-PARTY.txt"]},
+ {"name":"qttranslations","version":"6.8.3","license":"GPL-3.0-only WITH Qt-GPL-exception-1.0","source":"https://github.com/qt/qttranslations/tree/v6.8.3","in":"pkg/qt-6.8.3.n9p","changed":"なし","texts":["LICENSES/GPL-3.0-only.txt","LICENSES/Qt-GPL-exception-1.0.txt"]},
+ {"name":"M PLUS 1p","version":"-","license":"OFL-1.1","source":"https://github.com/google/fonts/tree/main/ofl/mplus1p","in":"pkg/qt-6.8.3.n9p","changed":"なし","texts":["fonts/OFL.txt"]},
+ {"name":"DejaVu Sans Mono","version":"2.37","license":"Bitstream-Vera","source":"https://dejavu-fonts.github.io/","in":"pkg/qt-6.8.3.n9p","changed":"なし","texts":["LICENSES/DejaVu.txt"]},
+ {"name":"raylib","version":"5.5","license":"Zlib","source":"https://github.com/raysan5/raylib","commit":"c1ab645","in":"pkg/raylib-5.5.n9p","changed":"あり: packages/raylib/","texts":["LICENSE"]},
+ {"name":"SQLite","version":"3.38.2","license":"blessing","source":"https://sqlite.org/","in":"pkg/sqlite-3.38.2.n9p","changed":"packages/sqlite/ (ファイルの出入り口を足した)","texts":["LICENSE"]},
+ {"name":"zlib","version":"1.3.1","license":"Zlib","source":"https://github.com/madler/zlib","commit":"51b7f2a","in":"pkg/zlib-1.3.1.n9p","changed":"なし","texts":["LICENSE"]}
+]

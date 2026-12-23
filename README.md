@@ -397,10 +397,19 @@ node test/gfx.test.mjs
 node test/sdl.test.mjs
 node test/pkg.test.mjs
 python3 test/gl.test.py     # 3D。Chrome と playwright が要る
+node tools/sbom.mjs --check  # 部品表と条件の文書
 node test/pc.test.mjs       # パソコンとの橋
 python3 test/qt.test.py     # Qt。同じく
 python3 -m http.server      # http://localhost:8000/ で開く
 ```
+
+## ライセンス
+
+neo9 自身のコードは [MIT License](LICENSE) です (Copyright (c) 2026 suzumrnob)。使う、直す、配る、売るなど自由にできます。条件は、この表示を残すことだけです。neo9 で作ったプログラムは、作った人のものです (Qt などの部品を入れたときは、その部品の条件も付きます)。
+
+次の部品には、それぞれの条件があります。
+
+LLVM、SDL2、Qt、Doom など、公開されている成果を使っています。部品の一覧、条件の文書、加えた変更、自動の点検は [LICENSES/README.md](LICENSES/README.md) にまとめてあります。
 
 ## これから
 

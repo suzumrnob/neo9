@@ -1,0 +1,11 @@
+# 部品表と条件の文書が、配る物と合っているかを、変更のたびに確かめる
+name: licenses
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/sbom.mjs --check
