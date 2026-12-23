@@ -38,6 +38,8 @@ text 24.0 32.0
 00ff00 ff00ff
 ff0000
 ERROR #7`);A('終わったあとの絵',px(0,0)===0xff0000&&px(101,101)===0xffff00&&ends.at(-1).st===7);A('題',win.title==='試験');
+put('z.c',`#include <gfx.h>
+int main(){gfx_open("z",300,200);gfx_color(255);double t=gfx_time();while(gfx_time()-t<30+rand()%20)gfx_bar(rand()%200,0,90,150);gfx_color(0xff00);for(int i=0;i<300;i++)gfx_bar(i,190,1,10);return 0;}`);await T('cc z.c -o z','');{let bad=0;for(let i=0;i<25;i++){await cmd(m,'z');if(px(299,195)!==0xff00||px(0,195)!==0xff00)bad++;}A('終わる直前の絵が残る '+bad,!bad);}
 // 描いたそばから出る / show の速さ / キーとマウス / × / 止める
 put('b.c',`#include <gfx.h>
 int main(int n,char**v){gfx_open("b",64,64);if(n>1){if(*v[1]=='k')gfx_keepopen(1);if(*v[1]=='s')for(volatile int i=0;;i++);}gfx_color(255);gfx_bar(0,0,64,64);GEvent e;for(;;){gfx_wait(&e);printf("%d %d %d %d\\n",e.type,e.a,e.b,e.c);fflush(stdout);if(e.type==EV_CLOSE)return 0;if(e.type==EV_KEY&&e.a==27){gfx_close();return 0;}}}`);

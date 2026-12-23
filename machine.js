@@ -43,7 +43,7 @@ case'ext':this.ext(m.name,m.term).then(x=>e.w.postMessage({ext:x}));break;case'p
 // ----- 窓 ----- プロセスのメモリーの中の決まった場所 (mods/gfx.c の W) を、画面のスレッドと分け合う。wins: 動いている窓、ui: 画面側 (win.js)
 wins=new Map();async gfx(e,m){if(m.t==='win'){if(!e.mem)return-207;e.mem.grow?.(0);this.wend(e.id,{close:1});const w=new Win(e.id,m.pid,e.mem,m.ptr);this.wins.set(e.id,w);this.ui?.open(w);return 0;}if(m.t==='wend'){this.wend(e.id,m);return 0;}
 if(m.t==='img'){try{e.pic=await this.o.decode(m.data);return e.pic?e.pic.width|e.pic.height<<16:-249;}catch{return-249;}}if(m.t==='imgget'){const p=e.pic;e.pic=null;if(!p)return-249;e.mem.grow?.(0);new Uint8Array(e.mem.buffer,m.ptr,p.data.length).set(p.data);return 0;}return-208;}
-wend(id,m={}){const w=this.wins.get(id);if(!w)return;this.wins.delete(id);w.over=true;this.ui?.end(w,m);w.mem=null;}
+wend(id,m={}){const w=this.wins.get(id);if(!w)return;this.wins.delete(id);w.over=true;if(!w.i()[3])w.i()[4]=1;this.ui?.end(w,m);w.mem=null;}
 // × が押された: まず知らせて、返事がなければ止める
 wclose(w){if(w.over)return;w.push(8,0,0,0);Atomics.store(w.i(),11,1);w.wake();setTimeout(()=>{if(!w.over&&!w.i()[17]){this.K.k_send(0,w.pid,2);this.checksig();}},700);}
 echo(t,s){if(t<0)return;const b=enc.encode(s);this.u8.set(b,this.xb);this.K.m_echo(t,b.length);}
@@ -76,7 +76,8 @@ const TITLE=44;
 export class Win{constructor(id,pid,mem,ptr){this.id=id;this.pid=pid;this.mem=mem;this.at=ptr>>2;this.rd=2;const v=this.i();this.w=v[1];this.h=v[2];let t='';const b=new Uint8Array(mem.buffer);let p=v[18]>>>0,e=p;while(b[e]&&e<p+200)e++;this.title=dec.decode(b.slice(p,e));}
 i(){if(this.v?.buffer!==this.mem.buffer)this.v=new Int32Array(this.mem.buffer,this.at*4,64+1024);return this.v;}
 // 新しい絵があれば、その写しを返す
-grab(o){const v=this.i();let p;if(v[3]){if(!(Atomics.load(v,9)&4))return false;this.rd=Atomics.exchange(v,9,this.rd)&3;p=v[6+this.rd];}else{if(!Atomics.exchange(v,4,0))return false;p=v[5];}o.set(new Uint8Array(this.mem.buffer,p>>>0,o.length));return true;}
+grab(o){const v=this.i();let p;if(v[3]){if(!(Atomics.load(v,9)&4))return false;this.rd=Atomics.exchange(v,9,this.rd)&3;p=v[6+this.rd];}else{const d=Atomics.exchange(v,4,0);if(!d&&!this.more)return false;this.more=!!d;p=v[5];}// 描いている途中を写したかもしれないので、次のコマでもう一度写す
+o.set(new Uint8Array(this.mem.buffer,p>>>0,o.length));return true;}
 frame(){const v=this.i();Atomics.add(v,10,1);Atomics.notify(v,10);}wake(){const v=this.i();Atomics.notify(v,15);Atomics.notify(v,10);}
 push(t,a,b,c){const v=this.i(),h=Atomics.load(v,15);if(h-Atomics.load(v,16)>=250)return;const l=t===4&&h!==Atomics.load(v,16)&&v[40+((h-1)&255)*4]===4?h-1:h,q=40+(l&255)*4;v[q]=t;v[q+1]=a;v[q+2]=b;v[q+3]=c;if(l===h)Atomics.add(v,15,1);Atomics.notify(v,15);}
 mouse(x,y,b){const v=this.i();v[12]=x;v[13]=y;v[14]=b;}hold(k,on){const v=this.i(),q=32+(k>>5&7),m=1<<(k&31);if(on)Atomics.or(v,q-13,m);on?Atomics.or(v,q,m):Atomics.and(v,q,~m);}}
