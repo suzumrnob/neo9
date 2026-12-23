@@ -159,6 +159,8 @@ WebGPU。描くだけでなく、GPU で計算もできます。中身は 1 つ�
   cc prog.c -lwebgpu         #include <webgpu/webgpu.h>  (世界で共通の見出し)
   見本: cc /h0/SAMPLES/particles.c -lwebgpu -o particles
         particles            100 万個の粒。計算も描画も GPU だけ
+  比べる: cc /h0/SAMPLES/particles_cpu.c -o particles_cpu
+        particles_cpu        同じ粒を、WebGPU なしの CPU だけで
 窓につなぐには、gfx_open のあと neo9_surface(instance, gfx_window()) とします
 (#include <webgpu/neo9.h>)。窓を開かず、計算だけに使うこともできます。
 シェーダーは WGSL で書きます。誤りは、文で端末に出ます。
