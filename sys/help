@@ -212,6 +212,7 @@ pc -k 合言葉  つなぐ (最初の 1 回だけ)
 @goose
 goose プログラム.goose [-- 引数...]     コンパイルして、そのまま実行する
 goose build プログラム.goose [-o 名前]  コンパイルだけ
+goose new 名前                          すぐ動くひな型 名前.goose を作る (窓。文字だけなら  goose new 名前 text)
 goose check プログラム.goose            間違いがないかだけを見る
 goose doc math                          部品の説明 (std math os time json regex vec mat など)
 goose format プログラム.goose           書き方をそろえる
@@ -223,7 +224,6 @@ goose format プログラム.goose           書き方をそろえる
          goose /h0/PKG/goose/samples/mandel_mt.goose    (スレッド。par for で手分けして計算)
          にぎやかなもの (スレッドを使う): geese.goose (ガチョウの群れ)  fireworks.goose (花火)  marbles.goose (ガラス玉)
   遊ぶ   pkg goosegames   →  minicraft   minidoom
-使えないもの: スレッド、公式の gfx と ui (これから)
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
   pkg list             一覧
