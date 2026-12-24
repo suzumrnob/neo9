@@ -232,8 +232,12 @@ memo                                  メモ帳が開く
 
 [Goose](https://github.com/aardappel/goose) は、2026 年に公開された新しい言語です。C に近い書き方で、ヒープもごみ集めもないのに、メモリーの間違いが起きないように作られています。公開されている本物のコンパイラーを、neo9 の中で動くようにしました。
 
+端末の下の「Goose をはじめる」を押すと、Goose を入れ、ひな型 `/h0/USER/hajimete.goose` を作り、右の「プログラム」に開いて動かします。数字を変えて「コンパイルして実行」を押せば、すぐ試せます。端末からは、次のようにします。
+
 ```
 pkg goose
+goose new mygame                            すぐ動くひな型 mygame.goose を作る (文字だけなら goose new mygame text)
+goose mygame.goose                          動かす
 goose /h0/PKG/goose/samples/swarm.goose     5 万個の粒が、マウスに集まって渦を巻く
 goose /h0/PKG/goose/samples/official/28_physics_boxes.goose     何千個もの箱が降って積もる (3D と物理)
 pkg goosegames                              公式の見本のゲーム。minicraft と minidoom

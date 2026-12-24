@@ -18,7 +18,7 @@ button,select,input{font:inherit;font-size:13px;color:inherit;background:var(--c
 #screen{display:block}#kbd{position:absolute;left:12px;top:12px;width:2em;height:1.4em;padding:0;border:0;outline:0;resize:none;background:transparent;color:#fff;opacity:0;font:15px var(--mono);overflow:hidden;white-space:pre;caret-color:transparent;pointer-events:none}#kbd.ime{opacity:1;background:#2b3558;width:auto;min-width:9em}
 #msg{user-select:text;cursor:auto;position:absolute;inset:0;display:none;place-content:center;padding:24px;text-align:center;color:#e8ecf8;background:#12172aee;white-space:pre-line}#msg.on{display:grid}
 #keys{display:none;gap:5px;margin-top:8px;flex-wrap:wrap}@media(pointer:coarse){#keys{display:flex}#keys button{min-height:40px}}
-.try{white-space:nowrap;margin:10px 0 0;color:var(--dim);font-size:13px;display:flex;gap:8px;align-items:baseline}#tries{white-space:normal;display:flex;flex-wrap:wrap;gap:5px}#tries button{font:12.5px var(--mono);padding:2px 9px;min-height:28px;color:var(--ink)}
+.try{white-space:nowrap;margin:10px 0 0;color:var(--dim);font-size:13px;display:flex;gap:8px;align-items:baseline}#start{white-space:normal;align-items:center}#start button{flex:none}#tries{white-space:normal;display:flex;flex-wrap:wrap;gap:5px}#tries button{font:12.5px var(--mono);padding:2px 9px;min-height:28px;color:var(--ink)}
 #paper{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:0 26px;position:relative;min-height:320px}
 /* 連続用紙の送り穴 */
 #paper:before,#paper:after{content:"";position:absolute;top:0;bottom:0;width:18px;background:radial-gradient(circle at 9px 12px,var(--case) 4px,#0000 4.6px) 0 0/18px 24px}#paper:before{left:3px}#paper:after{right:3px}
