@@ -225,7 +225,8 @@ goose format プログラム.goose           書き方をそろえる
          にぎやかなもの (スレッドを使う): geese.goose (ガチョウの群れ)  fireworks.goose (花火)  marbles.goose (ガラス玉)
   ほかの言語の部品 (モジュール) を呼ぶ:   extern fn add(a: i32, b: i32) -> i32 = "calc.add";
          C と C++ は "calc.add" (cc -sub)、BASIC09 は "basic09:calc.calc" (basic09 -sub)、Modula-2 は "modula2:Calc.Add" (m2)
-         見本   chd /h0/PKG/goose/samples/mix ; shell <make ; goose mix.goose
+         見本   「プログラム」の一覧の fountain.goose (光の噴水) と mix/mix.goose。端末からは
+                shell </h0/PKG/goose/samples/fountain_parts/make ; goose /h0/PKG/goose/samples/fountain.goose
   遊ぶ   pkg goosegames   →  minicraft   minidoom
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
