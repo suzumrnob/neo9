@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/04458d04eaa22c7d",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/22819af83e6e43a4",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -283,7 +283,7 @@
    "licenseConcluded": "Apache-2.0",
    "licenseDeclared": "Apache-2.0",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: あり: goose/patch.mjs goose/ / commit 6a4acbf / 条件の文書: LICENSE"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: あり: goose/patch.mjs goose/ / commit 6a4acbf / 条件の文書: LICENSE"
   },
   {
    "SPDXID": "SPDXRef-cute-spirv-ckit",
@@ -294,7 +294,7 @@
    "licenseConcluded": "Zlib OR Unlicense",
    "licenseDeclared": "Zlib OR Unlicense",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: なし / 条件の文書: LICENSES/cute_spirv.txt"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: なし / 条件の文書: LICENSES/cute_spirv.txt"
   },
   {
    "SPDXID": "SPDXRef-naga-27-Rust-spv2wgsl",
@@ -305,7 +305,7 @@
    "licenseConcluded": "(MIT OR Apache-2.0) AND Apache-2.0 AND MIT AND Zlib AND Unicode-3.0",
    "licenseDeclared": "(MIT OR Apache-2.0) AND Apache-2.0 AND MIT AND Zlib AND Unicode-3.0",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: なし (tools/spv2wgsl/ から呼ぶ) / 条件の文書: LICENSES/spv2wgsl.txt"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: なし (tools/spv2wgsl/ から呼ぶ) / 条件の文書: LICENSES/spv2wgsl.txt"
   },
   {
    "SPDXID": "SPDXRef-libc-libc-abi-libunwind-Goose",
@@ -316,7 +316,7 @@
    "licenseConcluded": "Apache-2.0 WITH LLVM-exception",
    "licenseDeclared": "Apache-2.0 WITH LLVM-exception",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: tools/goose.mjs tools/gooseeh.sh / 条件の文書: LICENSES/llvm.txt"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: tools/goose.mjs tools/gooseeh.sh / 条件の文書: LICENSES/llvm.txt"
   },
   {
    "SPDXID": "SPDXRef-goose-gfx-gfx-audio-ui",
@@ -327,7 +327,7 @@
    "licenseConcluded": "Apache-2.0",
    "licenseDeclared": "Apache-2.0",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: なし (下で使う SDL3 の関数だけを goose/gfx/ で自作) / commit 73c7122 / 条件の文書: pkg/gfx/LICENSE"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: なし (下で使う SDL3 の関数だけを goose/gfx/ で自作) / commit 73c7122 / 条件の文書: pkg/gfx/LICENSE"
   },
   {
    "SPDXID": "SPDXRef-goose-physics",
@@ -338,7 +338,7 @@
    "licenseConcluded": "Apache-2.0",
    "licenseDeclared": "Apache-2.0",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: なし / commit 805ad86 / 条件の文書: pkg/physics/LICENSE"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: なし / commit 805ad86 / 条件の文書: pkg/physics/LICENSE"
   },
   {
    "SPDXID": "SPDXRef-Box3D",
@@ -349,7 +349,7 @@
    "licenseConcluded": "MIT",
    "licenseDeclared": "MIT",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: なし (SSE2 の命令を goose/gfx/emmintrin.h で置きかえ) / commit f555ee4 / 条件の文書: LICENSES/box3d.txt"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: なし (SSE2 の命令を goose/gfx/emmintrin.h で置きかえ) / commit f555ee4 / 条件の文書: LICENSES/box3d.txt"
   },
   {
    "SPDXID": "SPDXRef-SDL3",
@@ -360,7 +360,7 @@
    "licenseConcluded": "Zlib",
    "licenseDeclared": "Zlib",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: tools/goosegfx.sh で抜き出した / commit fa2c02b / 条件の文書: LICENSES/SDL3.txt"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: tools/goosegfx.sh で抜き出した / commit fa2c02b / 条件の文書: LICENSES/SDL3.txt"
   },
   {
    "SPDXID": "SPDXRef-Nuklear",
@@ -371,7 +371,7 @@
    "licenseConcluded": "MIT OR Unlicense",
    "licenseDeclared": "MIT OR Unlicense",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: なし / commit 9f77502 / 条件の文書: LICENSES/nuklear.txt"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: なし / commit 9f77502 / 条件の文書: LICENSES/nuklear.txt"
   },
   {
    "SPDXID": "SPDXRef-ProggyClean-Nuklear",
@@ -382,7 +382,7 @@
    "licenseConcluded": "MIT",
    "licenseDeclared": "MIT",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: なし / 条件の文書: LICENSES/ProggyClean.txt"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: なし / 条件の文書: LICENSES/ProggyClean.txt"
   },
   {
    "SPDXID": "SPDXRef-Roboto",
@@ -393,7 +393,7 @@
    "licenseConcluded": "Apache-2.0",
    "licenseDeclared": "Apache-2.0",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/goose-2026.12.21-6.n9p / 変更: なし (Goose の公式の見本に付属) / 条件の文書: LICENSE"
+   "comment": "入っている所: pkg/goose-2026.12.21-7.n9p / 変更: なし (Goose の公式の見本に付属) / 条件の文書: LICENSE"
   },
   {
    "SPDXID": "SPDXRef-Goose",
@@ -563,12 +563,12 @@
    "copyrightText": "NOASSERTION"
   },
   {
-   "SPDXID": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
-   "fileName": "./pkg/goose-2026.12.21-6.n9p",
+   "SPDXID": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
+   "fileName": "./pkg/goose-2026.12.21-7.n9p",
    "checksums": [
     {
      "algorithm": "SHA256",
-     "checksumValue": "73d3cb3e30352043dd039f187f2d9246bb3120c157489b40f8bd46148602693b"
+     "checksumValue": "100b7266d2c2cd7dd757c088fe339086ddeb1f42f29cf43366eaf60e5de0ffbf"
     }
    ],
    "licenseConcluded": "NOASSERTION",
@@ -884,57 +884,57 @@
    "relatedSpdxElement": "SPDXRef-zlib"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-Goose"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-cute-spirv-ckit"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-naga-27-Rust-spv2wgsl"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-libc-libc-abi-libunwind-Goose"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-goose-gfx-gfx-audio-ui"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-goose-physics"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-Box3D"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-SDL3"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-Nuklear"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-ProggyClean-Nuklear"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-6.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-goose-2026.12.21-7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-Roboto"
   },
