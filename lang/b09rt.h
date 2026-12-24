@@ -12,6 +12,11 @@ __attribute__((noinline,cold)) F void _err(int n);
 // ----- 出力 -----
 F void _bf(void){char*p=_ob;while(_op>0){int n=I_Write(_opn,p,_op);if(n<=0){_op=0;_err(-n);}p+=n;_op-=n;}_op=0;}
 F void _flu(void){if(_op)_bf();}
+#ifdef B9SUB      // 部品 (-sub): 呼んだ側へ戻るときに、たまった字を出す
+#define _fin() do{if(_pi<0)_flu();}while(0)
+#else
+#define _fin()
+#endif
 F void _pp(int n){if(n!=_opn){_flu();_opn=n;_oc=0;}}
 F void _p1(void){_pp(1);}
 F int _tty(void){static int t=-1;if(t<0){Opt o;t=I_GetStt(1,SS_Opt,&o)>=0&&o.type==3;}return t;}
