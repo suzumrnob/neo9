@@ -67,6 +67,8 @@ ed('main.cpp','\nint Main(int argc, char **argv) {','\n#include "n9main.h"\n\nin
 fs.copyFileSync(new URL('n9main.h',import.meta.url),W+'/n9main.h');
 ed('main.cpp','    return goose::Main(argc, argv);\n}','    return goose::N9Run(argc, argv);\n}');
 // C コンパイラーに渡す引数。スレッドか par for を使うプログラムにだけ -pthread を付け、実行時の部品も別に作る
+// pkg port が作った部品の宣言は /h0/LIB/goose にある。import はそこも探す
+ed('main.cpp','    cands.push_back("stdlib/");','    cands.push_back("/h0/LIB/goose/");\n    cands.push_back("stdlib/");');
 ed('build.h','            f = { "-O2" };\n        }','            f = { "-O2" };\n        }\n        for (auto x : { "-w", "-I/h0/PKG/goose/rt", "-include", "/h0/PKG/goose/rt/neo9_rt.h" }) f.push_back(x);\n        if (opts.mt) f.push_back("-pthread");');
 ed('build.h',"the program's C is built for\n","the program's C is built for\n    bool mt = false;          // neo9: スレッドを使う\n");
 ed('build.h','b.opts.debug ? "debug" : "release");','b.opts.debug ? "debug" : "release", b.opts.mt ? "-mt" : "");');
