@@ -4,7 +4,7 @@
 // TinyExpr は neo9 用に作られたものではない。 pkg port が部品モジュールと、この import で使う宣言を作る (help pkg)
 import std;
 import neo9;
-import tinyexpr;
+import tinyexpr from "/h0/PKG/tinyexpr";
 
 const W = 900;
 const H = 560;
