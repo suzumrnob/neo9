@@ -133,7 +133,7 @@ cwd(){let s=P+188,e=s;while(ku8[e])e++;return dec.decode(ku8.slice(s,e));},list(
 // ネットワークから取り寄せる力は、ここ (最初から入っている JavaScript のモジュール) にだけある。普通のプログラムからは使えない
 net(o){const r=rpcall({t:'net',term:tty(),...o});rk();return r;},core(n){const r=rpcall({t:'pkg',name:n,term:tty()});rk();return r;},
 exists(n){kstr(n);return K.k_stat(pid,0)>=0;},
-fork(n,a=[]){const b=text.encode(a.map(q1).join(' ')),o=kstr(n);ku8.set(b,XB+o);now();const c=K.k_fork(pid,b.length,0);if(Atomics.load(ki32,K.k_want()>>2)>0)post({t:'want'});if(c<0)return-c;K.k_setstt(pid,2,64,c);for(;;){const r=K.k_wait(pid);if(r===-255){K.k_getsig(pid);continue;}if(r<0)return 0;if((r&255)===c)return r>>8;}}});
+fork(n,a=[],to){const sv=[];if(to)for(const i of[1,2])if(to[i]){sv.push([i,K.k_dup(pid,i)]);K.k_close(pid,i);kstr(to[i]);K.k_create(pid,2,0x10b);}const b=text.encode(a.map(q1).join(' ')),o=kstr(n);ku8.set(b,XB+o);now();const c=K.k_fork(pid,b.length,0);for(const[i,s]of sv){K.k_close(pid,i);K.k_dup(pid,s);K.k_close(pid,s);}if(Atomics.load(ki32,K.k_want()>>2)>0)post({t:'want'});if(c<0)return-c;K.k_setstt(pid,2,64,c);for(;;){const r=K.k_wait(pid);if(r===-255){K.k_getsig(pid);continue;}if(r<0)return 0;if((r&255)===c)return r>>8;}}});
 const JSF=new Map(),JSH=new Map();let jslist=[];const jsok=async s=>{if(!JSH.has(s)){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',text.encode(s)));JSH.set(s,[...h].map(x=>x.toString(16).padStart(2,'0')).join(''));}return jslist.includes(JSH.get(s));};
 // ===== スレッド ===== 親のプロセスのメモリーの上で、同じモジュールをもう 1 つ動かす (形は wasi-threads と同じ)
 const spawn={'thread-spawn':a=>{now();const r=K.k_thread(pid,a);if(Atomics.load(ki32,K.k_want()>>2)>0)post({t:'want'});return r;}};

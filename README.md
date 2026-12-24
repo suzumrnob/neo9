@@ -266,15 +266,53 @@ fn main() {
 
 ### ほかの言語の部品を呼ぶ
 
-C、C++、BASIC09、Modula-2 で作った部品のモジュールを、Goose から「モジュール名.関数名」で呼べます。
+C、C++、BASIC09、Modula-2 で作った部品のモジュールを、Goose から呼べます。書き方は、公式の Goose が共有ライブラリーを呼ぶときと同じです。`basic09:` と `modula2:` の印だけは、neo9 で足したものです。
 
 ```
-extern fn add(a: i32, b: i32) -> i32 = "calc.add";              // C、C++   (cc -sub calc.c)
-extern fn grade(score: f64, rank: i32&) = "basic09:grade.grade"; // BASIC09  (basic09 -sub grade.b09)
-extern fn Gcd(a: i32, b: i32) -> i32 = "modula2:Numbers.Gcd";    // Modula-2 (m2 Numbers.mod)
+extern "calc" { fn add(a: i32, b: i32) -> i32; }              // C、C++   (cc -sub calc.c)
+extern "basic09:grade" { fn grade(score: f64, rank: i32&); }  // BASIC09  (basic09 -sub grade.b09)
+extern "modula2:Numbers" { fn Gcd(a: i32, b: i32) -> i32; }   // Modula-2 (m2 Numbers.mod)
 ```
 
-同じモジュールの関数が多いときは、`extern "calc" { fn add(a: i32, b: i32) -> i32; ... }` とまとめて書けます。モジュールはプログラムとは別のファイルのままで、始まるときにつながるので、部品だけを作り直せます。見本は 2 つあり、「プログラム」の一覧で選んで「コンパイルして実行」を押すと、部品作りから動かすところまで進みます。`fountain.goose` は、C が粒を動かし、BASIC09 が色を決め、Modula-2 が花の形を計算する光の噴水です (1 2 3 のキーで部品を 1 つずつ止められます)。`mix/mix.goose` は文字だけの短い見本です。一覧にある部品のソースを書きかえて同じボタンを押すと、その部品だけが入れかわります。渡し方の決まりは [goose/README.md](goose/README.md) に。
+モジュールはプログラムとは別のファイルのままで、始まるときにつながるので、部品だけを作り直せます。見本は 2 つあり、「プログラム」の一覧で選んで「コンパイルして実行」を押すと、部品作りから動かすところまで進みます。`fountain.goose` は、C が粒を動かし、BASIC09 が色を決め、Modula-2 が花の形を計算する光の噴水です (1 2 3 のキーで部品を 1 つずつ止められます)。`mix/mix.goose` は文字だけの短い見本です。一覧にある部品のソースを書きかえて同じボタンを押すと、その部品だけが入れかわります。渡し方の決まりは [goose/README.md](goose/README.md) に。
+
+### テストを書く
+
+`import testing;` でテストを書き、`prove` でまとめて動かします。
+
+```
+import testing;
+
+fn add(a: i64, b: i64) -> i64 { a + b }
+
+fn main() {
+    describe("add") {
+        test("two numbers") { expect(add(2, 3)).to_equal(5); };
+    };
+    done_testing();
+}
+```
+
+```
+prove                  今の場所の test/ の中を、全部動かす
+prove -v test/a.goose  1 つを、出力も全部見る
+```
+
+- 新しい決まりは作らず、広く使われているものにならいました。書き方は [Jest](https://jestjs.io/docs/expect) (`describe` `test` `expect`)、結果の形は [TAP](https://testanything.org/)、`prove` は Perl の同じ名前の道具、置き場所の `test/` は公式の Goose の部品の決まりです。Goose の文法は変えていません。
+- 確かめ方は `to_equal` `to_be_close_to` (小数) `to_be_greater_than` `to_be_less_than` `to_contain` です。合わないと、ファイルと行、実際の値と期待した値が出ます。
+- TAP は文字だけの形なので、C や BASIC09 で書いたテストも、`ok 1 - 名前` と `1..個数` を出せば `prove` で動かせます。
+- C、BASIC09、Modula-2 の部品を Goose のテストで確かめる見本が、`mix/test/parts.goose` にあります。
+
+### 公式の形の部品
+
+[公式の決まり](https://github.com/aardappel/goose/blob/main/docs/packages.md)のとおりに作られた部品を使えます。
+
+```
+import mylib from "../mylib";          // ディスクの中のディレクトリー
+import mylib from "joe/mylib@v2";      // GitHub の版 v2
+```
+
+GitHub のものは、git の代わりに `pkg fetch` が取り寄せます (GitHub だけ。submodule と CMake を使うものは、まだ使えません)。C のソースは、`名前.build` の `c_sources` に書いてあれば一緒に組み立てます。
 
 ## パソコンのプログラムとのパイプ
 
@@ -363,10 +401,10 @@ pkg install 持ち主/リポジトリー    GitHub にある、ほかの人の�
 pkg port codeplea/tinyexpr
 ```
 
-これで `/h0/CMDS/tinyexpr` (部品モジュール) と `/h0/LIB/goose/tinyexpr.goose` (宣言) ができ、Goose では次のように使えます。
+これで `/h0/CMDS/tinyexpr` (部品モジュール) と `/h0/PKG/tinyexpr/` (公式の Goose の部品と同じ並び) ができ、Goose では次のように使えます。
 
 ```
-import tinyexpr;
+import tinyexpr from "/h0/PKG/tinyexpr";
 fn main() {
     var wrong: i32 = 0;
     print(tinyexpr::te_interp("sqrt(3^2+4^2)", wrong));     // 5
@@ -380,7 +418,7 @@ fn main() {
 3. ヘッダーから関数の形を読み、間をつなぐ `n9port.c` と Goose の宣言を作る
 4. `cc -sub` で組み立てて入れる
 
-ソースと作り方は、今のディレクトリーの `tinyexpr/` に残ります。直したら `pkg install tinyexpr/` で組み立て直し、`pkg make tinyexpr` で配れる形にします (もとの使う条件に従ってください)。消すのは `pkg remove tinyexpr` です。
+ソースと作り方は、今のディレクトリーの `tinyexpr/` に残ります (宣言は `tinyexpr.goose`、C は `src/`)。直したら `pkg install tinyexpr/` で組み立て直し、`pkg make tinyexpr` で配れる形にします (もとの使う条件に従ってください)。消すのは `pkg remove tinyexpr` です。
 
 | 書き方 | |
 |---|---|
