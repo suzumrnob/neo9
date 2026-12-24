@@ -355,6 +355,56 @@ pkg install 持ち主/リポジトリー    GitHub にある、ほかの人の�
 - **1 つのファイルにする**: `pkg make mine` で `mine-1.0.n9p` ができます。どこかの https の場所に置き、`pkg install https://.../mine-1.0.n9p` で入れます (その場所が、ほかのサイトからの読み込み (CORS) を許している必要があります。GitHub Pages は許しています)。
 - **公式の一覧に載せる**: このリポジトリーに提案してください。
 
+### 外の C のソースを部品にする (pkg port)
+
+`pkg port` は、neo9 用に作られていない C のライブラリーを GitHub から取り寄せて、部品モジュールにします。もとのソースは変えません。
+
+```
+pkg port codeplea/tinyexpr
+```
+
+これで `/h0/CMDS/tinyexpr` (部品モジュール) と `/h0/LIB/goose/tinyexpr.goose` (宣言) ができ、Goose では次のように使えます。
+
+```
+import tinyexpr;
+fn main() {
+    var wrong: i32 = 0;
+    print(tinyexpr::te_interp("sqrt(3^2+4^2)", wrong));     // 5
+}
+```
+
+していることは、次のとおりです。
+
+1. 名前の同じ `.h` と `.c`、そこから `#include` されているもの、使う条件 (LICENSE) を取り寄せる。いつのソースかも記録する
+2. 使う条件を見せて、入れてよいか聞く (`-y` を付けると聞かない)
+3. ヘッダーから関数の形を読み、間をつなぐ `n9port.c` と Goose の宣言を作る
+4. `cc -sub` で組み立てて入れる
+
+ソースと作り方は、今のディレクトリーの `tinyexpr/` に残ります。直したら `pkg install tinyexpr/` で組み立て直し、`pkg make tinyexpr` で配れる形にします (もとの使う条件に従ってください)。消すのは `pkg remove tinyexpr` です。
+
+| 書き方 | |
+|---|---|
+| `pkg port nothings/stb stb_perlin.h -n perlin` | 使うファイルを選ぶ。`-n` は部品の名前 |
+| `pkg port codeplea/tinyexpr my.c` | 自分の `.c` を足して、1 つの部品にする |
+| `pkg port mylib/` | neo9 のディスクにあるソースから作る |
+
+C と Goose の形の対応です。
+
+| C | Goose |
+|---|---|
+| `int` `double` など | `i32` `f64` など |
+| `const char *` | `const u8[:]` (文字列) |
+| `const double *v, int n` | `const f64[:]` (個数も一緒に渡る) |
+| `int *error` | `i32&` |
+| 構造体などへのポインター | `i32` (番号。0 は「なし」) |
+| 文字列を返す | 最後に `out: u8[:]` が増え、長さを返す |
+
+つなげないのは、構造体そのものの受け渡し、関数を渡す関数、個数の決まっていない引数 (`printf` の形)、C++ のクラスです。つなげなかった関数は、名前と訳を表示します。渡した文字列は呼び出しの間だけのものなので、その場所を覚え続ける関数には向きません。番号で受け取ったものは、Goose の安全の決まりの外にあります (C と同じく、自分で片付けます)。
+
+C のプログラムからも `F_Link` と `F_Entry` で呼べます。その場合は、部品が借りる関数を `cc prog.c -Wl,--export=malloc,--export=free` のように出しておきます (足りないと `unresolved malloc` と言って止まります)。Goose では自動です。
+
+見本は Goose の `graph.goose` (打った式が、その場でグラフになる) です。
+
 ### 安全について
 
 - 公式のものは、中身を SHA-256 で確かめてから入れます。
