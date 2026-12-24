@@ -1,0 +1,2 @@
+* GitHub の TinyExpr (C、zlib License) を取り寄せて、部品モジュールにする
+pkg port codeplea/tinyexpr /h0/PKG/goose/samples/graph_parts/te_x.c -y
