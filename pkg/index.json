@@ -46,12 +46,12 @@
   },
   {
    "name": "goose",
-   "version": "2026.12.21-7",
+   "version": "2026.12.21-8",
    "title": "Goose (速さとメモリーの安全を両立する新しい言語)",
-   "file": "goose-2026.12.21-7.n9p",
-   "size": 3819618,
-   "disk": 15781021,
-   "sha256": "100b7266d2c2cd7dd757c088fe339086ddeb1f42f29cf43366eaf60e5de0ffbf",
+   "file": "goose-2026.12.21-8.n9p",
+   "size": 3821545,
+   "disk": 15786608,
+   "sha256": "11c192e968b4d6062d72fd8c3d17b7d0f8eb0fb71fc8ef4c9cf17eb19ac981ed",
    "license": "Apache-2.0",
    "home": "https://github.com/aardappel/goose",
    "about": [
@@ -68,6 +68,7 @@
     "goose /h0/PKG/goose/samples/marbles.goose    (スレッドで塗るガラス玉)",
     "goose /h0/PKG/goose/samples/official/28_physics_boxes.goose    (3D と物理)",
     "shell </h0/PKG/goose/samples/fountain_parts/make ; goose /h0/PKG/goose/samples/fountain.goose    (C、BASIC09、Modula-2 の部品で光の噴水)",
+    "shell </h0/PKG/goose/samples/graph_parts/make ; goose /h0/PKG/goose/samples/graph.goose    (打った式をグラフに。GitHub の C の部品)",
     "遊ぶなら: pkg goosegames    (ミニ Minecraft、ミニ Doom)",
     "公式の見本: /h0/PKG/goose/samples/official   説明: help goose"
    ],
