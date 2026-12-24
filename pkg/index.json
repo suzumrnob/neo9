@@ -46,12 +46,12 @@
   },
   {
    "name": "goose",
-   "version": "2026.12.21-4",
+   "version": "2026.12.21-5",
    "title": "Goose (速さとメモリーの安全を両立する新しい言語)",
-   "file": "goose-2026.12.21-4.n9p",
-   "size": 3789802,
-   "disk": 15665416,
-   "sha256": "d5240807283cc3e2e4b3c51548592e30851ea3421e211e83ade745b08c0d0795",
+   "file": "goose-2026.12.21-5.n9p",
+   "size": 3792335,
+   "disk": 15672807,
+   "sha256": "f7ba3b93020eb5868ff03b494d1dc7f1019c4a8504333aba53ea2b6de3d221f1",
    "license": "Apache-2.0",
    "home": "https://github.com/aardappel/goose",
    "about": [
@@ -59,6 +59,7 @@
     "公開されている本物のコンパイラー (6a4acbf) を、neo9 の中で動くようにしました。"
    ],
    "usage": [
+    "goose new mygame ; goose mygame.goose    (ひな型を作って動かす)",
     "goose /h0/PKG/goose/samples/hello.goose",
     "goose /h0/PKG/goose/samples/swarm.goose    (窓に 5 万個の粒)",
     "goose /h0/PKG/goose/samples/mandel_mt.goose    (コアの数で手分け。スペースで 1 本と比べる)",
