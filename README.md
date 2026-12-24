@@ -274,7 +274,7 @@ extern fn grade(score: f64, rank: i32&) = "basic09:grade.grade"; // BASIC09  (ba
 extern fn Gcd(a: i32, b: i32) -> i32 = "modula2:Numbers.Gcd";    // Modula-2 (m2 Numbers.mod)
 ```
 
-同じモジュールの関数が多いときは、`extern "calc" { fn add(a: i32, b: i32) -> i32; ... }` とまとめて書けます。モジュールはプログラムとは別のファイルのままで、始まるときにつながるので、部品だけを作り直せます。4 つの言語を使う見本が `/h0/PKG/goose/samples/mix` にあります。渡し方の決まりは [goose/README.md](goose/README.md) に。
+同じモジュールの関数が多いときは、`extern "calc" { fn add(a: i32, b: i32) -> i32; ... }` とまとめて書けます。モジュールはプログラムとは別のファイルのままで、始まるときにつながるので、部品だけを作り直せます。見本は 2 つあり、「プログラム」の一覧で選んで「コンパイルして実行」を押すと、部品作りから動かすところまで進みます。`fountain.goose` は、C が粒を動かし、BASIC09 が色を決め、Modula-2 が花の形を計算する光の噴水です (1 2 3 のキーで部品を 1 つずつ止められます)。`mix/mix.goose` は文字だけの短い見本です。一覧にある部品のソースを書きかえて同じボタンを押すと、その部品だけが入れかわります。渡し方の決まりは [goose/README.md](goose/README.md) に。
 
 ## パソコンのプログラムとのパイプ
 
