@@ -11,7 +11,7 @@
 | `patch.mjs` | 上流への小さな変更 (32 ビットのポインター、スレッド、メモリーの分け方、C コンパイラーへの引数) |
 | `n9process.cpp` `n9progress.cpp` `jit.h` | 差し替え: ほかの命令の起動、進み具合の表示、その場実行 (使わない) |
 | `n9main.h` | `goose x.goose` でそのまま実行する仕組みと、ひな型を作る `goose new`、はみ出しの検査の埋め込み |
-| `rt/` | 作ったプログラムが使う見出しと、neo9 の窓・2D・音を使う `neo9.goose` |
+| `rt/` | 作ったプログラムが使う見出しと、neo9 の窓・2D・音を使う `neo9.goose`、テストの部品 `testing.goose` |
 | `gfx/` | 公式の `gfx` `audio` が使う SDL3 の関数を neo9 の上に作ったもの、Box3D 用の SIMD の見出し |
 | `samples/` | 見本 |
 | `new/` | `goose new` のひな型。`@name@` が、付けた名前に変わる |
@@ -26,6 +26,7 @@ node tools/mkpkg.mjs ../ext goose
 node tools/mkpkg.mjs ../ext goosegames     (goose のあとで)
 node test/goose.test.mjs
 node test/goosemt.test.mjs                  (スレッド)
+node test/prove.test.mjs                    (testing、prove、公式の形の部品)
 python3 test/goosegfx.test.py ../ext/goose/src     (Chrome が要る)
 ```
 
@@ -42,13 +43,13 @@ python3 test/goosegfx.test.py ../ext/goose/src     (Chrome が要る)
 
 ## ほかの言語の部品 (モジュール) を呼ぶ
 
-公式の `extern "名前" { ... }` は共有ライブラリーを開きます。neo9 では、同じ書き方で部品のモジュールを `F$Link` でつなぎます (`rt/dlfcn.h`)。`extern fn f(...) = "名前.f";` とも書けます (neo9 だけの書き方)。モジュールは `/h0/CMDS`、なければ今のディレクトリーから探します。 外の C のライブラリーから部品と宣言を作るのは `pkg port` で、宣言は `/h0/LIB/goose` に入ります。`import` は、そこも探します (`patch.mjs`)。
+公式の `extern "名前" { ... }` は共有ライブラリーを開きます。neo9 では、同じ書き方で部品のモジュールを `F$Link` でつなぎます (`rt/dlfcn.h`)。neo9 だけの短い書き方 `extern fn f(...) = "名前.f";` も通りますが、公式の Goose では使えないので、見本では使いません。モジュールは `/h0/CMDS`、なければ今のディレクトリーから探します。 外の C のライブラリーから部品と宣言を作るのは `pkg port` で、`import 名前 from "/h0/PKG/名前";` で使います。GitHub の部品の取り寄せは、`git` の代わりに `pkg fetch` を呼びます (`patch.mjs`)。
 
 | 部品 | 名前の書き方 | 作り方 |
 |---|---|---|
-| C、C++ | `"calc.add"` | `EXPORT("add")` を付けた関数を書いて `cc -sub calc.c` |
-| BASIC09 | `"basic09:calc.calc"` | `basic09 -sub calc.b09` |
-| Modula-2 | `"modula2:Calc.Add"` | `m2 Calc.mod` (IMPLEMENTATION MODULE) |
+| C、C++ | `extern "calc" { fn add(...); }` | `EXPORT("add")` を付けた関数を書いて `cc -sub calc.c` |
+| BASIC09 | `extern "basic09:calc" { fn calc(...); }` | `basic09 -sub calc.b09` |
+| Modula-2 | `extern "modula2:Calc" { fn Add(...); }` | `m2 Calc.mod` (IMPLEMENTATION MODULE) |
 
 | Goose の引数 | C、C++ | BASIC09 | Modula-2 |
 |---|---|---|---|
