@@ -40,6 +40,33 @@ python3 test/goosegfx.test.py ../ext/goose/src     (Chrome が要る)
 - `trim_memory()` は、いつも `false` です (WebAssembly は、使い終わったメモリーを返せません)。
 - `physics` は 1 つのスレッドで計算します (いくつを頼んでも 1)。
 
+## ほかの言語の部品 (モジュール) を呼ぶ
+
+公式の `extern "名前" { ... }` は共有ライブラリーを開きます。neo9 では、同じ書き方で部品のモジュールを `F$Link` でつなぎます (`rt/dlfcn.h`)。`extern fn f(...) = "名前.f";` とも書けます (neo9 だけの書き方)。モジュールは `/h0/CMDS`、なければ今のディレクトリーから探します。
+
+| 部品 | 名前の書き方 | 作り方 |
+|---|---|---|
+| C、C++ | `"calc.add"` | `EXPORT("add")` を付けた関数を書いて `cc -sub calc.c` |
+| BASIC09 | `"basic09:calc.calc"` | `basic09 -sub calc.b09` |
+| Modula-2 | `"modula2:Calc.Add"` | `m2 Calc.mod` (IMPLEMENTATION MODULE) |
+
+| Goose の引数 | C、C++ | BASIC09 | Modula-2 |
+|---|---|---|---|
+| `i32` | `int` | `INTEGER` | `INTEGER` |
+| `f64` | `double` | `REAL` | `REAL` |
+| `u8` / `bool` | `unsigned char` / `bool` | `BYTE` / `BOOLEAN` | `CHAR` / `BOOLEAN` |
+| `i64` / `f32` | `long long` / `float` | なし | `LONGINT` / なし |
+| `i32&` | `int *` | `INTEGER` (書き換えが返る) | `VAR` の `INTEGER` |
+| `f64[:]` | `double *` と `int` (個数) の 2 つ | 同じ大きさの配列 | `ARRAY OF REAL` |
+| `u8[:]` | `char *` と `int` | `STRING` (短いときは 255 で終わる) | `ARRAY OF CHAR` |
+
+- BASIC09 の手続きは値を返せません。答えは参照 (`&`) で受け取ります。参照でない引数は、書き換えても戻りません。
+- 引数の型は、Goose の側に書いたものを信じます。部品と合っていないと、`function signature mismatch` か `Parameter error` で止まるか、違う値になります。
+- 部品は標準の関数 (`printf` や `std::string` など) を持たず、呼ぶ側から借ります。Goose は、組み立てるときに部品の中を見て、必要なものを入れます (`n9main.h` の `N9Lend`)。そのため**先に部品を作ってから、Goose のプログラムを組み立てて**ください。あとで部品が新しい関数を使うようになって `unresolved 名前` と出たら、Goose のプログラムを組み立て直します。
+- Modula-2 の部品が使えるのは、`InOut` `RealInOut` `Strings` `Storage` `MathLib0` `FileSystem` `Terminal` `OS9` `Loader` です。`Gfx` `G3` `Snd` と、ほかの自作の MODULE を `IMPORT` する部品は使えません。
+- Modula-2 に、空のスライスは渡せません。
+- `main` のあるプログラムは、部品としてはつながりません。Pascal では部品を作れません。
+
 ## 公式の gfx・ui・audio・physics
 
 公式の部品は SDL3 の GPU 機能 (Vulkan、Metal、Direct3D 12) の上に作られています。公式のソースには手を加えず、**使われている SDL3 の関数だけ**を `gfx/` に作りました。GPU の部分は 2 通りあり、始めるときに選びます。

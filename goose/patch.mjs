@@ -97,3 +97,60 @@ static unsigned char *write_blob(`);
 SH('size_t msl_len = strlen(r->msl), hlsl_len = strlen(r->hlsl);','char *n9g = n9_both(r); const char *n9h = ""; size_t msl_len = strlen(n9g), hlsl_len = 0;');
 SH('h.spirv_size = (uint32_t)(r->word_count * 4);','h.spirv_size = 0;');SH('    memcpy(blob + h.spirv_offset, r->spirv, h.spirv_size);\n','');SH('r->msl, msl_len);','n9g, msl_len); free(n9g);');SH('r->hlsl, hlsl_len','n9h, hlsl_len');
 SH('    CSPV_Result r = cspv_compile_ex(source, cs, &opts);','    n9_src = source; n9_st = cs; n9_op = opts;\n    CSPV_Result r = cspv_compile_ex(source, cs, &opts);');
+// ----- モジュールをつなぐ ----- extern "名前" { ... } は、公式では共有ライブラリーを開く。neo9 では F$Link でつなぐ (goose/rt/dlfcn.h)。
+// 言語ごとの渡し方に合わせる。スライスは、C には (場所, 個数)、Modula-2 には (場所, HIGH)、BASIC09 にはどの引数も (場所, バイト数) で渡す
+ed(R,'static int gs_dl_spelling(const gs_dllib *lib, char *buf) {\n','static int gs_dl_spelling(const gs_dllib *lib, char *buf) {\n#ifdef __wasi__   /* neo9 */\n    int n9 = snprintf(buf, GS_OS_PATH_MAX, "%s", lib->name);\n    if (n9 >= 0) return n9 > 0 && n9 < GS_OS_PATH_MAX ? n9 : 0;\n#endif\n');
+ed('ast.h','namespace goose {','namespace goose {\n// neo9: extern "basic09:..." は 1、"modula2:..." は 2、ほかは 0\ninline int N9Lang(const std::string &lib) { return lib.rfind("basic09:", 0) == 0 ? 1 : lib.rfind("modula2:", 0) == 0 ? 2 : 0; }');
+ed('typecheck_calls.h','    if (sf->rets.size() > 1)\n        Error(sf->line, cat("extern fn ", sf->name, " returns at most one value"));',`    if (auto n9 = N9Lang(sf->dylib)) {      // neo9
+        for (auto pt : spec->argtypes) {
+            auto t = ast.BorrowedOf(pt);
+            if (t->kind == TY_REF && t->ref->sub->kind == TY_ARRAY && t->ref->sub->arr->akind == A_GROW)
+                Error(sf->line, cat("extern fn ", sf->name, ": a growing array cannot cross to ", n9 == 1 ? "BASIC09" : "Modula-2", ": pass a slice"));
+        }
+        if (n9 == 1 && !sf->rets.empty())
+            Error(sf->line, cat("extern fn ", sf->name, ": a BASIC09 procedure returns no value: take the result through a reference, r: f64&"));
+    }
+    if (sf->rets.size() > 1)
+        Error(sf->line, cat("extern fn ", sf->name, " returns at most one value"));`);
+ed('codegen_calls.h','    if (dynamic) Append(s, " (*", DlSlot(sp), ")(");\n',String.raw`    if (dynamic) {      // neo9
+        auto lang = N9Lang(sp->sf->dylib);
+        string types, nparams, nargs;
+        auto pass = [&](const string &t, const string &a) {
+            Append(types, types.empty() ? "" : ", ", t);
+            Append(nargs, nargs.empty() ? "" : ", ", a);
+        };
+        for (size_t i = 0; i < sp->argtypes.size(); i++) {
+            auto t = ast.BorrowedOf(sp->argtypes[i]);
+            auto a = cat("a", i);
+            Append(nparams, i ? ", " : "", CT(sp->argtypes[i]), " ", a);
+            if (t->kind == TY_SLICE) {
+                pass("void *", cat("(void *)", a, ".data"));
+                pass("int32_t", lang == 1 ? cat("(int32_t)(", a, ".len * (int64_t)sizeof(*", a, ".data))")
+                                : lang == 2 ? cat("(", a, ".len > 0 ? (int32_t)(", a, ".len - 1) : (gs_panic(\"an empty slice cannot cross to Modula-2\"), 0))")
+                                            : cat("(int32_t)", a, ".len"));
+            } else if (lang == 1) {
+                auto ref = t->kind == TY_REF;
+                pass("void *", cat(ref ? "(void *)" : "(void *)&", a));
+                pass("int32_t", cat("(int32_t)sizeof(", ref ? "*" : "", a, ")"));
+            } else {
+                pass(CT(sp->argtypes[i]), a);
+            }
+        }
+        // BASIC09 と、値を返さない Modula-2 の手続きは、C では int を返す
+        auto slot = lang && sp->rets.empty() ? string("int32_t") : ret;
+        return cat(s, slot, " (*", DlSlot(sp), ")(", types.empty() ? "void" : types, ");\nstatic GS_DL_CALL ", ret, " ", DlCall(sp),
+                   "(", nparams.empty() ? "void" : nparams, ") { ", sp->rets.empty() ? "" : "return ", DlSlot(sp), "(", nargs, "); }\n");
+    }
+    s += ret;
+    if (dynamic) Append(s, " (*", DlSlot(sp), ")(");
+`);ed('codegen_calls.h','string s = dynamic ? DataLinkage() : "";\n    s += ret;','string s = dynamic ? DataLinkage() : "";');
+// 「モジュール名.関数名」とも書ける:  extern fn add(a: i32, b: i32) -> i32 = "calc.add";
+ed('parser.h','                if (sf->cname.empty()) sf->cname = string(sf->name);',`                if (auto dot = sf->cname.rfind('.'); sf->dylib.empty() && dot != string::npos && dot > 0) {   // neo9
+                    sf->dylib = sf->cname.substr(0, dot);
+                    sf->cname = sf->cname.substr(dot + 1);
+                }
+                if (sf->cname.empty()) sf->cname = string(sf->name);`);
+// 部品モジュールが借りる標準の関数を、リンクのときに外へ出す (n9main.h の N9Lend)
+ed('build.h','bool mt = false;          // neo9: スレッドを使う\n','bool mt = false;          // neo9: スレッドを使う\n    vector<string> lend;      // neo9: 部品モジュールに貸すもの\n');
+ed('build.h','            return libs;\n        #endif\n    }','            libs.insert(libs.end(), opts.lend.begin(), opts.lend.end());   // neo9\n            return libs;\n        #endif\n    }');
+ed('main.cpp','        buildopts.mt = cg.usesthreads || cg.usespar;\n','        buildopts.mt = cg.usesthreads || cg.usespar;\n        for (auto sp : cg.usedexterns) if (!sp->sf->dylib.empty()) N9Lend(sp->sf->dylib, buildopts.lend);\n');

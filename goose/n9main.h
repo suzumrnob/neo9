@@ -146,3 +146,77 @@ int N9Run(int argc, char **argv) {
     fprintf(stderr, "goose: cannot run %s\n", exe.c_str());
     return 1;
 }
+
+// 部品モジュール (extern "名前") は標準の関数を持たず、呼ぶ側のプログラムから借りる。組み立てるときに
+// モジュールの中 (WebAssembly の import) を読み、借りたい名前を、リンカーに取り込ませて外へ出す。
+// 組み立てるときにモジュールがまだないと、何を借りるかが分からない。よく使うもの (rt/n9dl.txt の 1 行目) だけを出す。
+// 2 行目は、Modula-2 の部品のときに足す。どの指定も、同じものは 1 度だけ
+void N9Lend(string name, vector<string> &out) {
+    auto add = [&](const string &s) {
+        if (out.size() < 400 && std::find(out.begin(), out.end(), s) == out.end()) out.push_back(s);
+    };
+    auto slurp = [](const string &path, string &s) {
+        FILE *f = fopen(path.c_str(), "rb");
+        if (!f) return false;
+        char b[4096];
+        for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) s.append(b, n);
+        fclose(f);
+        return true;
+    };
+    auto lang = N9Lang(name);
+    if (lang) name = name.substr(8);
+    string t, w;
+    if (slurp("/h0/PKG/goose/rt/n9dl.txt", t)) {
+        int line = 1;
+        for (auto c : t) {
+            if (c != ' ' && c != '\n') { w += c; continue; }
+            if (!w.empty() && (line == 1 || (line == 2 && lang == 2))) add(w);
+            w.clear();
+            if (c == '\n') line++;
+        }
+    }
+    string m;
+    if (!(name.find('/') == string::npos && slurp("/h0/CMDS/" + name, m)) && !slurp(name, m)) return;
+    auto p = m.find(string("\0asm", 4));
+    if (p == string::npos) return;
+    p += 8;
+    auto num = [&]() {
+        uint64_t v = 0;
+        for (int s = 0; p < m.size() && s < 64; s += 7) {
+            auto b = (uint8_t)m[p++];
+            v |= (uint64_t)(b & 127) << s;
+            if (b < 128) break;
+        }
+        return (size_t)v;
+    };
+    auto str = [&]() {
+        auto n = num();
+        if (p > m.size() || n > m.size() - p) { p = m.size(); return string(); }
+        auto s = m.substr(p, n);
+        p += n;
+        return s;
+    };
+    auto limits = [&]() { auto fl = num(); num(); if (fl & 1) num(); };
+    while (p < m.size()) {
+        auto id = m[p++];
+        auto size = num();
+        if (id != 2) {
+            if (size > m.size() - p) return;
+            p += size;
+            continue;
+        }
+        for (auto n = num(); n > 0 && p < m.size(); n--) {
+            auto mod = str(), sym = str();
+            if (p >= m.size()) return;
+            auto kind = m[p++];
+            if (kind == 0) num();
+            else if (kind == 1) { p++; limits(); }
+            else if (kind == 2) limits();
+            else if (kind == 3) p += 2;
+            else { p++; num(); }
+            auto lent = (mod == "env" && kind == 0) || mod == "GOT.mem" || mod == "GOT.func";
+            if (lent && sym.find(',') == string::npos) add("-Wl,--undefined=" + sym + ",--export-if-defined=" + sym);
+        }
+        return;
+    }
+}
