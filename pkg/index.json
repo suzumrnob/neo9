@@ -46,12 +46,12 @@
   },
   {
    "name": "goose",
-   "version": "2026.12.21-8",
+   "version": "2026.12.21-9",
    "title": "Goose (速さとメモリーの安全を両立する新しい言語)",
-   "file": "goose-2026.12.21-8.n9p",
-   "size": 3821545,
-   "disk": 15786608,
-   "sha256": "11c192e968b4d6062d72fd8c3d17b7d0f8eb0fb71fc8ef4c9cf17eb19ac981ed",
+   "file": "goose-2026.12.21-9.n9p",
+   "size": 3820483,
+   "disk": 15778078,
+   "sha256": "a1d36b9d5a3ec4dad7e65be96343749ac6a4ab3734dd92ca06f64c5fb1dff98e",
    "license": "Apache-2.0",
    "home": "https://github.com/aardappel/goose",
    "about": [
@@ -69,6 +69,7 @@
     "goose /h0/PKG/goose/samples/official/28_physics_boxes.goose    (3D と物理)",
     "shell </h0/PKG/goose/samples/fountain_parts/make ; goose /h0/PKG/goose/samples/fountain.goose    (C、BASIC09、Modula-2 の部品で光の噴水)",
     "shell </h0/PKG/goose/samples/graph_parts/make ; goose /h0/PKG/goose/samples/graph.goose    (打った式をグラフに。GitHub の C の部品)",
+    "shell </h0/PKG/goose/samples/mix/make ; prove -v /h0/PKG/goose/samples/mix/test    (C、BASIC09、Modula-2 の部品のテスト)",
     "遊ぶなら: pkg goosegames    (ミニ Minecraft、ミニ Doom)",
     "公式の見本: /h0/PKG/goose/samples/official   説明: help goose"
    ],
