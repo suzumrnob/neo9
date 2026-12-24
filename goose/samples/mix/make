@@ -1,4 +1,5 @@
-* mix.goose の部品を作る:  shell <make
-cc -sub stats.c
-basic09 -sub grade.b09
-m2 Numbers.mod
+* mix.goose の部品を作り、/h0/CMDS に入れる
+cc -sub /h0/PKG/goose/samples/mix/stats.c -o /h0/CMDS/stats
+basic09 -sub /h0/PKG/goose/samples/mix/grade.b09 -o /h0/CMDS/grade
+m2 /h0/PKG/goose/samples/mix/Numbers.mod
+copy /h0/PKG/goose/samples/mix/Numbers /h0/CMDS/Numbers

@@ -1,5 +1,6 @@
 // 4 つの言語を 1 つのプログラムで使う。部品は別々のモジュールで、始まるときに F$Link でつながる
-//   chd /h0/PKG/goose/samples/mix ; shell <make ; goose mix.goose
+// run: shell </h0/PKG/goose/samples/mix/make ; goose mix.goose
+// 部品のソースは、見本の mix/ にある
 import std;
 
 // C (stats.c)。スライスは、C では「場所と個数」の 2 つの引数になる

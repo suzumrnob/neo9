@@ -1,5 +1,6 @@
 PROCEDURE grade
-(* mix.goose の部品 (BASIC09)。  basic09 -sub grade.b09
+(* mix.goose の部品 (BASIC09)
+(* run: basic09 -sub grade.b09 -o /h0/CMDS/grade ; goose /h0/PKG/goose/samples/mix/mix.goose
 PARAM score:REAL; rank:INTEGER; word:STRING[16]
 IF score>=90 THEN
   rank=1 \ word="Excellent"

@@ -1,4 +1,5 @@
-/* mix.goose の部品 (C)。  cc -sub stats.c   外から呼べるのは、EXPORT を付けた関数だけ */
+/* mix.goose の部品 (C)。外から呼べるのは、EXPORT を付けた関数だけ */
+// run: cc -sub stats.c -o /h0/CMDS/stats ; goose /h0/PKG/goose/samples/mix/mix.goose
 #include <os9.h>
 #include <stdlib.h>
 static int n;

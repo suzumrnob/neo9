@@ -1,4 +1,6 @@
 IMPLEMENTATION MODULE Numbers;
+(* mix.goose の部品 (Modula-2) *)
+(* run: copy /h0/PKG/goose/samples/mix/Numbers.def Numbers.def ; m2 Numbers.mod ; copy Numbers /h0/CMDS/Numbers ; goose /h0/PKG/goose/samples/mix/mix.goose *)
 
 PROCEDURE Gcd(a, b: INTEGER): INTEGER;
 VAR t: INTEGER;
