@@ -1,0 +1,13 @@
+PROCEDURE grade
+(* mix.goose の部品 (BASIC09)。  basic09 -sub grade.b09
+PARAM score:REAL; rank:INTEGER; word:STRING[16]
+IF score>=90 THEN
+  rank=1 \ word="Excellent"
+ELSE
+  IF score>=70 THEN
+    rank=2 \ word="Good"
+  ELSE
+    rank=3 \ word="Try again"
+  ENDIF
+ENDIF
+END

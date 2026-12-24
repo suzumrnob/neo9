@@ -1,0 +1,4 @@
+* mix.goose の部品を作る:  shell <make
+cc -sub stats.c
+basic09 -sub grade.b09
+m2 Numbers.mod

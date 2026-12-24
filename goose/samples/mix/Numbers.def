@@ -1,0 +1,5 @@
+DEFINITION MODULE Numbers;
+(* mix.goose の部品 (Modula-2)。  m2 Numbers.mod *)
+PROCEDURE Gcd(a, b: INTEGER): INTEGER;
+PROCEDURE Largest(VAR v: ARRAY OF REAL): REAL;
+END Numbers.
