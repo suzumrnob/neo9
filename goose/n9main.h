@@ -82,8 +82,44 @@ static string N9Locals(const string &in) {
 int Main(int argc, char **argv);
 int Chain(const vector<string> &argv);
 
+// goose new 名前 [種類]: 今いる所に、すぐ動くひな型 名前.goose を作る。もとは /h0/PKG/goose/new/種類.goose
+int N9New(int argc, char **argv) {
+    const string dir = "/h0/PKG/goose/new/";
+    string name = argc > 2 ? argv[2] : "", kind = argc > 3 ? argv[3] : "window";
+    if (name.size() > 6 && name.substr(name.size() - 6) == ".goose") name.resize(name.size() - 6);
+    auto good = [](const string &s) {
+        if (s.empty() || s.size() > 28 || !isalpha((unsigned char)s[0])) return false;
+        for (auto c : s) if (!isalnum((unsigned char)c) && c != '_' && c != '-') return false;
+        return true;
+    };
+    if (argc < 3 || argc > 4) {
+        fprintf(stderr, "goose new 名前          窓のプログラムのひな型を作る\n"
+                        "goose new 名前 text     端末に文字を出すプログラムのひな型を作る\n");
+        return 1;
+    }
+    if (!good(name)) { fprintf(stderr, "goose: 名前は、英字で始めて、英字、数字、- _ で 28 文字まで\n"); return 1; }
+    string text;
+    if (!good(kind) || !LoadFile(dir + kind + ".goose", text)) {
+        fprintf(stderr, "goose: ひな型の種類は window か text です: %s\n", kind.c_str());
+        return 1;
+    }
+    auto file = name + ".goose";
+    error_code ec;
+    if (filesystem::exists(file, ec)) { fprintf(stderr, "goose: %s は、もうあります (書きかえていません)\n", file.c_str()); return 1; }
+    if (filesystem::is_directory(name, ec)) { fprintf(stderr, "goose: %s という名前のディレクトリーがあります。ほかの名前にしてください\n", name.c_str()); return 1; }
+    const string mark = "@name@";
+    for (size_t at = 0; (at = text.find(mark, at)) != string::npos; at += name.size()) text.replace(at, mark.size(), name);
+    auto f = fopen(file.c_str(), "wb");
+    bool ok = f && fwrite(text.data(), 1, text.size(), f) == text.size();
+    if (f && fclose(f)) ok = false;
+    if (!ok) { fprintf(stderr, "goose: %s を書き込めません\n", file.c_str()); return 1; }
+    printf("%s を作りました\n  動かす:  goose %s\n  直す:    画面の「ファイル」で開く (/h0/USER にあるものは「プログラム」でも)\n", file.c_str(), file.c_str());
+    return 0;
+}
+
 // goose x.goose / goose run x.goose [指定] [-- 引数]: 同じ所に実行できるファイルを作り、それに入れ替わる
 int N9Run(int argc, char **argv) {
+    if (argc > 1 && string(argv[1]) == "new") return N9New(argc, argv);
     vector<string> build = { argv[0], "build" }, args;
     string file;
     bool run = argc > 1 && string(argv[1]) == "run", c = false;

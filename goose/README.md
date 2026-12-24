@@ -10,10 +10,11 @@
 |---|---|
 | `patch.mjs` | 上流への小さな変更 (32 ビットのポインター、スレッド、メモリーの分け方、C コンパイラーへの引数) |
 | `n9process.cpp` `n9progress.cpp` `jit.h` | 差し替え: ほかの命令の起動、進み具合の表示、その場実行 (使わない) |
-| `n9main.h` | `goose x.goose` でそのまま実行する仕組みと、はみ出しの検査の埋め込み |
+| `n9main.h` | `goose x.goose` でそのまま実行する仕組みと、ひな型を作る `goose new`、はみ出しの検査の埋め込み |
 | `rt/` | 作ったプログラムが使う見出しと、neo9 の窓・2D・音を使う `neo9.goose` |
 | `gfx/` | 公式の `gfx` `audio` が使う SDL3 の関数を neo9 の上に作ったもの、Box3D 用の SIMD の見出し |
 | `samples/` | 見本 |
+| `new/` | `goose new` のひな型。`@name@` が、付けた名前に変わる |
 
 ```
 node tools/goose.mjs ../ext ../ext/wsdk/…    例外つきの libc++ とコンパイラーを、まとめて作る (cmake は要らない。Windows でもできる)。下の gooseeh.sh と goose.sh の代わり
