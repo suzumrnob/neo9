@@ -1,3 +1,4 @@
+import fs from'node:fs';
 // 実行: node test/os.test.mjs
 import {boot,cmd,ready,sleep} from './h.mjs';
 let ok=0,ng=0;const m=boot();const T=async(c,want,max)=>{const r=await cmd(m,c,max);const p=want instanceof RegExp?want.test(r):typeof want==='function'?want(r):r===want;if(p)ok++;else{ng++;console.log('NG:',c,'\n  want',String(want),'\n  got ',JSON.stringify(r.slice(0,600)));}return r;};const A=(n,v)=>{if(v)ok++;else{ng++;console.log('NG:',n);}};
@@ -6,7 +7,7 @@ await T('echo a b  c','a b c');await T('echo "a b  c"','a b  c');
 // 入出力の切り替え
 await T('chd /h0/USER','');await T('echo one >f1','');await T('list f1','one');await T('echo two >+f1','');await T('list <f1','one\ntwo');await T('echo three >f1; list f1','three');
 await T('list nofile >>err','');await T('list err',/nofile: ERROR #216 - Path Name Not Found/);
-await T('list nofile','nofile: ERROR #216 - Path Name Not Found');await T('nocmd',/nocmd: ERROR #221 - Module Not Found/);
+await T('list nofile',/^nofile: ERROR #216 - Path Name Not Found\n  その名前のファイルやディレクトリはありません\n  つづりと[^\n]*$/);await T('del nofile',/ERROR #216[^\n]*\n  その名前の/);{const F=fs.readFileSync('sys/errmsg','utf8'),t=[...fs.readFileSync('lib/os9lib.c','utf8').matchAll(/\{(\d+),"([^"]+)"\}/g)].map(x=>x[1]+' '+x[2]);A('番号の説明がそろっている',t.length>20&&t.every(x=>new RegExp('^'+x+'\\n  \\S','m').test(F)));A('説明が画面の幅に入る',F.split('\n').every(l=>[...l].reduce((n,c)=>n+(c.codePointAt(0)>255?2:1),0)<=68));A('説明の大きさ',Buffer.byteLength(F)<8000&&!F.includes('\r'));};await T('nocmd',/nocmd: ERROR #221 - Module Not Found\n  その名前の命令やプログラムはありません/);
 // パイプ
 await T('echo b a >x; echo c >+x; sort x ! count',/2 lines +3 words +6 bytes/);await T('dir /h0/CMDS ! grep "d" ! sort -r ! count',/\d+ lines/);await T('list /h0/SOURCE/shell.c ! list ! list ! list ! count',/lines/);
 await T('echo x ! tee t1 t2 ! list; list t1 t2','x\nx\nx');
