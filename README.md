@@ -257,6 +257,7 @@ fn main() {
 - 公式の部品 `gfx` (3D)、`ui` (窓の部品)、`audio` (音)、`physics` (物理。Box3D) も、そのまま `import` できます。シェーダーは、コンパイルのときに WebGPU 用と WebGL2 用の両方に直され、ブラウザーが WebGPU に対応していれば WebGPU で、なければ WebGL2 で動きます。
 - 公式の見本は、スレッドを使うものも含めて動きます。公式の試験の結果とも比べています。
 - スレッド (`thread_fn`) と `par for` は、コアの数に合わせて本当に同時に動きます。見本は `/h0/PKG/goose/samples/mandel_mt.goose` です。スペースで、手分けと 1 本だけを切りかえて比べられます。
+- にぎやかな見本が 3 つあります。`geese.goose` は 3000 羽のガチョウの群れ、`fireworks.goose` は水に映る花火 (どちらも `par for`)、`marbles.goose` はタイルをスレッドが待ち行列から取って塗るレイトレーシングです。
 - 計算シェーダー (compute shader) は、WebGPU のときに使えます。くわしくは [goose/README.md](goose/README.md)。
 
 ## パソコンのプログラムとのパイプ
