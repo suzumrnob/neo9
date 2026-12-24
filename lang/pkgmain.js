@@ -1,5 +1,5 @@
 // pkg: パッケージ (プログラム、ライブラリー、データ) を取り寄せて入れる。書き方は help pkg、作り方は README
-const R='/h0/PKG',IDX=R+'/.index.json',say=s=>os.print(s+'\n'),bad=s=>{os.eprint('pkg: '+s+'\n');os.exit(0x101);};
+const R='/h0/PKG',IDX=R+'/.index.json',say=s=>os.print(s+'\n'),bad=s=>{os.eprint('pkg: '+s.replace(/\n$/,'')+'\n');os.exit(0x101);};
 const js=(n,quiet)=>{const t=os.text(n);if(t===null)return null;try{return JSON.parse(t);}catch(e){if(quiet)return null;bad(`${n}: neo9.json の書き方の誤り: ${e.message}`);}};
 const NAME=/^[a-z0-9][a-z0-9_-]{0,27}$/,okpath=p=>typeof p==='string'&&p.length<200&&p.split('/').every(x=>x&&x!=='.'&&x!=='..'&&x.length<55&&!/[\x00-\x1f"]/.test(x));
 const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB',width=s=>[...s].reduce((a,c)=>a+(c.codePointAt(0)>=0x1100?2:1),0),pad=(s,n)=>s+' '.repeat(Math.max(1,n-width(s)));
@@ -26,12 +26,12 @@ const mine=new Set(was.out),other=new Map();for(const n of installed())if(n!==m.
 const cmds=[...Object.keys(m.bin||{}),...Object.keys(m.run||{})],outs=[...cmds.map(c=>'/h0/CMDS/'+c),...Object.values(m.install||{}).map(p=>'/h0/'+p)];for(const f of outs)if(!mine.has(f)&&os.exists(f))bad(`${f} は、もうあります (${other.get(f.toLowerCase())||'neo9 のもの'})`);
 for(const n of m.needs||[])need(n,o,stack);
 const D=`${R}/${m.name}`;if(old)wipe(m.name,true);mkdirs(D);let files=[];
-if(w.arc||w.file){const r=os.net({op:'put',dir:D,path:T,key:stack.length});if(r<0)bad(`${m.name}: 書き込めません (${os.errmsg(-r)})`);files=js(T);}
+if(w.arc||w.file){const r=os.net({op:'put',dir:D,path:T,key:stack.length});if(r<0)bad(`${m.name}: 書き込めません\n  ${os.err(-r)}`);files=js(T);}
 else for(const f of m.files||walk(w.dir)){const d=`${D}/${f}`;mkdirs(up(d));if(w.base){os.print(`\r  ${f}\x1b[K`);const r=os.net({op:'get',url:w.base+f.split('/').map(encodeURIComponent).join('/'),path:d,quiet:1});if(r<0){say('');bad(`${f} を取り寄せられません`);}}else{const b=os.read(w.dir+'/'+f);if(!b)bad(`${f} がありません`);os.write(d,b,attr(b));}files.push(f);}
 if(w.base)os.print('\r\x1b[K');const before=new Set(walk(D));os.write(D+'/neo9.json',JSON.stringify(m,null,1)+'\n');const rec={files:[...files,'neo9.json','.files'],out:[],from:w.ext?s:'neo9'};const save=()=>os.write(D+'/.files',JSON.stringify(rec));save();
 for(const b of[].concat(m.build||[])){say('  '+b);os.chdir(D);const st=os.fork('shell',['-c',b]);if(st&255)bad(`${m.name}: 組み立てに失敗しました`);}
 for(const f of walk(D))if(!before.has(f)&&!rec.files.includes(f))rec.files.push(f);save();
-for(const[c,f]of Object.entries(m.bin||{})){const b=os.read(`${D}/${f}`);if(!b)bad(`${f} がありません`);const d='/h0/CMDS/'+c;rec.out.push(d);save();if(b[0]===0&&b[1]===97&&!marked(b)){os.write(R+'/.w.wasm',b);const e=os.fork('fixmod',[R+'/.w.wasm',d]);os.del(R+'/.w.wasm');if(e&255)bad(`${f}: モジュールにできません`);}else{const r=os.write(d,b,0x2f);if(r<0)bad(`${d}: ${os.errmsg(-r)}`);}}
+for(const[c,f]of Object.entries(m.bin||{})){const b=os.read(`${D}/${f}`);if(!b)bad(`${f} がありません`);const d='/h0/CMDS/'+c;rec.out.push(d);save();if(b[0]===0&&b[1]===97&&!marked(b)){os.write(R+'/.w.wasm',b);const e=os.fork('fixmod',[R+'/.w.wasm',d]);os.del(R+'/.w.wasm');if(e&255)bad(`${f}: モジュールにできません`);}else{const r=os.write(d,b,0x2f);if(r<0)bad(`${d}: 書き込めません\n  ${os.err(-r)}`);}}
 for(const[c,l]of Object.entries(m.run||{})){const d='/h0/CMDS/'+c;rec.out.push(d);save();os.write(d,`* ${m.name} (pkg が作ったもの)\nchd ${D}\n${l} $1 $2 $3 $4 $5 $6 $7 $8 $9\n`,0x2f);}
 for(const[f,p]of Object.entries(m.install||{})){const b=os.read(`${D}/${f}`),d='/h0/'+p;if(!b)bad(`${f} がありません`);mkdirs(up(d));rec.out.push(d);save();os.write(d,b,attr(b));}
 os.del(T);say(`${m.name} ${m.version} を入れました`+(old&&old.version!==m.version?` (前は ${old.version})`:''));if(stack.length===1){if(cmds.length&&!m.port)say(`  実行: ${cmds.join('  ')}`);if(m.usage)for(const l of[].concat(m.usage))say('  '+l);}}
@@ -140,6 +140,6 @@ else if(c==='info'){const n=a[0]||bad('名前を書いてください'),h=have(n
 else if(c==='port')port(a,O);
 else if(c==='fetch')fetchrepo(a[0],a[1]);
 else if(c==='new'){const n=a[0];if(!NAME.test(n||''))bad('名前は英小文字、数字、- _ で 28 文字まで');if(os.exists(n))bad(`${n} は、もうあります`);os.mkdir(n);os.write(n+'/neo9.json',JSON.stringify({name:n,version:'1.0',title:'短い説明',author:'あなたの名前',license:'MIT',needs:['cc'],files:[n+'.c'],build:[`cc ${n}.c -o ${n}`],bin:{[n]:n}},null,1)+'\n');os.write(`${n}/${n}.c`,`#include <stdio.h>\n\nint main(void)\n{\n    puts("${n} が動きました");\n    return 0;\n}\n`);say(`${n}/ に neo9.json と ${n}.c を作りました`);say(`  試す:   pkg install ${n}/ ; ${n}`);say(`  配る:   ${n}/ の中身を GitHub のリポジトリーに置くと、だれでも  pkg install 持ち主/リポジトリー  で入れられます`);}
-else if(c==='make'){const d=(a[0]||'').replace(/\/$/,'');if(!d)bad('ディレクトリを書いてください');const m=check(js(d+'/neo9.json'),d);const f=(m.files||walk(d).filter(f=>f!=='neo9.json'&&!/\.n9p$|^\.files$/.test(f)));for(const x of f)if(!os.exists(`${d}/${x}`))bad(`${x} がありません`);const o=a[1]||`${m.name}-${m.version}.n9p`,abs=p=>p[0]==='/'?p:os.cwd()+'/'+p;const r=os.net({op:'make',dir:abs(d),files:['neo9.json',...f.filter(x=>x!=='neo9.json')],path:abs(o)});if(r<0)bad(`${o}: ${os.errmsg(-r)}`);say(`${o}  ${size(r)}  (${f.length+1} ファイル)`);}
+else if(c==='make'){const d=(a[0]||'').replace(/\/$/,'');if(!d)bad('ディレクトリを書いてください');const m=check(js(d+'/neo9.json'),d);const f=(m.files||walk(d).filter(f=>f!=='neo9.json'&&!/\.n9p$|^\.files$/.test(f)));for(const x of f)if(!os.exists(`${d}/${x}`))bad(`${x} がありません`);const o=a[1]||`${m.name}-${m.version}.n9p`,abs=p=>p[0]==='/'?p:os.cwd()+'/'+p;const r=os.net({op:'make',dir:abs(d),files:['neo9.json',...f.filter(x=>x!=='neo9.json')],path:abs(o)});if(r<0)bad(`${o}: 書き込めません\n  ${os.err(-r)}`);say(`${o}  ${size(r)}  (${f.length+1} ファイル)`);}
 else if(where(c)){install(c,O);for(const s of a)install(s,O);}
 else bad(`${c}: 知らない命令か、一覧にない名前です (pkg で使い方、pkg list で一覧)`);

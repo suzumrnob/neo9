@@ -13,7 +13,7 @@ extern void _m2es(int c,const char*m,int l);          // 主なプログラム�
 F int _m2ac;F char**_m2av;
 LF void InOut_Flush_(void);
 F void _m2end(int c){InOut_Flush_();exit(c);}
-LF __attribute__((noinline,cold)) void _m2es(int c,const char*m,int l){static const char*const T[]={"","index out of range","value out of range","no matching CASE label","function ended without RETURN","","divide by zero"};InOut_Flush_();fprintf(stderr,"\n*** %s in %s, line %d\n",T[c],m,l);exit(0x101);}
+LF __attribute__((noinline,cold)) void _m2es(int c,const char*m,int l){static const char*const T[]={"","index out of range","value out of range","no matching CASE label","function ended without RETURN","","divide by zero"},*const J[]={"","配列の範囲の外です。添字と配列の大きさを確かめてください","その型の範囲に入らない値です","CASE に、この値の行がありません\n    ELSE を足すと、残り全部を受けられます","値を返す手続きが、RETURN を通らずに終わりました","","0 で割りました。割る数が 0 にならないか確かめてください"};InOut_Flush_();fprintf(stderr,"\n*** %s in %s, line %d\n%s%s%s",T[c],m,l,*J[c]?"    ":"",J[c],*J[c]?"\n":"");exit(0x101);}
 #endif
 F __attribute__((noinline,cold)) void _m2e(int c,int l){_m2es(c,_m2nm[l/1000000],l%1000000);__builtin_unreachable();}
 F inline int _ix(int i,int n,int l){if((u32)i>=(u32)n)_m2e(1,l);return i;}
