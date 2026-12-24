@@ -4,7 +4,7 @@
 static int echo,stop=1,inter,last;static char cwd[256];
 static int bg[64],nbg;
 static void onsig(int s){(void)s;}
-static void err(int e){if(e<0)e=-e;if(e){const char*m=errmsg(e);fprintf(stderr,*m=='U'&&e<200?"ERROR #%d\n":"ERROR #%d - %s\n",e,m);}}
+static void err(int e){if(e<0)e=-e;if(!e)return;const char*m=errmsg(e),*h;if(*m=='U'&&e!=E_UnkSvc){fprintf(stderr,"ERROR #%d (プログラムが %d を返して終わりました。0 以外は失敗の印です)\n",e,e);return;}fprintf(stderr,"ERROR #%d - %s\n",e,m);h=errhint(e);if(*h)fprintf(stderr,"  %s\n",h);}
 // ----- 語 -----
 #define MAXW 512
 typedef struct{char*w[MAXW];int n;char*in,*out,*er;int app,mem;}Cmd;
