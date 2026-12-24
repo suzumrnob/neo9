@@ -1,0 +1,11 @@
+PROCEDURE hue
+(* fountain.goose の部品 (BASIC09): 時刻 t から色を決める
+(* run: basic09 -sub hue.b09 -o /h0/CMDS/hue ; goose /h0/PKG/goose/samples/fountain.goose
+PARAM t:REAL; rgb:INTEGER
+DIM r,g,b:INTEGER
+(* 128 と 127 を変えると、色合いが変わる (合わせて 255 まで)
+r=FIX(128+127*SIN(t))
+g=FIX(128+127*SIN(t+2.1))
+b=FIX(128+127*SIN(t+4.2))
+rgb=r*65536+g*256+b
+END

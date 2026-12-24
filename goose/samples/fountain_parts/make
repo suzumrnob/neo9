@@ -1,0 +1,5 @@
+* fountain.goose の部品を作り、/h0/CMDS に入れる
+cc -sub /h0/PKG/goose/samples/fountain_parts/spray.c -o /h0/CMDS/spray
+basic09 -sub /h0/PKG/goose/samples/fountain_parts/hue.b09 -o /h0/CMDS/hue
+m2 /h0/PKG/goose/samples/fountain_parts/Rose.mod
+copy /h0/PKG/goose/samples/fountain_parts/Rose /h0/CMDS/Rose

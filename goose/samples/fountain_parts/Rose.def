@@ -1,0 +1,4 @@
+DEFINITION MODULE Rose;
+(* fountain.goose の部品 (Modula-2)。中身は Rose.mod *)
+PROCEDURE Point(petals, t: REAL; VAR x, y: REAL);
+END Rose.
