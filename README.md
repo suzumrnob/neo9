@@ -264,6 +264,18 @@ fn main() {
 - にぎやかな見本が 3 つあります。`geese.goose` は 3000 羽のガチョウの群れ、`fireworks.goose` は水に映る花火 (どちらも `par for`)、`marbles.goose` はタイルをスレッドが待ち行列から取って塗るレイトレーシングです。
 - 計算シェーダー (compute shader) は、WebGPU のときに使えます。くわしくは [goose/README.md](goose/README.md)。
 
+### ほかの言語の部品を呼ぶ
+
+C、C++、BASIC09、Modula-2 で作った部品のモジュールを、Goose から「モジュール名.関数名」で呼べます。
+
+```
+extern fn add(a: i32, b: i32) -> i32 = "calc.add";              // C、C++   (cc -sub calc.c)
+extern fn grade(score: f64, rank: i32&) = "basic09:grade.grade"; // BASIC09  (basic09 -sub grade.b09)
+extern fn Gcd(a: i32, b: i32) -> i32 = "modula2:Numbers.Gcd";    // Modula-2 (m2 Numbers.mod)
+```
+
+同じモジュールの関数が多いときは、`extern "calc" { fn add(a: i32, b: i32) -> i32; ... }` とまとめて書けます。モジュールはプログラムとは別のファイルのままで、始まるときにつながるので、部品だけを作り直せます。4 つの言語を使う見本が `/h0/PKG/goose/samples/mix` にあります。渡し方の決まりは [goose/README.md](goose/README.md) に。
+
 ## パソコンのプログラムとのパイプ
 
 neo9 のパイプに、パソコンのプログラムをつなげます。標準入力、標準出力、エラー出力どうしがつながるので、1 行の中で行って戻ることもできます。
