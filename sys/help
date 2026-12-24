@@ -6,6 +6,7 @@
 シェル     chd  chx  pd  ex  i=/w1  * メモ
 遊び       bench  mandel  plot fsin
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
+テスト     prove  (help prove)
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
 3D         help g3  help gl  help webgpu
@@ -223,12 +224,29 @@ goose format プログラム.goose           書き方をそろえる
   見本   goose /h0/PKG/goose/samples/swarm.goose    (公式の見本は samples/official)
          goose /h0/PKG/goose/samples/mandel_mt.goose    (スレッド。par for で手分けして計算)
          にぎやかなもの (スレッドを使う): geese.goose (ガチョウの群れ)  fireworks.goose (花火)  marbles.goose (ガラス玉)
-  ほかの言語の部品 (モジュール) を呼ぶ:   extern fn add(a: i32, b: i32) -> i32 = "calc.add";
-         C と C++ は "calc.add" (cc -sub)、BASIC09 は "basic09:calc.calc" (basic09 -sub)、Modula-2 は "modula2:Calc.Add" (m2)
+  import testing;   テストを書く (help prove)
+  ほかの言語の部品 (モジュール) を呼ぶ:   extern "calc" { fn add(a: i32, b: i32) -> i32; }
+         C と C++ は "calc" (cc -sub)、BASIC09 は "basic09:calc" (basic09 -sub)、Modula-2 は "modula2:Calc" (m2)
+  公式の形の部品を使う:   import mylib from "../mylib";    import mylib from "joe/mylib@v2";  (GitHub)
          見本   「プログラム」の一覧の fountain.goose (光の噴水) と mix/mix.goose。端末からは
                 shell </h0/PKG/goose/samples/fountain_parts/make ; goose /h0/PKG/goose/samples/fountain.goose
                  shell </h0/PKG/goose/samples/graph_parts/make ; goose /h0/PKG/goose/samples/graph.goose  (式のグラフ。help pkg の pkg port)
   遊ぶ   pkg goosegames   →  minicraft   minidoom
+@prove
+prove [-v] [ファイルかディレクトリー ...]   テストをまとめて動かす。何も書かなければ test/ の中を全部
+  -v        テストの出力も全部見る
+  -e 命令   その命令で動かす:  prove -e shell mytest
+  Goose のテストの書き方 (ファイルは test/ に置く)
+    import testing;
+    fn main() {
+        describe("add") {
+            test("two numbers") { expect(add(2, 3)).to_equal(5); };
+        };
+        done_testing();
+    }
+  確かめ方   to_equal  to_be_close_to (小数)  to_be_greater_than  to_be_less_than  to_contain
+  ほかの言語でも、ok 1 - 名前 (だめなら not ok) と、最後に 1..個数 を出せば使えます (TAP という決まり)
+  見本   shell </h0/PKG/goose/samples/mix/make ; prove -v /h0/PKG/goose/samples/mix/test
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
   pkg list             一覧
@@ -242,7 +260,7 @@ goose format プログラム.goose           書き方をそろえる
   pkg install mine/    試しに入れる
   pkg make mine        1 つのファイル mine-1.0.n9p にまとめる
   pkg port 持ち主/リポジトリー    neo9 用でない C のソースを、部品モジュールと Goose の宣言にする
-     例   pkg port codeplea/tinyexpr    →  Goose で  import tinyexpr;  と書いて使う
+     例   pkg port codeplea/tinyexpr    →  Goose で  import tinyexpr from "/h0/PKG/tinyexpr";  と書いて使う
      使うファイルを選ぶ   pkg port nothings/stb stb_perlin.h -n perlin
      自分の .c も足す     pkg port codeplea/tinyexpr my.c
      向くのは、ファイルの少ない C のライブラリーです。C++ のクラスや、関数を渡す関数はつなげません
