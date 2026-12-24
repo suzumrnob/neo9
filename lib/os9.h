@@ -70,7 +70,8 @@ enum{SS_Opt=0,SS_Ready=1,SS_Size=2,SS_EOF=6,SS_FD=15,SS_Attr=28,SS_Fg=64};
 enum{S_Kill=0,S_Wake=1,S_Abort=2,S_Intrpt=3};
 enum{E_PthFul=200,E_BPNum=201,E_BMode=203,E_BMID=205,E_MemFul=207,E_UnkSvc=208,E_EOF=211,E_FNA=214,E_BPNam=215,E_PNNF=216,E_CEF=218,E_MNF=221,E_IPrcID=224,E_NoChld=226,E_BTyp=249,E_Signal=255};
 // ----- neo9 の小道具 -----
-const char*errmsg(int e);                                       // エラー番号の説明
+const char*errmsg(int e);                                       // エラー番号の名前
+const char*errhint(int e);                                      // その日本語の説明 (/h0/SYS/errmsg)。なければ空
 __attribute__((noreturn)) void die(int e,const char*what);                      // 「ERROR #216 - ...」を出して終わる
 typedef struct{int y,mo,d,h,mi,s,wd;}Tm;void timeof(double ms,Tm*t);
 int dwidth(const char*s);                                       // 画面での幅 (全角は 2)
