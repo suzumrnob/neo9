@@ -1,0 +1,40 @@
+# 1 行が 1 小節。左がコード、右が旋律 (音の名前と高さ:拍数。r は休み、~ は前の音からの続き)
+title Makin' Whoopee
+by ドナルドソン
+key F
+tempo 116
+feel swing
+db 0.5
+
+F Gbdim         | A4:2 ~A4:0.5 C4:0.5 D4:0.5 C4:0.5
+Gm7 C7          | Bb4:2 ~Bb4:0.5 C4:0.5 D4:0.5 C4:0.5
+Cm7 F7          | C5:2 ~C5:0.5 F4:0.5 G4:0.5 F4:0.5
+Bb Eb7          | C5:2 ~C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5
+F Dm7           | A4 A4 ~A4:0.5 C4:0.5 D4:0.5 C4:0.5
+Db7 C7          | Ab4 Ab4 ~Ab4:0.5 Gb4:0.5 G4:0.5 Ab4:0.5
+F Dm7           | A4 F4:3
+Gm7 C7          | ~F4:2 r:0.5 C4:0.5 D4:0.5 C4:0.5
+F Gbdim         | A4:2 ~A4:0.5 C4:0.5 D4:0.5 C4:0.5
+Gm7 C7          | Bb4:2 ~Bb4:0.5 C4:0.5 D4:0.5 C4:0.5
+Cm7 F7          | C5:2 ~C5:0.5 F4:0.5 G4:0.5 F4:0.5
+Bb Eb7          | C5:2 ~C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5
+F Dm7           | A4 A4 ~A4:0.5 C4:0.5 D4:0.5 C4:0.5
+Db7 C7          | Ab4 Ab4 ~Ab4:0.5 Gb4:0.5 G4:0.5 Ab4:0.5
+F               | A4 F4:3
+F               | ~F4:2 r:2
+Am7b5 D7b9      | C5:0.5 Eb5 C5:0.5 Eb5 C5
+Gm7             | Bb4 Bb4:3
+Bbm7 Eb7        | Bb4:0.5 Db5 Bb4:0.5 Db5 Bb4
+F               | A4:4
+Am7b5 D7b9      | C5:0.5 Eb5 C5:0.5 Eb5 C5
+Gm7             | Bb4 Bb4:3
+Bbm7 Eb7        | Bb4:0.5 Db5 Bb4:0.5 Db5 Bb4
+Am7 D7 Gm7 C7   | A4:2 ~A4:0.5 C4:0.5 D4:0.5 C4:0.5
+F Gbdim         | A4:2 ~A4:0.5 C4:0.5 D4:0.5 C4:0.5
+Gm7 C7          | Bb4:2 ~Bb4:0.5 C4:0.5 D4:0.5 C4:0.5
+Cm7 F7          | C5:2 ~C5:0.5 F4:0.5 G4:0.5 F4:0.5
+Bb Eb7          | C5:2 ~C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5
+F Dm7           | A4 A4 ~A4:0.5 C4:0.5 D4:0.5 C4:0.5
+Db7 C7          | Ab4 Ab4 ~Ab4:0.5 Gb4:0.5 G4:0.5 Ab4:0.5
+F               | A4 F4:3
+F               | ~F4:2 r:2

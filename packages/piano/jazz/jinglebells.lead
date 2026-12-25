@@ -1,0 +1,40 @@
+# 1 行が 1 小節。左がコード、右が旋律 (音の名前と高さ:拍数。r は休み、~ は前の音からの続き)
+title ジングルベル (ジャズ版)
+by ピアポント
+key G
+tempo 196
+feel swing
+db -2
+
+G           | D4 B4 A4 G4
+G           | D4:2 r:1 D4:0.5 D4:0.5
+G G7        | D4 B4 A4 G4
+C           | E4:2 r:1 E4
+Am7         | E4 C5 B4 A4
+D7          | Gb4:2 r:1 Gb4
+Am7 D7      | D5 D5 C5 A4
+G           | B4:2 r:1 D4
+G           | D4 B4 A4 G4
+G           | D4:2 r:1 D4
+G G7        | D4 B4 A4 G4
+C           | E4:2 r:1 E4
+Am7         | E4 C5 B4 A4
+G/D E7      | D5 D5 D5:1.5 D5:0.5
+Am7 D7      | E5 D5 C5 A4
+G D7        | G4:2 D5:2
+G           | B4 B4 B4:2
+G           | B4 B4 B4:2
+G Em7       | B4 D5 G4:1.5 A4:0.5
+Dm7 G7      | B4:2 ~B4 r:1
+C           | C5 C5 C5:1.5 C5:0.5
+G E7        | C5 B4 B4 B4:0.5 B4:0.5
+A7          | B4 A4 A4 B4
+Am7 D7      | A4:2 D5:2
+G           | B4 B4 B4:2
+G           | B4 B4 B4:2
+G Em7       | B4 D5 G4:1.5 A4:0.5
+Dm7 G7      | B4:2 ~B4:2
+C Dbdim     | C5 C5 C5:1.5 C5:0.5
+G/D E7      | C5 B4 B4 B4:0.5 B4:0.5
+Am7 D7      | D5 D5 C5 A4
+G           | G4:3 D4

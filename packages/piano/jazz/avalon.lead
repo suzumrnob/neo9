@@ -1,0 +1,40 @@
+# 1 行が 1 小節。左がコード、右が旋律 (音の名前と高さ:拍数。r は休み、~ は前の音からの続き)
+title Avalon
+by ローズ
+key F
+tempo 224
+feel swing
+db -2.5
+
+Gm7             | G4:2 A4:2
+C7              | Bb4:2 C5:2
+Gm7             | Bb4 A4 G4:2
+C7              | ~G4:2 C4:2
+F               | F4:4
+F               | ~F4:2 G4:2
+F               | A4:4
+F               | ~A4:2 C4:2
+C7              | E4:2 F4:2
+Gm7 C7          | G4:2 F4:2
+C7              | E4 D4 C4:2
+C7              | ~C4:2 D4:2
+F               | A4:4
+F               | ~A4:2 D4:2
+F               | A4:4
+F               | ~A4:2 D4:2
+D7              | A4:2 Bb4:2
+D7              | C5:2 D5:2
+D7              | C5 Bb4 A4:2
+D7              | ~A4:2 D4:2
+Gm7             | G4:4
+Gm7 D7          | ~G4:2 A4:2
+Gm7             | Bb4:4
+Gm7             | ~Bb4 r:1 D4:2
+F               | C4:2 F4:2
+F               | A4:2 C5:2
+D7              | E5 D5 E5:2
+D7              | ~E5 r:1 D5:2
+Gm7             | Bb4:4
+C7              | A4:4
+F               | F4:4
+F               | ~F4:3 r:1

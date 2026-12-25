@@ -1,0 +1,40 @@
+# 1 行が 1 小節。左がコード、右が旋律 (音の名前と高さ:拍数。r は休み、~ は前の音からの続き)
+title Limehouse Blues
+by ブラハム
+key Ab
+tempo 208
+feel swing
+db -2
+
+Db7             | F4 G4 Ab4 F4
+Db7             | ~F4 G4:2 Ab4
+Db7             | F4 G4 Ab4 F4
+Db7             | ~F4:4
+Bb7             | F4 G4 Ab4 F4
+Bb7             | ~F4 G4:2 Ab4
+Bb7             | F4 G4 Ab4 F4
+Bb7             | ~F4:4
+Ab              | Eb4 F4 G4 Ab4
+Ab              | ~Ab4 Bb4:2 B4
+C7              | C5 B4 Bb4 Ab4
+Fm7             | ~Ab4:4
+Bb7             | F4 G4 Ab4 A4
+Bb7             | ~A4 Bb4:2 C5
+Eb7             | Bb4 A4 Ab4 G4
+Eb7             | ~G4:4
+Db7             | F4 G4 Ab4 F4
+Db7             | ~F4 G4:2 Ab4
+Db7             | F4 G4 Ab4 F4
+Db7             | ~F4:4
+Bb7             | Ab4 Bb4 C5 Ab4
+Bb7             | ~Ab4 Bb4:2 C5
+Bb7             | Ab4 Bb4 C5 Ab4
+Bb7             | ~Ab4:4
+Ab              | Eb5 D5 Eb5 F5
+F7              | ~F5 Eb5:2 C5
+Bbm7            | Db5 C5 Db5 Bb4
+Bbm7            | ~Bb4:4
+Bbm7            | Db5 C5 Db5 Eb5
+Eb7             | ~Eb5 C5:2 Bb4
+Ab              | Ab4 Ab4 Ab4 Ab4
+Ab              | ~Ab4:4

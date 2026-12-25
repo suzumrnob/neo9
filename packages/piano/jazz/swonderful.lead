@@ -1,0 +1,40 @@
+# 1 行が 1 小節。左がコード、右が旋律 (音の名前と高さ:拍数。r は休み、~ は前の音からの続き)
+title 'S Wonderful
+by ガーシュウィン
+key Eb
+tempo 192
+feel swing
+db -2
+
+Eb              | Bb4:1.5 Bb4:0.5 G4:2
+Eb              | ~G4:4
+Edim            | Bb4:1.5 Bb4:0.5 G4:2
+Edim            | ~G4:4
+Fm7             | Bb4:1.5 Bb4:0.5 G4:2
+Fm7 Bb7         | ~G4:2 Bb4:2
+Eb C7b9         | Eb4:4
+F7 Bb7          | ~Eb4:3 r:1
+Eb              | Bb4:1.5 Bb4:0.5 G4:2
+Eb              | ~G4:4
+Edim            | Bb4:1.5 Bb4:0.5 G4:2
+Edim            | ~G4:4
+Fm7             | Bb4:1.5 Bb4:0.5 G4:2
+Fm7 Bb7         | ~G4:2 Bb4:2
+Eb              | C5:4
+Eb Am7b5        | ~C5:2 Eb5:2
+G/D             | D5:4
+D7              | r:1 D5 D5 D5
+G               | E5:1.5 D5:0.5 D5:2
+Am7 D7          | ~D5:4
+G7              | r:1 D5 D5 D5
+G7              | D5 D5 D5 D5
+F7              | D5:1.5 C5:0.5 C5:2
+Bb7             | ~C5:2 B4:2
+Eb              | Bb4:1.5 Bb4:0.5 G4:2
+Eb              | ~G4:4
+Cm7 F7          | Eb5:1.5 Eb5:0.5 C5:2
+Cm7 F7          | ~C5:4
+Fm7 C7b9        | r:0.5 Eb5:1.5 Ab4 G4
+Fm7 Bb7         | Bb4:2 G4:2
+Eb              | Eb4:4
+Eb              | ~Eb4:3 r:1

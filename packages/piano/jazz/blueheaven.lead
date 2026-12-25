@@ -1,0 +1,40 @@
+# 1 行が 1 小節。左がコード、右が旋律 (音の名前と高さ:拍数。r は休み、~ は前の音からの続き)
+title My Blue Heaven
+by ドナルドソン
+key Eb
+tempo 176
+feel swing
+db -1.5
+
+Eb              | C5:4
+Eb              | ~C5 Eb4 G4:0.5 Bb4:0.5 C5
+Eb              | Bb4:4
+C7              | ~Bb4 Bb3 C4:0.5 Eb4:0.5 G4
+F7              | F4:4
+Fm7 Bb7         | G4:4
+Eb              | F4 Eb4 ~Eb4:2
+Fm7 Bb7         | r:1 G4 Bb4:0.5 C5:0.5 Eb5
+Eb              | C5:4
+Eb              | ~C5 Eb4 G4:0.5 Bb4:0.5 C5
+Eb              | Bb4:4
+C7              | ~Bb4 Bb3 C4:0.5 Eb4:0.5 G4
+F7              | F4:4
+Fm7 Bb7         | G4:4
+Eb              | F4 Eb4 ~Eb4:2
+Bbm7 Eb7        | r:1 Eb5 Eb5 Eb5
+Ab              | Eb5 D5 D5 C5
+C7              | C5 Bb4 Bb4 C5
+Fm7             | Bb4 Ab4 C5:2
+Fm7             | ~C5:3 D5
+Bb7             | Bb4 Bb4 C5 Bb4
+Bb7             | Bb4 Ab4 Ab4 Bb4
+Eb Edim         | Ab4 G4 Bb4:2
+Fm7 Bb7         | ~Bb4 G4 Bb4:0.5 C5:0.5 Eb5
+Eb              | C5:4
+Eb              | ~C5 Eb4 G4:0.5 Bb4:0.5 C5
+Eb              | Bb4:4
+C7              | ~Bb4 Bb3 C4:0.5 Eb4:0.5 G4
+F7              | F4:4
+Fm7 Bb7         | G4:4
+Eb              | F4 Eb4 ~Eb4:2
+Eb              | r:4
