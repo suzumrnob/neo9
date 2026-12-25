@@ -1,2 +1,6 @@
 * /h0/startup : neo9 が起動したときに実行される手続きファイル
-* 行の始めが * ならメモ。好きな命令を書き足せます
+* 行の始めが * ならメモ。好きな命令を書き足せます (help startup)
+* 12 月 25 日は、サンタとトナカイ
+atdate 12/25 fly santa -m "Merry Christmas!" &
+* ほかの日は、起動のたびに次の絵
+atdate -not 12/25 every fly -next &

@@ -10,6 +10,7 @@
 Ruby       mruby  mirb  (help mruby)
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
+起動と飾り help startup  fly  atdate  every
 3D         help g3  help gl  help webgpu
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
@@ -78,6 +79,40 @@ procs   動いているプロセス
 kill 番号...   プロセスを止めます。
 @setpr
 setpr 番号 優先度   優先度の記録だけを変えます (割り当てはブラウザーが決めます)。
+@startup autorun autoexec
+/h0/startup に書いた命令が、起動したときに 1 回だけ動きます。
+  直し方   右の「ファイル」の板で /h0/startup を開いて、書き変えて保存
+  その日だけ              atdate 12/25 fly santa &
+  ほかの日は毎回ちがう絵  atdate -not 12/25 every fly -next &
+  * で始まる行はメモです。最後の & で、待たずに使えます。
+  何も出したくないときは、行の始めに * を付けてください。
+  くわしくは  help atdate  help every  help fly
+@fly
+fly 絵 [-m 言葉] [-t 秒]    端末の上を、数秒だけ絵が流れます
+fly -next [絵...]          呼ぶたびに、次の絵に入れ替わります
+  絵   santa (サンタとトナカイ)  geese (ガチョウ)  sakura (桜)
+       hanabi (花火)  balloon (風船)  snow (雪)
+  自分の絵   fly neko.png           背景の透けた PNG がきれいです
+             fly -next /h0/USER/E   ディレクトリの中の絵を順に
+  言葉       fly santa -m "Merry Christmas!"   サンタが旗を引きます
+  流れている間も、キーとマウスはいつもどおり使えます。
+  作り方     gfx_open の代わりに gfx_overlay を使います (help gfx)。
+             見本  Goose の fly_ufo.goose  Ruby の fly_fish.rb
+@atdate
+atdate [-not] 日付 命令...   その日だけ、命令を動かします
+  12/25          12 月 25 日 (毎年)       2026/12/25   その年だけ
+  12/24-12/26    その間 (年をまたげます)   12/*         12 月の間
+  sat,sun        土曜と日曜 (土,日 でも)   */1          毎月 1 日
+  -not           その日でなければ動かす
+  -d 12/25       今日を 12/25 と思って試す
+                 atdate -d 12/25 12/25 fly santa
+  日付が合わないときは、何もせずに終わります。
+@every
+every 命令...           呼ばれるたびに動かします
+every day 命令...       1 日に 1 回 (week 週に、month 月に)
+every 3 命令...         3 回に 1 回
+  startup に書くと「起動のたび」「その日の初めの起動だけ」になります。
+  前に動かした日は /h0/SYS/every.last に書いてあります。
 @sleep
 sleep 秒
 @spin
@@ -145,6 +180,9 @@ time 命令 [引数...]   命令を実行して、かかった時間を出しま
   Ruby      require "gfx"          Gfx.line(0, 0, 100, 50)
 使える手続きの一覧は  list /h0/DEFS/gfx.h
 色は 0xRRGGBB。gfx_show で出すと、1 秒に 60 回の動く絵になります。
+gfx_open の代わりに gfx_overlay() なら、端末の上に透けた絵を重ねます。
+  gfx_clear(-1) で透明に戻し、gfx_show で出します。キーとマウスは端末に届きます。
+  大きさは gfx_width と gfx_height、細かさは gfx_unit (見本  /h0/SOURCE/fly.c)
 @snd
 音。中身は 1 つのモジュール snd で、書き方は gfx と同じです (list /h0/DEFS/snd.h)。
   snd_tone(0, 440, 200)       チャンネル 0 で 440 Hz を 200 ミリ秒
@@ -244,6 +282,7 @@ goose format プログラム.goose           書き方をそろえる
          にぎやかなもの (スレッドを使う): geese.goose (ガチョウの群れ)  fireworks.goose (花火)  marbles.goose (ガラス玉)
   窓や GPU の見本: gfx_life  snd_box  sdl_snake  gl_waves  webgpu_galaxy  qt_calc
          goose /h0/PKG/goose/samples/gfx_life.goose  のように動かします
+  端末の上を飛ぶ絵の見本: fly_ufo.goose (help fly)
   import qt;     ボタンや入力らんのある窓 (help qt)
   import testing;   テストを書く (help prove)
   ほかの言語の部品 (モジュール) を呼ぶ:   extern "calc" { fn add(a: i32, b: i32) -> i32; }
@@ -297,6 +336,7 @@ prove [-v] [ファイルかディレクトリー ...]   テストをまとめて
     mruby /h0/PKG/mruby/samples/hello.rb            ファイルを動かす
     同じ場所に  gfx_clock.rb  snd_piano.rb  sdl_blocks.rb  gl_cube.rb
                 webgpu_sparks.rb  qt_todo.rb (窓、音、GPU、Qt)
+                fly_fish.rb (端末の上を泳ぐ魚。help fly)
   使えるもの   require "gfx"  "snd"  "g3"  "sdl2"  "opengl"  "webgpu"  "qt"
     それぞれの説明は  help gfx  help sdl  help gl  help webgpu  help qt
     prove -v /h0/PKG/mruby/samples/test             テスト
