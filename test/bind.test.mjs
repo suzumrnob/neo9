@@ -10,6 +10,8 @@ const until=async(f,t=8000)=>{for(const e=Date.now()+t;Date.now()<e;){if(f())ret
 const colors=()=>{const u=new Uint32Array(win.o.buffer),s=new Set();for(let i=0;i<u.length;i+=3)s.add(u[i]);return s.size;};
 const key=(a,b=a)=>win.push(1,a,b,0),click=(x,y)=>{win.push(5,x,y,1);win.push(6,x,y,1);};
 const show=async(f,title,few,act)=>{win=null;const d=X==='mruby'?'packages/mruby/samples/':'goose/samples/';put(f,fs.readFileSync(new URL('../'+d+f,import.meta.url)));m.key(0,X+' '+f+'\r');await until(()=>win?.n>12,40000);A(f+' の窓',win?.n>12&&win.title.startsWith(title),win?.title+' '+m.text().slice(-600));if(!win?.o)return;await until(()=>colors()>=few);A(f+' の絵',colors()>=few,colors());if(act)await act();m.wclose(win);const e=await ready(m,0,8000);A(f+' が終わる',e,m.text().slice(-300));const last=m.text().split('$ '+X+' '+f).at(-1);A(f+' にまちがいや警告がない',!/ERROR #|warning:|trace/.test(last),last);if(!e){m.key(0,'\x03');await ready(m,0,3000);}};
+// 端末の上に重ねる見本: 端末がなければ知らせ、あれば自分で終わる
+{const f=what==='rb'?'fly_fish.rb':'fly_ufo.goose',c=X+' /h0/PKG/'+X+'/samples/'+f;await T(c,/端末の画面がない/,60000);win=null;m.ui.glass=()=>400|300<<16;m.key(0,c+'\r');await until(()=>win?.n>30,40000);A(f+' の絵',win?.w===400&&win.n>30&&colors()>=4,win&&win.w+' '+win.n+' '+colors());A(f+' が自分で終わる',await ready(m,0,12000),m.text().slice(-300));A(f+' にまちがいがない',!/ERROR #|trace|warning:/.test(m.text().split('$ '+c).at(-1)));delete m.ui.glass;}
 if(what==='rb'){
 await T('mruby /h0/PKG/mruby/samples/qt_todo.rb',/Qt が入っていません。先に  pkg qt  で入れてください/);
 await show('gfx_clock.rb','',4);await show('snd_piano.rb','',3);await show('sdl_blocks.rb','Ruby と SDL2',6);

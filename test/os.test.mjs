@@ -43,6 +43,12 @@ await T('echo '+'x'.repeat(100)+'\x1b[H\x1b[F'+'\x7f'.repeat(98),/xx$/);
 // build
 m.key(0,'build bb\r');await sleep(60);m.key(0,'line1\rline2\r\r');await T('list bb','line1\nline2');
 // 端末を増やす
+// 日付で動く命令、間をあけて動く命令
+for(const[c,w]of[['atdate -d 12/25 12/25 echo yes','yes'],['atdate -d 12/24 12/25 echo yes',''],['atdate -d 1/2 12/28-1/3 echo yes','yes'],['atdate -d 12/27 12/28-1/3 echo yes',''],['atdate -d 2026/12/26 sat,sun echo yes','yes'],['atdate -d 2026/12/25 土,日 echo yes',''],['atdate -d 2026/12/28 fri-mon echo yes','yes'],['atdate -d 5/1 */1 echo yes','yes'],['atdate -d 5/2 */1 echo yes',''],['atdate -d 12/9 12/* echo yes','yes'],['atdate -not -d 12/9 12/25 echo yes','yes'],['atdate -d 2026/12/25 2025/12/25 echo yes',''],['atdate -d 12/25 12/25 "echo a; echo b"','a\nb'],['atdate -d 12/25 12/25 echo "x  y;z"','x  y;z'],['every echo hi','hi'],['every day echo d','d'],['every day echo d',''],['every week echo d','d'],['every 3 echo t','t'],['every 3 echo t',''],['every 3 echo t',''],['every 3 echo t','t']])await T(c,w);
+await T('atdate 13/1 echo',/月は 1 から 12 です/);await T('atdate 2/30 echo',/その日はありません/);await T('atdate 12/25',/動かす命令を書いてください/);await T('every day',/動かす命令を書いてください/);await T('fly zzz',/zzz という絵はありません/);await T('fly santa','');await T('fly -next geese snow; list /h0/SYS/fly.last','geese');await T('fly -next geese snow; list /h0/SYS/fly.last','snow');await T('fly -next geese snow; list /h0/SYS/fly.last','geese');
+// startup は起動して初めの 1 回だけ。書き変えたものは、新しい版でも残る
+{const put=s=>m.put('/h0/startup',new TextEncoder().encode(s)),get=()=>new TextDecoder().decode(m.get('/h0/startup'));put('echo BOOT\n');m.install();A('startup を上書きしない',get()==='echo BOOT\n');m.booted=false;m.resize(3,60,20);m.start(3);await ready(m,3);A('startup が動く',/BOOT/.test(m.text(3)),m.text(3));m.key(3,'exit\r');await sleep(300);const n=m.text(3).split('BOOT').length;m.start(3);await ready(m,3);A('足した端末では動かない',m.text(3).split('BOOT').length===n,m.text(3));m.key(3,'exit\r');
+put('* /h0/startup : neo9 が起動したときに実行される手続きファイル\n* 行の始めが * ならメモ。好きな命令を書き足せます\n');m.install();A('前の版の初めの startup は新しくする',/atdate 12\/25 fly santa/.test(get()),get());}
 m.resize(1,60,20);m.start(1);A('2 つ目の端末',await ready(m,1));m.key(1,'echo second\r');await sleep(100);A('2 つ目の表示',/second/.test(m.text(1)));await T('echo to1 >/w1','');A('別の端末へ',/to1/.test(m.text(1)));
 // たくさん
 await T('mandel -p 8',/8 processes/,30000);await T('help dir',/dir/);

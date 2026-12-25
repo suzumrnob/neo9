@@ -5,6 +5,12 @@ const T=async(c,want,max=60000)=>{const r=await cmd(m,c,max);const p=want instan
 const put=(n,s)=>m.put('/h0/USER/'+n,enc.encode(s));let win=null,ends=[],snd=[],paints=0;
 m.ui={open(w){win=w;w.o=new Uint8Array(w.w*w.h*4);},paint(w){if(w.grab(w.o))paints++;},end(w,x){w.grab(w.o);ends.push(x);}};m.onmsg=x=>{if(x.t==='snd')snd.push(x);};const px=(x,y)=>{const i=(y*win.w+x)*4;return win.o[i]<<16|win.o[i+1]<<8|win.o[i+2];};
 await ready(m);await T('chd /h0/USER','');
+// 端末の上に重ねる絵: 大きさは端末と同じ、clear(-1) で透明、半分透けた所の色は薄まらない
+put('ov.c',String.raw`#include <gfx.h>
+int main(){if(gfx_overlay()<0){puts("なし");return 0;}printf("%d %d %g\n",gfx_width(),gfx_height(),gfx_unit());for(int i=0;i<6;i++){gfx_clear(-1);gfx_color(0xff8040);gfx_bar(10,10,20,20);gfx_alpha(128);gfx_bar(40,10,20,20);gfx_alpha(255);gfx_show();}gfx_close();return 0;}`);
+await T('cc ov.c -o ov','');await T('ov','なし');m.ui.glass=()=>300|200<<16;m.ui.dpr=()=>1.25;await T('ov','375 250 1.25');
+{const q=(x,y)=>[...win.o.subarray((y*win.w+x)*4,(y*win.w+x)*4+4)].join();const a=(n,v,w)=>{if(v===w)ok++;else{ng++;console.log('NG:',n,v,w);}};a('透明',q(0,0),'0,0,0,0');a('濃い所',q(15,15),'255,128,64,255');a('半分透けた所',q(45,15),'255,128,64,128');}
+await T('fly snow -t 1','');{let k=0;for(let i=3;i<win.o.length;i+=4)k+=win.o[i]>0;ok+=win.w===375;}win=null;delete m.ui.glass;
 put('a.c',String.raw`#include <gfx.h>
 int n(int x0,int y0,int x1,int y1,int c){int k=0;for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++)k+=gfx_pget(x,y)==c;return k;}
 int main(){gfx_open("試験",200,150);gfx_clear(0x102030);printf("%06x %d %d %d\n",gfx_pget(5,5),gfx_pget(-1,0),gfx_width(),gfx_height());
