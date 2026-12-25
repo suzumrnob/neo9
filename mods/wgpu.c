@@ -29,7 +29,10 @@ static void put(void*p){if(!p)return;struct Blk*b=(struct Blk*)p-1;b->next=mfree
 #define zero(p,n) __builtin_memset(p,0,n)
 static WGPUStringView sv(const char*s,u32 n){WGPUStringView v={s,n};return v;}
 // 使い方の間違いの知らせ。受け取る関数がなければ、端末に出す
-static void errs(void){int n=__atomic_load_n(&H.en,__ATOMIC_SEQ_CST);if(n==H.eseen)return;H.eseen=n;static int in;if(in)return;in=1;if(ucb.callback)ucb.callback((WGPUDevice const*)&dev,(WGPUErrorType)H.ekind,sv(H.e,H.elen),ucb.userdata1,ucb.userdata2);else{say("wgpu: ",6);say(H.e,H.elen);say("\n",1);}in=0;}
+static void errs(void);static int keepe;static u32 kept;static char keptm[2048];
+// neo9_error: 初めに呼ぶと、まちがいを端末に出さずに覚えるようになる。あれば out に写して長さを返す (ほかの言語が、自分の言葉で伝えるため)
+API(int,neo9_error,(char*out,int n)){keepe=1;errs();int k=kept<(u32)n?(int)kept:n;for(int i=0;i<k;i++)out[i]=keptm[i];kept=0;return k;}
+static void errs(void){int n=__atomic_load_n(&H.en,__ATOMIC_SEQ_CST);if(n==H.eseen)return;H.eseen=n;static int in;if(in)return;in=1;if(ucb.callback)ucb.callback((WGPUDevice const*)&dev,(WGPUErrorType)H.ekind,sv(H.e,H.elen),ucb.userdata1,ucb.userdata2);else if(keepe){if(!kept){u32 k=H.elen<sizeof keptm?H.elen:sizeof keptm;for(u32 i=0;i<k;i++)keptm[i]=((char*)H.e)[i];kept=k;}}else{say("wgpu: ",6);say(H.e,H.elen);say("\n",1);}in=0;}
 static void chk(void){F_ID();if(H.lost==1){H.lost=2;if(lcb.callback)lcb.callback((WGPUDevice const*)&dev,WGPUDeviceLostReason_Unknown,sv("the GPU device was lost",23),lcb.userdata1,lcb.userdata2);else die_("wgpu: the GPU device was lost\n");}}
 static void pub(void){__atomic_store_n(&H.head,at,__ATOMIC_SEQ_CST);if(__atomic_load_n(&H.sleep,__ATOMIC_SEQ_CST))wake(&H.head);}
 static u32*room(u32 n){u32*e=H.ring+RW,sk=w+n>e?e-w:0;for(;;){u32 t=__atomic_load_n(&H.tail,__ATOMIC_SEQ_CST);if(RW-(at-t)>=n+sk)break;pub();waiton(&H.tail,t,50000000);chk();}if(sk){*w=OP_skip|(sk-1)<<10;at+=sk;w=H.ring;}if(w==e)w=H.ring;return w;}
@@ -127,6 +130,14 @@ typedef struct{WG_FUNCS(T_)}Api;static Api A;
 #define PT_(r,n,a,c) (WGPUProc)n,
 static const char fnames[]=WG_FUNCS(NM_);static const WGPUProc procs[]={WG_FUNCS(PT_)};
 API(WGPUProc,wgpuGetProcAddress,(WGPUStringView p)){const char*q=fnames;for(u32 i=0;i<sizeof procs/sizeof*procs;i++){u32 l=0;const char*z=p.data;u32 m=1;for(;q[l];l++)if(m&&(p.length!=WGPU_STRLEN&&l>=p.length||z[l]!=q[l]))m=0;if(m&&(p.length==WGPU_STRLEN?!z[l]:p.length==l))return procs[i];q+=l+1;}return 0;}
+// ----- 返事を関数で受け取るものを、待って、値で返す形にしたもの。関数を渡せない言語 (Goose の extern、Ruby の Fiddle) が使う -----
+static void n9_ad(WGPURequestAdapterStatus s,WGPUAdapter a,WGPUStringView m,void*u,void*v){*(WGPUAdapter*)u=a;}static void n9_dv(WGPURequestDeviceStatus s,WGPUDevice d,WGPUStringView m,void*u,void*v){*(WGPUDevice*)u=d;}static void n9_mp(WGPUMapAsyncStatus s,WGPUStringView m,void*u,void*v){*(int*)u=s==WGPUMapAsyncStatus_Success;}
+EXPORT("neo9_adapter") WGPUAdapter neo9_adapter(WGPUInstance i){WGPUAdapter a=0;WGPURequestAdapterCallbackInfo c={0};c.mode=WGPUCallbackMode_AllowSpontaneous;c.callback=n9_ad;c.userdata1=&a;wgpuInstanceRequestAdapter(i,0,c);return a;}
+EXPORT("neo9_device") WGPUDevice neo9_device(WGPUAdapter a){WGPUDevice d=0;WGPULimits l=WGPU_LIMITS_INIT;wgpuAdapterGetLimits(a,&l);WGPUDeviceDescriptor q={0};q.requiredLimits=&l;WGPURequestDeviceCallbackInfo c={0};c.mode=WGPUCallbackMode_AllowSpontaneous;c.callback=n9_dv;c.userdata1=&d;wgpuAdapterRequestDevice(a,&q,c);return d;}
+EXPORT("neo9_window") WGPUSurface neo9_window(WGPUInstance i,void*win){WGPUSurfaceSourceNeo9 s={{0,WGPUSType_SurfaceSourceNeo9},win};WGPUSurfaceDescriptor d={&s.chain,{0,0}};return wgpuInstanceCreateSurface(i,&d);}
+EXPORT("neo9_format") int neo9_format(WGPUSurface s,WGPUAdapter a){WGPUSurfaceCapabilities c=WGPU_SURFACE_CAPABILITIES_INIT;wgpuSurfaceGetCapabilities(s,a,&c);return c.formats[0];}
+EXPORT("neo9_read") int neo9_read(WGPUInstance i,WGPUDevice d,WGPUBuffer b,u32 off,u32 n,void*out){WGPUBufferDescriptor q={0};q.size=n;q.usage=WGPUBufferUsage_MapRead|WGPUBufferUsage_CopyDst;WGPUBuffer t=wgpuDeviceCreateBuffer(d,&q);WGPUCommandEncoder e=wgpuDeviceCreateCommandEncoder(d,0);wgpuCommandEncoderCopyBufferToBuffer(e,b,off,t,0,n);WGPUCommandBuffer c=wgpuCommandEncoderFinish(e,0);wgpuQueueSubmit(wgpuDeviceGetQueue(d),1,&c);
+int ok=0;WGPUBufferMapCallbackInfo k={0};k.mode=WGPUCallbackMode_WaitAnyOnly;k.callback=n9_mp;k.userdata1=&ok;WGPUFutureWaitInfo w={0};w.future=wgpuBufferMapAsync(t,WGPUMapMode_Read,0,n,k);wgpuInstanceWaitAny(i,1,&w,~0ull);if(ok)__builtin_memcpy(out,wgpuBufferGetConstMappedRange(t,0,n),n);wgpuBufferRelease(t);wgpuCommandBufferRelease(c);wgpuCommandEncoderRelease(e);return ok;}
 EXPORT("api") const Api*api(void){
 #define SET(r,n,a,c) A.n=n;
   WG_FUNCS(SET) return&A;}

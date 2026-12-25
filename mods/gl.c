@@ -153,6 +153,7 @@ API(void,glGetSynciv,(GLsync s,GLenum n,GLsizei c,GLsizei*l,GLint*o)){if(c>0)*o=
 API(void,glReleaseShaderCompiler,(void)){}API(void,glShaderBinary,(GLsizei n,const GLuint*s,GLenum f,const void*b,GLsizei l)){}API(void,glGetProgramBinary,(GLuint g,GLsizei m,GLsizei*l,GLenum*f,void*b)){if(l)*l=0;}API(void,glProgramBinary,(GLuint g,GLenum f,const void*b,GLsizei l)){}API(void,glProgramParameteri,(GLuint g,GLenum n,GLint v)){}
 API(void,glClearDepth,(double d)){glClearDepthf(d);}API(void,glDepthRange,(double n,double f)){glDepthRangef(n,f);}API(void,glPolygonMode,(GLenum a,GLenum b)){}API(void,glPointSize,(float s)){}
 // ----- 窓とのつながり ----- win は gfx や SDL2 の窓 (mods/gfx.c の W)。samples は輪郭をなめらかにする度合い (0、2、4、8)
+EXPORT("neo9ShaderSource") void neo9ShaderSource(GLuint s,const GLchar*v){glShaderSource(s,1,&v,0);}
 EXPORT("gl_open") int gl_open(void*win,int W,int h,int samples){if(on)return 0;if(!H.ring){long a=__builtin_wasm_memory_grow(0,RW*4>>16);if(a<0)return-E_MemFul;H.ring=(u32*)(a<<16);}H.magic=0x334c474e;H.words=RW;H.head=H.tail=0;H.done=H.swaps=H.shown=H.sleep=H.lost=H.frames=0;H.w=W;H.h=h;H.samples=samples&255;H.rsv[0]=samples>>8;w=lim=base=H.ring;at=0;int r=F_GL(win,&H);if(r<0)return r;on=1;gwin=win;return 0;}
 // 出来上がった絵を出す。sync: 画面のコマに合わせる。GPU 係が 2 枚遅れていたら待つ。ov: 上に重ねる 2D の絵 (W×h、0 なら前のまま、-1 ならなし)
 EXPORT("gl_swap") void gl_swap(int sync,int W,int h,void*ov){{CMD(OP_swap,4);p[0]=sync;p[1]=W;p[2]=h;p[3]=(u32)ov;}H.swaps++;pub();for(;;){int s=__atomic_load_n(&H.shown,__ATOMIC_SEQ_CST);if(H.swaps-s<2)break;waiton(&H.shown,s);chk();}F_ID();}
