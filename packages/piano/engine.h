@@ -102,7 +102,8 @@ static void hall_run(Hall *h, float *s, int n, float wet)
 // ---- 曲 ----
 typedef struct { double t, d; unsigned char key, vel, ch, mel; } Note;               // t 始まり、d 長さ (ミリ秒)
 typedef struct { double t; unsigned char type, ch, a, b; int q; } Ev;                     // type は MIDI の番号 (0x90 など)
-typedef struct { Note *n; int nn; Ev *e; int en; double len; int flat, ped, chans; float gain; char err[160]; } Song;
+typedef struct { double t; int sec; char s[60]; } Mark;                                // 画面に出す、コードの名前と、今どこか (sec)
+typedef struct { Note *n; Mark *mk; int nmk, trio, nn; Ev *e; int en; double len; int flat, ped, chans; float gain; char err[160]; } Song;
 static int bynote(const void *a, const void *b) { const Note *x = a, *y = b; return x->t < y->t ? -1 : x->t > y->t ? 1 : x->key - y->key; }
 static int rank(const Ev *e) { return e->type == 0x80 ? 0 : e->type == 0x90 ? 2 : 1; }
 static int byev(const void *a, const void *b) { const Ev *x = a, *y = b; return x->t < y->t ? -1 : x->t > y->t ? 1 : rank(x) != rank(y) ? rank(x) - rank(y) : x->q - y->q; }
@@ -188,9 +189,34 @@ static void express(Song *s, int dyn, int pedal)
     if (pn) { p[pn++] = (Ev){end + 5000, 0xb0, 0, 64, 0}; for (int i = 0; i < pn; i++) s->e[s->en++] = p[i]; }
     free(p); free(flow);
 }
+// クラシックのノリ: 楽譜どおりの一定の速さに、テンポの揺れを付ける。amt は揺れの大きさ (0 から 1)
+//   旋律が長く休む所を句の終わりと見て、句の中ほどで少し進み、山の音で軽くため、終わりでゆるむ。全体の長さは変えない
+static void hump(double *g, int T, double a, double c, double b, double v) { for (int t = a > 0 ? a / 25 : 0; t < T && t * 25. < b; t++) { double x = t * 25. < c ? (t * 25. - a) / (c - a) : (b - t * 25.) / (b - c); if (x > 0) g[t] += v * (.5 - .5 * cos(M_PI * x)); } }
+static void sway(Song *s, double amt)
+{
+    int N = s->nn, m = 0; if (N < 8 || amt <= 0) return; double end = 0; for (int i = 0; i < N; i++) end = fmax(end, s->n[i].t); if (end < 8000) return;
+    int T = (int)(end / 25) + 2; double *g = calloc(T, sizeof(double)), *sum = malloc((T + 1) * sizeof(double)), *mt = malloc((N + 2) * sizeof(double)), *sc = calloc(N + 2, sizeof(double)); int *mk = malloc(N * sizeof(int));
+    for (int i = 0; i < N; i++) if (s->n[i].mel && (!m || s->n[i].t > mt[m - 1] + 40)) { mk[m] = s->n[i].key; mt[m++] = s->n[i].t; } mt[m] = end;
+    for (int i = 0; i + 1 < m; i++) {                                                    // 句の終わりらしさ: まわりの音より、どれだけ長いか
+        double a[17]; int k = 0; for (int j = i - 8; j <= i + 8; j++) if (j >= 0 && j + 1 < m) { double v = mt[j + 1] - mt[j]; int z = k++; while (z && a[z - 1] > v) a[z] = a[z - 1], z--; a[z] = v; }
+        double v = mt[i + 1] - mt[i], r = v / fmax(a[k / 2], 60); if (r > 1.8 && v > 450) sc[i] = fmin(r, 4) * fmin(v, 2200);
+    }
+    double *cut = malloc((N + 2) * sizeof(double)); int nc = 0; cut[nc++] = 0;
+    for (;;) { int b = -1; for (int i = 0; i + 1 < m; i++) if (sc[i] > 0 && (b < 0 || sc[i] > sc[b])) b = i; if (b < 0) break; sc[b] = 0; int ok = 1; for (int i = 0; i < nc; i++) if (fabs(cut[i] - mt[b]) < 4500) ok = 0; if (ok) { int z = nc++; while (z && cut[z - 1] > mt[b]) cut[z] = cut[z - 1], z--; cut[z] = mt[b]; double hold = mt[b + 1] - mt[b]; hump(g, T, mt[b] - 1500, mt[b] + hold * .3, mt[b] + fmax(hold, 700) + 500, .13); } }
+    cut[nc] = end;
+    for (int i = 0; i < nc; i++) {                                                       // 句の中: 進んで、山の音でためる
+        double a = cut[i], b = cut[i + 1], L = b - a; int part = (int)ceil(L / 14000); if (L < 1500) continue; for (int q = 0; q < part; q++) hump(g, T, a + L * q / part, a + L * (q + .45) / part, a + L * (q + 1) / part, -.075);
+        int hi = -1; for (int j = 0; j + 1 < m; j++) if (mt[j] > a + L * .15 && mt[j] < b - L * .12 && mt[j + 1] - mt[j] > 220 && (hi < 0 || mk[j] > mk[hi])) hi = j; if (hi >= 0) hump(g, T, mt[hi] - 500, mt[hi] + 80, mt[hi] + 750, .07);
+    }
+    for (int r = 0; r < 3; r++) { sum[0] = 0; for (int t = 0; t < T; t++) sum[t + 1] = sum[t] + g[t]; for (int t = 0; t < T; t++) { int a = t > 7 ? t - 7 : 0, b = t + 8 < T ? t + 8 : T; g[t] = (sum[b] - sum[a]) / (b - a); } }
+    double mean = 0; for (int t = 0; t < T; t++) mean += g[t] / T; sum[0] = 0; for (int t = 0; t < T; t++) sum[t + 1] = sum[t] + 25 * (1 + amt * lim(g[t] - mean, -.12, .2));
+#define SWAY(x) ((x) <= 0 ? (x) : (x) >= T * 25. ? sum[T] + (x) - T * 25. : sum[(int)((x) / 25)] + (sum[(int)((x) / 25) + 1] - sum[(int)((x) / 25)]) * ((x) / 25 - (int)((x) / 25)))
+    for (int i = 0; i < N; i++) { Note *n = &s->n[i]; double e = SWAY(n->t + n->d); n->t = SWAY(n->t); n->d = e - n->t; } for (int i = 0; i < s->en; i++) s->e[i].t = SWAY(s->e[i].t);
+    free(g); free(sum); free(mt); free(sc); free(mk); free(cut);
+}
 // f の曲を読む。feel が 1 なら、平らな曲に表情を付ける。speed は曲のもとの速さへの倍率
-//   slow が 1 より大きければ、曲の途中で急に遅くなる所を、もとの速さの 1 / slow までにする
-static Song *song_load(const char *f, int feel, int pedal, double speed, double slow)
+//   slow が 1 より大きければ、曲の途中で急に遅くなる所を、もとの速さの 1 / slow までにする。sw はテンポの揺れの大きさ
+static Song *song_load(const char *f, int feel, int pedal, double speed, double slow, double sw)
 {
     Song *s = calloc(1, sizeof *s); s->gain = 1; int size; unsigned char *d = slurp(f, &size);
     if (!d) { snprintf(s->err, sizeof s->err, "曲のファイルが開けません。名前を確かめてください: %s", f); return s; }
@@ -219,12 +245,12 @@ static Song *song_load(const char *f, int feel, int pedal, double speed, double 
     for (; mask; mask &= mask - 1) s->chans++;
     s->flat = kinds <= 3; s->ped = ped >= 8;                                             // 数回だけのペダルは、ないのと同じ
     int ap = pedal && !s->ped && (s->flat || pedal > 1); if (feel && (s->flat || ap)) { express(s, s->flat, ap); if (s->flat) knob(s); }
-    if (feel && !s->ped) keep(s);
+    if (feel && !s->ped) keep(s); if (feel && s->flat) sway(s, sw);
     for (int i = 0; i < s->nn; i++) { Note *n = &s->n[i]; if (n->t < 0) n->t = 0; if (n->d < 30) n->d = 30; s->e[s->en++] = (Ev){n->t, 0x90, n->ch, n->key, n->vel}; s->e[s->en++] = (Ev){n->t + n->d, 0x80, n->ch, n->key, 0}; if (n->t + n->d > s->len) s->len = n->t + n->d; }
     for (int i = 0; i < s->en; i++) s->e[i].q = i;
     qsort(s->e, s->en, sizeof(Ev), byev); return s;
 }
-static void song_free(Song *s) { if (s) { free(s->n); free(s->e); free(s); } }
+static void song_free(Song *s) { if (s) { free(s->n); free(s->e); free(s->mk); free(s); } }
 
 // ---- 音を作る ----
 // 録音の点と点の間を、前後 16 点から求める (直線でつなぐと、高い音に濁った成分が混じる)
@@ -255,15 +281,27 @@ static void voice(tsf *f, struct tsf_voice *v, float *o, int n)
 }
 
 // ---- 演奏 ----
-typedef struct { tsf *f; Hall hall; int rate; Song *s; int at; double pos, speed; int play; float vol, wet, peak; float hold[256], lg, need; float tune; } Player;                // tune は音の高さの直し (半音が 1)
+#define BASS_DB -1                                                                      // ピアノに合わせた、ベースとドラムの大きさ
+#define DRUM_DB 7
+typedef struct { tsf *f, *g; int nobass, nodrum; Hall hall; int rate; Song *s; int at; double pos, speed; int play; float vol, wet, peak; float hold[256], lg, need; float tune; } Player;                // g はベースとドラムの音源、tune は音の高さの直し (半音が 1)
 static void pl_init(Player *p, tsf *f, int rate)
 {
     p->f = f; p->rate = rate; p->speed = 1; p->vol = .8f; p->wet = .2f; p->lg = p->need = 1; sinc_init(); hall_init(&p->hall, rate);
     tsf_set_output(f, TSF_STEREO_INTERLEAVED, rate, 0); tsf_set_max_voices(f, 160);
     for (int c = 0; c < 16; c++) { tsf_channel_set_presetindex(f, c, 0); tsf_channel_set_tuning(f, c, p->tune); if (c == 9) tsf_channel_set_bank_preset(f, 9, 128, 0); }
 }
+static void band_init(Player *p, tsf *g) { tsf_set_output(g, TSF_STEREO_INTERLEAVED, p->rate, 0); tsf_set_max_voices(g, 96); tsf_channel_set_bank_preset(g, 0, 0, 0); tsf_channel_set_bank_preset(g, 9, 128, 0); p->g = g; }
+static int band(Player *p, int ch) { return p->g && p->s && p->s->trio && (ch == 1 || ch == 9); }
+static float cymbal(int k) { return k == 49 || k == 57 ? -5 : k == 51 || k == 53 || k == 59 ? -4.5 : k == 42 || k == 44 || k == 46 ? -2 : 0; }   // クラッシュ、ライド、ハイハットは控えめに
+static void band_on(Player *p, int ch, int key, int vel)
+{
+    if (ch == 1 ? p->nobass : p->nodrum) return; tsf *f = p->g; float v = vel / 127.f; unsigned id = f->voicePlayIndex;
+    if (ch == 1) tsf_channel_note_off_all(f, 0); if (key == 44) for (int i = 0; i < f->voiceNum; i++) if (f->voices[i].playingPreset >= 0 && f->voices[i].playingKey == 46) tsf_voice_endquick(f, &f->voices[i]);
+    tsf_channel_note_on(f, ch == 1 ? 0 : 9, key, v); for (int i = 0; i < f->voiceNum; i++) if (f->voices[i].playingPreset >= 0 && f->voices[i].playIndex == id) f->voices[i].noteGainDB += 14 * log10f(v) + (ch == 1 ? BASS_DB : DRUM_DB + cymbal(key));
+}
 static void pl_on(Player *p, int ch, int key, int vel)
 {
+    if (band(p, ch)) { band_on(p, ch, key, vel); return; }
     tsf *f = p->f; if (ch == 9 && tsf_get_presetindex(f, 128, 0) < 0) return;          // 太鼓の音がない音源では、鳴らさない
     float v = vel / 127.f; unsigned id = f->voicePlayIndex; tsf_channel_note_on(f, ch, key, v);
     for (int i = 0; i < f->voiceNum; i++) { struct tsf_voice *q = &f->voices[i]; if (q->playingPreset < 0) continue;
@@ -271,7 +309,7 @@ static void pl_on(Player *p, int ch, int key, int vel)
         q->noteGainDB += 14 * log10f(v);                                               // SF2 の決まりに近い強弱
         if (vel < 84 && f->presetNum == 1) { float fc = 1500 * powf(2, vel / 84.f * 3.4f) + key * 12; if (!q->lowpass.active && fc < p->rate * .45f) { q->lowpass.QInv = 1.35; q->lowpass.active = 1; tsf_voice_lowpass_setup(&q->lowpass, fc / p->rate); } } }   // 弱い音は、やわらかい音色
 }
-static void pl_off(Player *p, int ch, int key) { if (key < 90 || p->f->presetNum > 1) tsf_channel_note_off(p->f, ch, key); }   // 高い音の弦には、音を止めるフェルトがない
+static void pl_off(Player *p, int ch, int key) { if (band(p, ch)) { if (ch == 1) tsf_channel_note_off(p->g, 0, key); return; } if (key < 90 || p->f->presetNum > 1) tsf_channel_note_off(p->f, ch, key); }   // 高い音の弦には、音を止めるフェルトがない
 static void pl_ev(Player *p, const Ev *e, int quiet)
 {
     if (e->type == 0x90) { if (!quiet) pl_on(p, e->ch, e->a, e->b); }
@@ -282,7 +320,7 @@ static void pl_ev(Player *p, const Ev *e, int quiet)
         for (int c = 0; c < 16; c++) tsf_channel_midi_control(p->f, c, 64, e->b);
     else if (e->type == 0xb0 && e->a != 0 && e->a != 32) tsf_channel_midi_control(p->f, e->ch, e->a, e->b);
 }
-static void pl_quiet(Player *p) { for (int c = 0; c < 16; c++) { tsf_channel_midi_control(p->f, c, 64, 0); tsf_channel_note_off_all(p->f, c); } }
+static void pl_quiet(Player *p) { if (p->g) for (int i = 0; i < p->g->voiceNum; i++) if (p->g->voices[i].playingPreset >= 0) tsf_voice_endquick(p->g, &p->g->voices[i]); for (int c = 0; c < 16; c++) { tsf_channel_midi_control(p->f, c, 64, 0); tsf_channel_note_off_all(p->f, c); } }
 static void pl_seek(Player *p, double t)
 {
     pl_quiet(p); p->pos = t < 0 ? 0 : t; p->at = 0; if (!p->s) return;
@@ -313,6 +351,7 @@ static void pl_render(Player *p, float *o, int n)
             p->pos += k * 1000. / p->rate * p->speed;
         }
         memset(o + i * 2, 0, k * 8); for (int v = 0; v < p->f->voiceNum; v++) if (p->f->voices[v].playingPreset != -1) voice(p->f, &p->f->voices[v], o + i * 2, k);
+        if (p->g) for (int v = 0; v < p->g->voiceNum; v++) if (p->g->voices[v].playingPreset != -1) voice(p->g, &p->g->voices[v], o + i * 2, k);
         i += k;
     }
     hall_run(&p->hall, o, n, p->wet); limit(p, o, n, p->vol * 1.8f * (p->s ? p->s->gain : 1));

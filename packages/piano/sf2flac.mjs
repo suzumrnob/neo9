@@ -1,4 +1,4 @@
-// SF2 の録音を FLAC (RFC 9639) に詰める:  node sf2flac.mjs in.sf2 out [最長の秒数]
+// SF2 の録音を FLAC (RFC 9639) に詰める:  node sf2flac.mjs in.sf2 out [最長の秒数] [loop]    loop を付けると、くり返しの場所を残す
 // out.flac = 録音 (ふつうの FLAC)、out.sfh = 録音を除いた SF2 (先頭 4 バイトが、録音の前の部分の長さ)
 import fs from 'node:fs';import{Worker,isMainThread,parentPort,workerData}from'node:worker_threads';import os from'node:os';import{pathToFileURL,fileURLToPath}from'node:url';
 const BS=4096;
@@ -23,13 +23,13 @@ w.pad();c=0;for(let i=0;i<w.n;i++)c=((c<<8)&0xffff)^c16[(c>>8)^w.b[i]];w.put(c,1
 // 録音の雑音より小さい桁を落とす (大きい音の間だけ。聞こえない大きさ)
 function shape(x){let s=0;for(const v of x)s+=v*v;const rms=Math.sqrt(s/x.length),st=rms/2000*3.46;let k=Math.max(0,Math.min(5,Math.floor(Math.log2(st+1e-9))));if(!k)return x;const h=1<<(k-1);let e=0;return x.map(v=>{const t=Math.max(-32768,Math.min(32767-(1<<k),Math.round((v+h)>>k<<k)));return t;});}
 if(!isMainThread){const{sab,jobs,first}=workerData,all=new Int16Array(sab),W=win(BS);let raw=0;for(const[no,a,n]of jobs){let x=Int32Array.from(all.subarray(a,a+n));x=shape(x);all.set(x,a);parentPort.postMessage([no,frame(x,no,W)]);}parentPort.postMessage(null);}
-else{const[inp,out,MAX='12']=process.argv.slice(2),b=fs.readFileSync(inp),id=o=>b.toString('latin1',o,o+4),C={};
+else{const[inp,out,MAX='12',LOOP]=process.argv.slice(2),b=fs.readFileSync(inp),id=o=>b.toString('latin1',o,o+4),C={};
 (function walk(o,e){while(o+8<=e){const t=id(o),n=b.readUInt32LE(o+4);if(t==='RIFF'||t==='LIST'){C[t+id(o+8)]=[o,n];walk(o+12,o+8+n);}else C[t]=[o+8,n];o+=8+n+(n&1);}})(0,b.length);
 const src=new Int16Array(b.buffer.slice(b.byteOffset+C.smpl[0],b.byteOffset+C.smpl[0]+C.smpl[1])),[so,sn]=C.shdr,seg=[];let total=0;
 for(let o=so;o<so+sn-46;o+=46){const st=b.readUInt32LE(o+20),en=b.readUInt32LE(o+24),r=b.readUInt32LE(o+36);const lim=Math.round(MAX*r),n=Math.min(en-st,lim);seg.push({o,st,n,cut:en-st>n,r});total+=n;}
 // SF2 の決まりで、録音の後ろに 46 以上の 0 を置く
 const pads=seg.map(s=>s.n+64);const T=pads.reduce((a,c)=>a+c,0),sab=new SharedArrayBuffer(T*2),all=new Int16Array(sab);let p=0;const nb=Buffer.from(b);
-for(const s of seg){const f=Math.min(s.n,s.cut?3*s.r:Math.round(.05*s.r));for(let i=0;i<s.n;i++){const left=s.n-i,g=left<f?.5-.5*Math.cos(Math.PI*left/f):1;all[p+i]=Math.round(src[s.st+i]*g);}nb.writeUInt32LE(p,s.o+20);nb.writeUInt32LE(p+s.n,s.o+24);nb.writeUInt32LE(p,s.o+28);nb.writeUInt32LE(p+s.n-1,s.o+32);p+=s.n+64;}
+for(const s of seg){const f=LOOP?1:Math.min(s.n,s.cut?3*s.r:Math.round(.05*s.r));for(let i=0;i<s.n;i++){const left=s.n-i,g=left<f?.5-.5*Math.cos(Math.PI*left/f):1;all[p+i]=Math.round(src[s.st+i]*g);}nb.writeUInt32LE(p,s.o+20);nb.writeUInt32LE(p+s.n,s.o+24);const ls=LOOP?b.readUInt32LE(s.o+28)-s.st:0,le=LOOP?b.readUInt32LE(s.o+32)-s.st:s.n-1;nb.writeUInt32LE(p+ls,s.o+28);nb.writeUInt32LE(p+le,s.o+32);p+=s.n+64;}
 const jobs=[];for(let a=0,no=0;a<T;a+=BS,no++)jobs.push([no,a,Math.min(BS,T-a)]);const fr=new Array(jobs.length),N=Math.min(6,os.cpus().length);
 await Promise.all(Array.from({length:N},(_,k)=>new Promise((ok,ng)=>{const w=new Worker(fileURLToPath(import.meta.url),{workerData:{sab,jobs:jobs.filter((_,i)=>i%N===k)}});w.on('message',m=>m?fr[m[0]]=m[1]:ok());w.on('error',ng);})));
 const si=Buffer.alloc(42);si.write('fLaC');si[4]=0x80;si[7]=34;si.writeUInt16BE(BS,8);si.writeUInt16BE(BS,10);const R=44100;si[18]=R>>12;si[19]=R>>4&255;si[20]=(R&15)<<4|0<<1|0;si[21]=15<<4;si.writeUInt32BE(T,22);
