@@ -303,6 +303,8 @@ prove -v test/a.goose  1 つを、出力も全部見る
 - TAP は文字だけの形なので、C や BASIC09 で書いたテストも、`ok 1 - 名前` と `1..個数` を出せば `prove` で動かせます。
 - C、BASIC09、Modula-2 の部品を Goose のテストで確かめる見本が、`mix/test/parts.goose` にあります。
 
+mruby のテストも同じ `prove` で動きます。下の「mruby」を見てください。
+
 ### 公式の形の部品
 
 [公式の決まり](https://github.com/aardappel/goose/blob/main/docs/packages.md)のとおりに作られた部品を使えます。
@@ -313,6 +315,46 @@ import mylib from "joe/mylib@v2";      // GitHub の版 v2
 ```
 
 GitHub のものは、git の代わりに `pkg fetch` が取り寄せます (GitHub だけ。submodule と CMake を使うものは、まだ使えません)。C のソースは、`名前.build` の `c_sources` に書いてあれば一緒に組み立てます。
+
+## mruby
+
+`pkg mruby` で、小さな Ruby の [mruby](https://mruby.org/) 4.0.0 が入ります (取り寄せは約 1.2 MB)。
+
+```
+mirb                 1 行ずつ試す (↑ で前の行、Tab で名前の続き、exit で終わり)
+mruby hello.rb       ファイルを動かす
+mruby -e "puts 1+2"  1 行を動かす
+```
+
+- `` `dir` `` や `system("dir")`、`IO.popen` で、neo9 の命令を呼べます。
+- ほかのファイルは `require_relative "add"`、部品は `require "testing"` で読みます。
+- 正規表現と JSON は、まだ入っていません。
+
+`mruby build` で、`require` したファイルごと 1 つの命令にまとめて配れます。もらった人に mruby は要りません。
+
+```
+mruby build hello.rb                     hello という命令ができる (約 1.5 MB)
+pkg new mine ruby                        配るためのひな形 (mine/neo9.json と mine.rb)
+mruby build mine/mine.rb -o mine/mine
+pkg make mine                            mine-1.0.n9p (取り寄せは約 0.5 MB)
+```
+
+中身は、mruby のモジュールの終わりに、Ruby の命令の列を付け足したものです。動くときは、自分のモジュールを `F$CpyMem` で読みます。
+
+テストは Goose と同じく `test/` に置き、`prove` でまとめて動かします。書き方は [RSpec](https://rspec.info/) にならいました。Goose のテストと同じ `test` や `to_equal` でも書けます。
+
+```
+require "testing"
+require_relative "../add"
+
+describe "add" do
+  it "two numbers" do
+    expect(add(2, 3)).to eq 5
+  end
+end
+```
+
+見本は「プログラム」の一覧の「Ruby (mruby)」にあります。会話の `talk.rb`、ファイルを動かす `hello.rb`、テストの `test/price_test.rb`、命令にまとめて配るファイルを作る `omikuji/omikuji.rb` です。
 
 ## パソコンのプログラムとのパイプ
 
