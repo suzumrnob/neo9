@@ -141,6 +141,8 @@ time 命令 [引数...]   命令を実行して、かかった時間を出しま
   Pascal    {$I gfx.inc}           gfx_line(0, 0, 100, 50);
   Modula-2  IMPORT Gfx;            Gfx.Line(0, 0, 100, 50);
   BASIC09   RUN gfx("line",0,0,100,50)
+  Goose     import neo9;           neo9::line(0, 0, 100, 50);
+  Ruby      require "gfx"          Gfx.line(0, 0, 100, 50)
 使える手続きの一覧は  list /h0/DEFS/gfx.h
 色は 0xRRGGBB。gfx_show で出すと、1 秒に 60 回の動く絵になります。
 @snd
@@ -148,6 +150,8 @@ time 命令 [引数...]   命令を実行して、かかった時間を出しま
   snd_tone(0, 440, 200)       チャンネル 0 で 440 Hz を 200 ミリ秒
   snd_play("T120 L8 CDEFG")   楽譜。C-B 音、R 休み、O < > 高さ、L 長さ、T 速さ、
                               V 大きさ 0-15、@ 音色 0-5、Q 切り方、, 次のチャンネル
+  Goose     import neo9;     neo9::tone(0, 440, 200.0);
+  Ruby      require "snd"    Snd.tone(0, 440, 200)
 @sdl
 SDL2。世の中のゲームやツールで広く使われている、窓・絵・音・入力のライブラリーです。
   cc game.c -lSDL2                       SDL.h を使うプログラムを作る
@@ -158,6 +162,8 @@ SDL_Renderer の絵は GPU で描きます。OpenGL を使うプログラムは 
 スレッドは -pthread を付けます (SDL_CreateThread、鍵、セマフォなど)。
   cc /h0/SAMPLES/mandel_mt.c -lSDL2 -pthread -o mandel_mt; mandel_mt
   窓を開くことと描くことは main でします。
+Goose は  extern "SDL2" { fn SDL_Init(flags: u32) -> i32; }  で、
+Ruby は  require "sdl2"  と  SDL.Init(SDL::INIT_VIDEO)  で使います。
 使えないもの: 録音。
 @g3
 やさしい 3D。光、影、霧、つや、半透明、絵の貼り付けつき。GPU で描きます。
@@ -165,6 +171,7 @@ SDL_Renderer の絵は GPU で描きます。OpenGL を使うプログラムは 
   Pascal    {$I g3.inc}            g3_box(0, 0, 0, 1, 1, 1);
   Modula-2  IMPORT G3;             G3.Box(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
   BASIC09   RUN g3("box",0.,0.,0.,1.,1.,1.)
+  Ruby      require "g3"           G3.box(0, 0, 0, 1, 1, 1)
 形は毎コマ描き直し、g3_show で出します。右が +x、上が +y、手前が +z です。
 キー、マウス、文字は gfx のものがそのまま使えます (2D は 3D の上に重なります)。
 使える手続きの一覧は  list /h0/DEFS/g3.h     見本は  /h0/SAMPLES/scene.c
@@ -179,6 +186,9 @@ WebGPU。描くだけでなく、GPU で計算もできます。中身は 1 つ�
 窓につなぐには、gfx_open のあと neo9_surface(instance, gfx_window()) とします
 (#include <webgpu/neo9.h>)。窓を開かず、計算だけに使うこともできます。
 シェーダーは WGSL で書きます。誤りは、文で端末に出ます。
+Goose は公式の  import gfx;  が WebGPU で動きます。
+Ruby は  require "webgpu"  で、ブラウザーの WebGPU と同じ書き方です。
+  createBuffer は create_buffer のように、小文字と _ で書きます。
 ブラウザーが WebGPU に対応していないときは、アダプターが 0 になります。
 @gl
 OpenGL ES 3.0。中身は 1 つのモジュール gl で、ブラウザーの WebGL2 を使って GPU で描きます。
@@ -186,6 +196,8 @@ OpenGL ES 3.0。中身は 1 つのモジュール gl で、ブラウザーの We
   cc prog.c -lSDL2 -lGL      SDL_GL_CreateContext などを使うプログラム
 gfx の窓でも、gfx_open のあと gfx_gl(4) とすれば使えます (4 は輪郭のなめらかさ)。
 OpenGL 3.3 用のシェーダー (#version 330) は、自動で直して動かします。
+Goose は  extern "gl" { ... }  で、Ruby は  require "opengl"  と
+  GL.Clear(GL::COLOR_BUFFER_BIT)  で使います。
 glBegin などの古い命令、計算シェーダー、ジオメトリーシェーダーは使えません (計算シェーダーは help webgpu)。
 @qt
 qt プログラム.cpp [ほかの .cpp .ui .qrc] [-o 名前] [-v]
@@ -193,6 +205,11 @@ qt アプリ.pro
   本物の Qt 6 で、窓・ボタン・メニュー・表のあるアプリを作ります。先に  pkg qt  で入れます。
   moc、uic、rcc は必要なときに自動で動きます。-v で中の動きを見せます。
   見本   qt /h0/PKG/qt/samples/hello.cpp    (ほかに memo.cpp monitor.cpp)
+Goose と Ruby からも、同じ部品を使えます (名前は Qt の説明書と同じ)。
+  Ruby     require "qt"   b = Qt::PushButton.new("押す")
+           b.connect(:clicked) { b.text = "押した" }
+  Goose    import qt;     let b = qt::make("QPushButton", 0, "押す");
+           qt::on(b, "clicked");  while qt::next() { ... }
 使えるのは Core、Gui、Widgets、Xml です。
 スレッド、ネットワーク、OpenGL、QProcess、印刷、QML は入っていません。
 @pc
@@ -225,6 +242,9 @@ goose format プログラム.goose           書き方をそろえる
   見本   goose /h0/PKG/goose/samples/swarm.goose    (公式の見本は samples/official)
          goose /h0/PKG/goose/samples/mandel_mt.goose    (スレッド。par for で手分けして計算)
          にぎやかなもの (スレッドを使う): geese.goose (ガチョウの群れ)  fireworks.goose (花火)  marbles.goose (ガラス玉)
+  窓や GPU の見本: gfx_life  snd_box  sdl_snake  gl_waves  webgpu_galaxy  qt_calc
+         goose /h0/PKG/goose/samples/gfx_life.goose  のように動かします
+  import qt;     ボタンや入力らんのある窓 (help qt)
   import testing;   テストを書く (help prove)
   ほかの言語の部品 (モジュール) を呼ぶ:   extern "calc" { fn add(a: i32, b: i32) -> i32; }
          C と C++ は "calc" (cc -sub)、BASIC09 は "basic09:calc" (basic09 -sub)、Modula-2 は "modula2:Calc" (m2)
@@ -275,9 +295,36 @@ prove [-v] [ファイルかディレクトリー ...]   テストをまとめて
   見本   「プログラム」の一覧の Ruby (mruby)。端末からは
     mirb /h0/PKG/mruby/samples/talk.rb              会話
     mruby /h0/PKG/mruby/samples/hello.rb            ファイルを動かす
+    同じ場所に  gfx_clock.rb  snd_piano.rb  sdl_blocks.rb  gl_cube.rb
+                webgpu_sparks.rb  qt_todo.rb (窓、音、GPU、Qt)
+  使えるもの   require "gfx"  "snd"  "g3"  "sdl2"  "opengl"  "webgpu"  "qt"
+    それぞれの説明は  help gfx  help sdl  help gl  help webgpu  help qt
     prove -v /h0/PKG/mruby/samples/test             テスト
     mruby /h0/PKG/mruby/samples/omikuji/make.rb     まとめて配る (今いる場所に作る)
+  部品     help part (重い計算を Goose や C に任せる)
   テスト   help prove
+@part
+Ruby から、Goose、C、BASIC09、Modula-2 の部品を呼びます。
+  1. 部品を作る (今いる場所か /h0/CMDS に置く)
+    goose build --shared calc.goose    export fn の付いた関数を呼べる
+    cc -sub calc.c                     EXPORT("名前") の付いた関数
+    basic09 -sub calc.b09              手続き
+    m2 Calc.mod                        IMPLEMENTATION MODULE
+  2. Ruby から呼ぶ (書き方は Ruby の標準の Fiddle と同じ)
+    require "fiddle/import"
+    module Calc
+      extend Fiddle::Importer
+      dlload "calc"
+      extern "fn add(a: i32, b: i32) -> i32"   Goose の書き方
+      extern "double mean(double *, int)"      C の書き方
+    end
+    Calc.add(1, 2)
+  dlload の名前は、BASIC09 なら "basic09:calc"、Modula-2 なら "modula2:Calc"
+  型   i32 i64 f32 f64 u8 bool (整数、小数、文字、true と false)
+       f64[:]  配列 [1.5, 2] を渡す。部品が書きかえると、配列も変わる
+       u8[:]   文字列を渡す
+       i32&    答えを受け取る 1 個入りの配列。x = [0] を渡して x[0] を見る
+  見本   mruby /h0/PKG/mruby/samples/parts/make.rb
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
   pkg list             一覧
