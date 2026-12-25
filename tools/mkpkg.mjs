@@ -1,10 +1,10 @@
 // 公式のパッケージを組み立てて、pkg/*.n9p と pkg/index.json を作る:  node tools/mkpkg.mjs ソースの置き場 [名前...]
 // 材料と作り方は packages/<名前>/recipe.mjs。コンパイルは neo9 の中の cc がする
-import {boot,cmd,ready} from '../test/h.mjs';import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';import {gzipSync} from 'node:zlib';
+import {boot,cmd,ready} from '../test/h.mjs';import fs from 'node:fs';import path from 'node:path';import{pathToFileURL}from 'node:url';import {createHash} from 'node:crypto';import {gzipSync} from 'node:zlib';
 const [EXT,...only]=process.argv.slice(2),root=path.resolve(import.meta.dirname,'..'),SRC=path.resolve(EXT);process.chdir(root);fs.mkdirSync('pkg',{recursive:true});
 const old=fs.existsSync('pkg/index.json')?JSON.parse(fs.readFileSync('pkg/index.json')):{packages:[]},list=[];
 for(const name of fs.readdirSync('packages').sort()){const here=`packages/${name}`,prev=old.packages.find(p=>p.name===name);if(only.length&&!only.includes(name)&&prev){list.push(prev);continue;}
-const{default:make}=await import(root+'/'+here+'/recipe.mjs');const m=boot({cols:200,rows:200});await ready(m);await cmd(m,'chd USER');const files=[];
+const{default:make}=await import(pathToFileURL(root+'/'+here+'/recipe.mjs'));const m=boot({cols:200,rows:200});await ready(m);await cmd(m,'chd USER');const files=[];
 const mk=p=>{const s=p.split('/');for(let i=1;i<s.length;i++)m.mkdir('/h0/USER/'+s.slice(0,i).join('/'));};
 const k={src:(f,b)=>SRC+'/'+f,here:f=>here+'/'+f,put(n,d){mk(n);m.put('/h0/USER/'+n,Buffer.from(typeof d==='string'?fs.readFileSync(d):d));},async run(c,t=600000){const r=await cmd(m,c,t);if(/error:|ERROR #|TIMEOUT/.test(r))throw new Error(`${name}: ${c.slice(0,200)}\n${r.slice(0,3000)}`);return r;},get:n=>Buffer.from(m.get('/h0/USER/'+n)),file(n,d){files.push([n,Buffer.from(d===undefined?this.get(n):typeof d==='string'?fs.readFileSync(d):d)]);}};
 const man=await make(k,fs,path);man.name=name;m.stop();files.unshift(['neo9.json',Buffer.from(JSON.stringify(man,null,1))]);
