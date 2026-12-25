@@ -50,7 +50,7 @@ const sys={
 'I$Read':(p,a,n)=>rd(p,a,n,0),'I$ReadLn':(p,a,n)=>rd(p,a,n,1),'I$Write':wr,
 'I$WritLn':(p,a,n)=>{chk(a,n);a>>>=0;const e=pu8.indexOf(10,a);return wr(p,a,e>=0&&e<a+n?e-a+1:n);},
 'I$Seek':(p,o,w)=>K.k_seek(pid,p,o,w),'I$Delete':(n,m)=>{str(n);return end(K.k_delete(pid,m&4));},'I$MakDir':n=>{str(n);return end(K.k_makdir(pid));},'I$ChgDir':(n,m)=>{str(n);return end(K.k_chgdir(pid,m&4));},
-'I$GetStt':(p,c,b)=>{const r=K.k_getstt(pid,p,c);if(r>=0&&b)out(b,c===15?40:c===0?20:0);return end(r);},'I$SetStt':(p,c,v)=>end(K.k_setstt(pid,p,c,v)),
+'I$GetStt':(p,c,b)=>{const r=K.k_getstt(pid,p,c);if(r>=0&&b)out(b,c===15?40:c===0?20:0);return end(r);},'I$SetStt':(p,c,v)=>{if(c===65)str(v);return end(K.k_setstt(pid,p,c,v));},
 'I$Stat':(n,m,b)=>{str(n);const r=K.k_stat(pid,m&4);if(r>=0)out(b,40);return end(r);},'I$Attr':(n,a)=>{str(n);return K.k_setattr(pid,a);},'I$Rename':(a,b)=>{str(b,str(a));return end(K.k_rename(pid));},
 'I$Pipe':a=>{chk(a,8);const r=K.k_pipe(pid);if(r<0)return r;pi32[a>>2]=r&255;pi32[(a>>2)+1]=r>>8;return 0;},
 'F$Fork':(m,q,n,k)=>{n=forkargs(m,q,n);now();const r=K.k_fork(pid,n,k);if(Atomics.load(ki32,K.k_want()>>2)>0)post({t:'want'});return end(r);},
