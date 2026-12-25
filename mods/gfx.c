@@ -6,7 +6,7 @@
 #define API(r,n,a) EXPORT(#n) r g_##n a
 static void fail(int e){if(e<0)e=-e;char m[]="gfx: ERROR #000\n";m[12]+=e/100;m[13]+=e/10%10;m[14]+=e%10;I_Write(2,m,16);F_Exit(e|0x100);}
 #define die(e,w) fail(e)
-SYS("F$Win") int F_Win(void*ctl);SYS("F$Glyph") int F_Glyph(int cp,double size,int style,void*out,int max);
+SYS("F$Win") int F_Win(void*ctl);SYS("F$WinCtl") int F_WinCtl(void*,int op,int a);SYS("F$Glyph") int F_Glyph(int cp,double size,int style,void*out,int max);
 SYS("F$Decode") int F_Decode(const void*data,int n,int*wh);SYS("F$Decoded") int F_Decoded(void*out);
 typedef float f32;
 // ----- 画面のスレッドと分け合う場所 (win.js と同じ並び) -----
@@ -99,8 +99,8 @@ API(void,tri,(double a,double b,double c,double d,double e,double f)){double p[6
 API(void,polyline,(const double*p,int n)){DIRTY;if(pw<=1.001||!smo&&pw<2){for(int i=1;i<n;i++)thin(p[i*2-2],p[i*2-1],p[i*2],p[i*2+1]);return;}pbegin();for(int i=0;i<n;i++){if(i)seg(p[i*2-2]+.5,p[i*2-1]+.5,p[i*2]+.5,p[i*2+1]+.5,pw);if(pw>2&&i&&i<n-1)ring(p[i*2]+.5,p[i*2+1]+.5,pw/2,pw/2,1);}pend();}
 API(void,pset,(double x,double y)){DIRTY;if(pw>1.5&&smo){g_disc(x+.5,y+.5,pw/2);return;}dot((int)__builtin_floor(x+.5),(int)__builtin_floor(y+.5),src);}
 API(int,pget,(int x,int y)){if(x<0||y<0||x>=T.w||y>=T.h)return-1;u32 c=T.px[y*T.w+x];return(c&255)<<16|(c&0xff00)|(c>>16&255);}
-static int glm;static void(*glswap)(int,int,int,void*);static void(*glclose)(void);
-API(void,clear,(int c)){DIRTY;u32 s=(cur||glm)&&c==-1?0:dif(c);u32*d=T.px;v128_t v=wasm_i32x4_splat(s);int n=T.w*T.h,i=0;for(;i+4<=n;i+=4)wasm_v128_store(d+i,v);for(;i<n;i++)d[i]=s;}
+static int veil;static double vunit=1;static int glm;static void(*glswap)(int,int,int,void*);static void(*glclose)(void);
+API(void,clear,(int c)){DIRTY;u32 s=(cur||glm||veil)&&c==-1?0:dif(c);u32*d=T.px;v128_t v=wasm_i32x4_splat(s);int n=T.w*T.h,i=0;for(;i+4<=n;i+=4)wasm_v128_store(d+i,v);for(;i<n;i++)d[i]=s;}
 API(void,grad,(double x,double y,double w,double h,int a,int b)){DIRTY;int X=x,Y=y,H=h;for(int i=0;i<H;i++){int t=H>1?i*256/(H-1):0,c=0;for(int k=0;k<24;k+=8)c|=((a>>k&255)*(256-t)+(b>>k&255)*t)>>8<<k;rect(X,Y+i,X+(int)w,Y+i+1,mul(dif(c),alp));}}
 API(void,fill,(int x,int y)){if(x<cx0||y<cy0||x>=cx1||y>=cy1)return;DIRTY;int w=T.w;u32*p=T.px,o=p[y*w+x],s=src|0xff000000;if(alp<255)s=src+mul(o,255-(src>>24));if(o==s)return;int cap=65536,n=0,*st=get(cap*4);st[n++]=y*w+x;
   while(n){int i=st[--n];if(p[i]!=o)continue;int Y=i/w,a=i%w,b=a;u32*r=p+Y*w;while(a>cx0&&r[a-1]==o)a--;while(b<cx1-1&&r[b+1]==o)b++;for(int k=a;k<=b;k++)r[k]=s;for(int d=-1;d<=1;d+=2){int q=Y+d;if(q<cy0||q>=cy1)continue;u32*z=p+q*w;for(int k=a;k<=b;k++)if(z[k]==o&&(k==a||z[k-1]!=o)){if(n==cap){int*t=get(cap*8);__builtin_memcpy(t,st,cap*4);put(st);st=t;cap*=2;}st[n++]=q*w+k;}}}put(st);}
@@ -146,17 +146,22 @@ API(void,sprite,(int i,double x,double y,double sc,double an)){Img*p=im(i);if(!p
 // ----- 窓 -----
 static double due,per=1000./60;static int fseen,opened;
 static void leave(void){if(W.closed&&!W.keepopen)F_Exit(0);}
-API(int,open,(const char*t,int w,int h)){if(opened)return 0;if(w<1||h<1||w>8192||h>8192)die(207,"gfx");W.ver=1;W.w=w;W.h=h;W.title=t;W.back=get(w*h*4);for(int i=0;i<3;i++)W.buf[i]=get(w*h*4);W.ready=1;W.mx=W.my=-1;if(cur==0)T=(Img){W.back,w,h};img[0]=(Img){W.back,w,h};whole();g_clear(0);int r=F_Win(&W);if(r<0)die(r,"gfx");opened=1;due=F_Tick();return 0;}
+API(int,open,(const char*t,int w,int h)){if(opened)return 0;if(w<1||h<1||w>8192||h>8192)die(207,"gfx");W.ver=1;W.w=w;W.h=h;W.title=t;W.back=get(w*h*4);for(int i=0;i<3;i++)W.buf[i]=get(w*h*4);W.ready=1;W.mx=W.my=-1;if(cur==0)T=(Img){W.back,w,h};img[0]=(Img){W.back,w,h};whole();g_clear(veil?-1:0);int r=F_Win(&W);if(r<0)die(r,"gfx");opened=1;due=F_Tick();return 0;}
+// 端末の上に重ねる、透けた窓 (rsv[1] が印)。大きさは端末に合わせる。細かい画面でも、絵は 1.5 倍までにして軽くする
+API(int,overlay,(void)){if(opened)return 0;int s=F_WinCtl(0,19,0);if(s<=0)return s?s:-208;double u=F_WinCtl(0,18,0)/1000.;vunit=u<1?1:u>1.5?1.5:u;int w=(s&65535)*vunit,h=(s>>16)*vunit;if(w<1||h<1)return-208;veil=1;W.rsv[1]=1;W.mode=1;return g_open("overlay",w,h);}
+API(double,unit,(void)){return vunit;}
+// 画面の側は「色に濃さを掛けていない」形で受け取るので、透けた窓では戻しながら写す
+static void unmul(u32*d,const u32*s,int n){static u32 inv[256];if(!inv[1])for(int i=1;i<256;i++)inv[i]=(255*65536+i/2)/i;for(int i=0;i<n;i++){u32 c=s[i],a=c>>24;if(a-1>=254){d[i]=c;continue;}u32 k=inv[a],r=((c&255)*k+32768)>>16,g=((c>>8&255)*k+32768)>>16,b=((c>>16&255)*k+32768)>>16;d[i]=a<<24|(b>255?255:b)<<16|(g>255?255:g)<<8|(r>255?255:r);}}
 static void need(void){if(!opened)g_open("",640,480);}
 static int wr;static u32 was[8];
 static void glout(int sync){for(int i=0;i<8;i++)was[i]=__atomic_exchange_n(W.hit+i,0,__ATOMIC_SEQ_CST);void*ov=0;if(W.dirty){W.dirty=0;ov=W.buf[wr];__builtin_memcpy(ov,W.back,W.w*W.h*4);wr=(wr+1)%3;}glswap(sync,W.w,W.h,ov);leave();}
 API(void*,window,(void)){need();W.mode=1;return&W;}
-API(int,gl,(int samples)){need();if(glm)return 0;int m=F_Link("gl");if(m<0)die(m,"gfx");int(*o)(void*,int,int,int)=(void*)F_Entry(m,"gl_open");glswap=(void*)F_Entry(m,"gl_swap");glclose=(void*)F_Entry(m,"gl_close");int r=o(&W,W.w,W.h,samples);if(r<0)return r;glm=1;W.mode=1;wr=0;g_clear(-1);W.dirty=0;return 0;}
-API(void,flip,(void)){need();if(glm){glout(0);return;}W.mode=1;for(int i=0;i<8;i++)was[i]=__atomic_exchange_n(W.hit+i,0,__ATOMIC_SEQ_CST);__builtin_memcpy(W.buf[wr],W.back,W.w*W.h*4);wr=__atomic_exchange_n(&W.ready,wr|4,__ATOMIC_SEQ_CST)&3;leave();F_ID();}
+API(int,gl,(int samples)){need();if(glm)return 0;if(veil)return-208;int m=F_Link("gl");if(m<0)die(m,"gfx");int(*o)(void*,int,int,int)=(void*)F_Entry(m,"gl_open");glswap=(void*)F_Entry(m,"gl_swap");glclose=(void*)F_Entry(m,"gl_close");int r=o(&W,W.w,W.h,samples);if(r<0)return r;glm=1;W.mode=1;wr=0;g_clear(-1);W.dirty=0;return 0;}
+API(void,flip,(void)){need();if(glm){glout(0);return;}W.mode=1;for(int i=0;i<8;i++)was[i]=__atomic_exchange_n(W.hit+i,0,__ATOMIC_SEQ_CST);if(veil)unmul(W.buf[wr],W.back,W.w*W.h);else __builtin_memcpy(W.buf[wr],W.back,W.w*W.h*4);wr=__atomic_exchange_n(&W.ready,wr|4,__ATOMIC_SEQ_CST)&3;leave();F_ID();}
 __attribute__((target("atomics"))) static void sleepon(int*p,int v){__builtin_wasm_memory_atomic_wait32(p,v,100000000);}
 API(void,show,(void)){if(glm)glout(1);else g_flip();for(;;){int f;while((f=__atomic_load_n(&W.frame,__ATOMIC_SEQ_CST))==fseen){sleepon(&W.frame,fseen);leave();F_ID();}fseen=f;if(per==0||F_Tick()>=due-4)break;}double n=F_Tick();if(n-due>60)due=n;due+=per;}
 API(void,fps,(double n)){per=n>0?1000/n:0;}
-API(void,close,(void)){if(opened){if(glm)glclose(),glm=0;F_Win(0);put(W.back);for(int i=0;i<3;i++)put(W.buf[i]);opened=0;W.mode=W.closed=W.keepopen=W.head=W.tail=wr=0;}}
+API(void,close,(void)){if(opened){if(glm)glclose(),glm=0;F_Win(0);put(W.back);for(int i=0;i<3;i++)put(W.buf[i]);opened=0;W.mode=W.closed=W.keepopen=W.head=W.tail=wr=0;veil=W.rsv[1]=0;}}
 API(void,keepopen,(int on)){W.keepopen=on;}API(double,time,(void)){return F_Tick();}
 static int idle;static void rest(void){leave();F_ID();if(++idle>100)F_Sleep(1);}
 API(int,event,(GEvent*e)){need();int t=W.tail;if(__atomic_load_n(&W.head,__ATOMIC_SEQ_CST)==t){e->type=0;rest();return 0;}*e=W.ev[t&255];__atomic_store_n(&W.tail,t+1,__ATOMIC_SEQ_CST);idle=0;leave();return 1;}
@@ -182,5 +187,5 @@ EXPORT("gfx_v") int gfx_v(int n,Arg*a){if(n<1)return 56;
 F("open",3,g_open(zs(a+1),I(2),I(3)))F("close",0,g_close())F("show",0,g_show())F("flip",0,g_flip())F("fps",1,g_fps(D(1)))F("clear",1,g_clear(I(1)))F("clear",0,g_clear(0))F("color",1,g_color(I(1)))F("alpha",1,g_alpha(I(1)))F("pen",1,g_pen(D(1)))F("smooth",1,g_smooth(I(1)))F("clip",4,g_clip(I(1),I(2),I(3),I(4)))
 F("pset",2,g_pset(D(1),D(2)))F("pget",3,ret(a+3,g_pget(I(1),I(2))))F("line",4,g_line(D(1),D(2),D(3),D(4)))F("box",4,g_box(D(1),D(2),D(3),D(4)))F("bar",4,g_bar(D(1),D(2),D(3),D(4)))F("round",5,g_round(D(1),D(2),D(3),D(4),D(5)))F("grad",6,g_grad(D(1),D(2),D(3),D(4),I(5),I(6)))F("circle",3,g_circle(D(1),D(2),D(3)))F("disc",3,g_disc(D(1),D(2),D(3)))F("ellipse",4,g_ellipse(D(1),D(2),D(3),D(4)))F("arc",5,g_arc(D(1),D(2),D(3),D(4),D(5)))F("pie",5,g_pie(D(1),D(2),D(3),D(4),D(5)))F("tri",6,g_tri(D(1),D(2),D(3),D(4),D(5),D(6)))F("fill",2,g_fill(I(1),I(2)))
 F("font",2,g_font(D(1),I(2)))F("text",3,g_text(D(1),D(2),zs(a+3)))F("textw",2,ret(a+2,g_textw(zs(a+1))))F("image",3,ret(a+3,g_image(I(1),I(2))))F("load",2,ret(a+2,g_load(zs(a+1))))F("drop",1,g_drop(I(1)))F("size",3,(ret(a+2,g_imgw(I(1))),ret(a+3,g_imgh(I(1)))))F("target",1,g_target(I(1)))F("draw",3,g_draw(I(1),D(2),D(3)))F("sprite",5,g_sprite(I(1),D(2),D(3),D(4),D(5)))
-F("rgb",4,ret(a+4,g_rgb(I(1),I(2),I(3))))F("hsv",4,ret(a+4,g_hsv(D(1),D(2),D(3))))F("mouse",3,(ret(a+1,W.mx),ret(a+2,W.my),ret(a+3,g_mouseb())))F("key",1,ret(a+1,g_key()))F("down",2,ret(a+2,g_down(I(1))))F("wait",1,({GEvent e;do g_wait(&e);while(e.type!=EV_KEY&&e.type!=EV_CHAR&&e.type!=EV_DOWN);ret(a+1,e.type==EV_DOWN?0:e.b?e.b:256+e.a);}))
+F("overlay",0,({int r=g_overlay();if(r<0)return-r;}))F("unit",1,ret(a+1,g_unit()))F("rgb",4,ret(a+4,g_rgb(I(1),I(2),I(3))))F("hsv",4,ret(a+4,g_hsv(D(1),D(2),D(3))))F("mouse",3,(ret(a+1,W.mx),ret(a+2,W.my),ret(a+3,g_mouseb())))F("key",1,ret(a+1,g_key()))F("down",2,ret(a+2,g_down(I(1))))F("wait",1,({GEvent e;do g_wait(&e);while(e.type!=EV_KEY&&e.type!=EV_CHAR&&e.type!=EV_DOWN);ret(a+1,e.type==EV_DOWN?0:e.b?e.b:256+e.a);}))
 return 43;}
