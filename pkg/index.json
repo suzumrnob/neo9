@@ -157,6 +157,31 @@
    ]
   },
   {
+   "name": "piano",
+   "version": "0.2",
+   "title": "piano (ヤマハのグランドピアノの音で、MIDI の曲を演奏)",
+   "file": "piano-0.2.n9p",
+   "size": 17871693,
+   "disk": 19229410,
+   "sha256": "e8a2e5e164ba929a0f308aa10902d39eb541dffac34558ba9c243d921e6d8b0f",
+   "license": "MIT, CC-BY-3.0, CC-BY-SA-3.0, CC-BY-SA-4.0",
+   "home": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html",
+   "about": [
+    "ヤマハの自動演奏ピアノ Disklavier Pro を録音した音源で、MIDI の曲を演奏します。",
+    "18 曲付き。/h0/USER に置いた .mid も一覧に出ます。画面の鍵盤はマウスで弾けます。",
+    "強さやペダルのない曲には、自動で表情を付けます (「表情」のボタンで切れます)。"
+   ],
+   "usage": [
+    "piano                      一覧から選んで演奏",
+    "piano clair.mid            すぐに演奏",
+    "piano -w a.wav clair.mid   音のファイルにする",
+    "スペース 再生と停止  ←→ 5 秒動かす  ↑↓ 曲を選ぶ  Esc 終わり"
+   ],
+   "run": [
+    "piano"
+   ]
+  },
+  {
    "name": "qt",
    "version": "6.8.3-2",
    "title": "Qt (窓のアプリ作りのライブラリー、C++)",
