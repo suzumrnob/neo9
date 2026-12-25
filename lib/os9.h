@@ -56,6 +56,7 @@ SYS("F$Load") int F_Load(const char*file);
 SYS("F$UnLink") int F_UnLink(int mod);
 SYS("F$UnLoad") int F_UnLoad(const char*name);
 SYS("F$Entry") int F_Entry(int mod,const char*func);            // つないだモジュールの関数のポインター
+SYS("F$Call") int F_Call(int func,const char*sig,void*args);     // 関数のポインターを、型を文字で渡して呼ぶ (proc.js)
 SYS("F$Pkg") int F_Pkg(const char*name);                         // 追加の道具を取り寄せてディスクに入れる
 SYS("F$PC") int F_PC(int op,int a,void*buf,int n);               // パソコンのプログラム (pc.js、cmds/pc.c)
 SYS("F$CRC") u32 F_CRC(const void*p,int n);
