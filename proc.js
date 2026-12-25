@@ -9,7 +9,7 @@ const rp=()=>{if(mem.buffer instanceof SharedArrayBuffer)mem.grow(0);pu8=new Uin
 class Fault extends Error{}
 const chk=(a,n)=>{if((a>>>0)+(n>>>0)>pu8.length){rp();if((a>>>0)+(n>>>0)>pu8.length)throw new Fault('memory');}};
 const str=(a,at=0)=>{a>>>=0;chk(a,1);let e=pu8.indexOf(0,a);if(e<0){rp();e=pu8.indexOf(0,a);if(e<0)throw new Fault('memory');}if(e-a>4000)e=a+4000;const n=e-a;ku8.set(pu8.subarray(a,e),XB+at);ku8[XB+at+n]=0;return at+n+1;};
-const jstr=a=>{a>>>=0;let s='';for(;pu8[a];a++)s+=String.fromCharCode(pu8[a]);return s;};
+const jstr=a=>{a>>>=0;let s='';for(;;a++){if(a>=pu8.length)chk(a,1);if(!pu8[a])return s;s+=String.fromCharCode(pu8[a]);}};
 const now=()=>K.k_time(performance.timeOrigin+performance.now());
 const text=new TextEncoder(),dec=new TextDecoder();
 // 届いたシグナルの処理。受け手 (F$Icpt) がなければ終わる
@@ -68,6 +68,9 @@ const sys={
 'F$Snd':(a,n)=>{if(!a)return post({t:'snd',pid,stop:1}),0;chk(a,n*40);post({t:'snd',pid,base:performance.timeOrigin,notes:new Float64Array(mem.buffer.slice(a>>>0,(a>>>0)+n*40))});return 0;},'F$Pcm':(a,n,rate,at)=>{chk(a,n*4);post({t:'snd',pid,base:performance.timeOrigin,pcm:new Float32Array(mem.buffer.slice(a>>>0,(a>>>0)+n*4)),rate,at});return 0;},
 'F$PC':(op,a,p,n)=>{let d;p>>>=0;n=Math.min(n>>>0,65536);if(p)chk(p,n);if(op===1||op===3||op===6)d=pu8.slice(p,p+n);const r=rpcall({t:'pc',op,a,data:d,n,to:XB,term:tty()});if(r>0&&(op===2||op===7))out(p,r&0xfffff);return end(r);},
 'F$CRC':(a,n)=>{chk(a,n);let c=~0;for(let i=0;i<n;i+=65536){const m=Math.min(65536,n-i);ku8.set(pu8.subarray((a>>>0)+i,(a>>>0)+i+m),XB);c=K.k_crcs(c,XB,m);}return~c;},
+// 関数のポインターを、型を文字で渡して呼ぶ。sig の 1 文字目は答え (v はなし)、あとは引数: i 32 ビット l 64 ビット f float d double。a は 8 バイトずつの引数で、答えは a[0] に入る
+'F$Call':(f,s,a)=>{if(dl)dlup();const T=inst.exports.__indirect_function_table,g=f>0&&f<T.length?T.get(f):null,t=jstr(s),n=t.length-1;if(!g)return-221;if(n<0||g.length!==n)return-56;a>>>=0;chk(a,Math.max(8,n*8));let d=new DataView(mem.buffer);const v=[];for(let i=0;i<n;i++){const p=a+i*8,c=t[i+1];v.push(c==='d'?d.getFloat64(p,true):c==='f'?d.getFloat32(p,true):c==='l'?d.getBigInt64(p,true):d.getInt32(p,true));}
+const r=g(...v);rp();d=new DataView(mem.buffer);switch(t[0]){case'd':d.setFloat64(a,r,true);break;case'f':d.setFloat32(a,r,true);break;case'l':d.setBigInt64(a,r,true);break;case'i':d.setInt32(a,r,true);}return 0;},
 'F$CpyMem':(p,f,n,a)=>{n=Math.min(n>>>0,65536);f>>>=0;chk(a,n);if(p===0){if(f>=ku8.length)return 0;n=Math.min(n,ku8.length-f);pu8.set(ku8.subarray(f,f+n),a>>>0);return n;}if(p<0){const m=K.k_modinfo(-1-p);if(!ki32[m>>2])return-221;const b=ki32[m+4>>2]>>>0,z=ki32[m+8>>2];if(f>=z)return 0;n=Math.min(n,z-f);pu8.set(ku8.subarray(b+f,b+f+n),a>>>0);return n;}
 if(p===pid){rp();if(f>=pu8.length)return 0;n=Math.min(n,pu8.length-f);pu8.copyWithin(a>>>0,f,f+n);return n;}if(p>=64||ki32[PR+p*PS>>2]!==2)return-224;Atomics.store(rpc,id,-1);post({t:'cpy',w:id,pid:p,from:f,n,to:XB});Atomics.wait(rpc,id,-1);const r=Atomics.load(rpc,id);if(r>0)out(a,r);return end(r);},
 };

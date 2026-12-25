@@ -103,6 +103,8 @@ time hanoi                       かかった時間
 | Pascal | `{$I gfx.inc}` | `gfx_line(0, 0, 100, 50);` |
 | Modula-2 | `IMPORT Gfx;` | `Gfx.Line(0, 0, 100, 50);` |
 | BASIC09 | なし | `RUN gfx("line",0,0,100,50)` |
+| Goose | `import neo9;` | `neo9::line(0, 0, 100, 50);` (`extern "gfx"` で直接も呼べる) |
+| Ruby (mruby) | `require "gfx"` | `Gfx.line(0, 0, 100, 50)`、音は `require "snd"` と `Snd.tone(0, 440, 200)` |
 
 ```c
 #include <gfx.h>
@@ -141,6 +143,7 @@ cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer
 - 画像は PNG、JPEG、GIF、BMP、SVG など、音楽は WAV、OGG、MP3、FLAC です。文字は TrueType と OpenType の書体を使います (`/h0/SYS/DejaVuSans.ttf` が入ります)。
 - `SDL_Renderer` の絵は GPU で描きます (GPU が使えなければ、自動で CPU で描きます)。`SDL_GL_CreateContext` などで OpenGL も使えます (次の節)。
 - スレッドを使うときは `cc game.c -lSDL2 -pthread` とします。`SDL_CreateThread`、鍵、セマフォ、条件変数が使え、音とタイマーのコールバックは専用のスレッドで動くので、`main` が忙しくても途切れません。見本は `mandel_mt.c` (計算はスレッド、描くのは `main`) です。本家と同じく、窓を開くことと描くことは `main` でします。
+- Goose では公式の書き方 `extern "SDL2" { fn SDL_Init(flags: u32) -> i32; }` で、Ruby では `require "sdl2"` で使えます (`SDL.Init(SDL::INIT_VIDEO)`)。見本は `sdl_snake.goose` と `sdl_blocks.rb` です。
 - まだ使えないもの: 録音、MIDI。`SDL_SetThreadPriority` は、受け取るだけで何もしません。
 
 確かめたこと: SDL に付いている公式の自動テストを neo9 の中でコンパイルして実行し、128 文字を超えるエラー文が短くなる 1 件を除いて通りました (OpenGL など対象外のものを除く)。また、公開されている SDL 版 Doom のソース ([doomgeneric](https://github.com/ozkl/doomgeneric)、84 ファイル) を、変更なしでコンパイルし、[Freedoom](https://freedoom.github.io/) のデータで動くことを確かめました (`pkg doom` で入ります)。
@@ -151,7 +154,7 @@ cc game.c -lSDL2_image -lSDL2_ttf -lSDL2_mixer
 
 | 使うもの | 向いていること |
 |---|---|
-| `g3` | やさしい 3D。C、BASIC09、Pascal、Modula-2 のどれからも、`g3_box` のような 1 行で描ける |
+| `g3` | やさしい 3D。C、BASIC09、Pascal、Modula-2、Ruby のどれからも、`g3_box` のような 1 行で描ける |
 | OpenGL ES 3.0 | シェーダーを自分で書く。パソコンやスマホ用のプログラムを持ってくる |
 | WebGPU | 新しい世代の GPU の使い方。描くだけでなく、GPU で計算もする |
 | raylib (`pkg raylib`) | 世界中で使われているゲーム作りのライブラリー |
@@ -175,7 +178,7 @@ int main(void)
 }
 ```
 
-見本: `scene.c` (いろいろな形)、`boxes.c` (箱の数と速さを測る)、`planets.b09` (惑星)、`dominoes.pas` (ドミノ)、`Knot.mod` (自分で作る形)。手続きの一覧は `lib/g3.h` です。
+見本: `scene.c` (いろいろな形)、`boxes.c` (箱の数と速さを測る)、`planets.b09` (惑星)、`dominoes.pas` (ドミノ)、`Knot.mod` (自分で作る形)。手続きの一覧は `lib/g3.h` です。Ruby では `require "g3"` で、`G3.box(0, 0, 0, 1, 1, 1)` と書きます。
 
 ### OpenGL
 
@@ -186,6 +189,7 @@ cc shader.c -lSDL2 -lGL        SDL の窓で使う
 
 - 中身はブラウザーの WebGL2 で、OpenGL ES 3.0 とほぼ同じです。GPU で計算した頂点の取り出し、uniform ブロック、まとめ描き、3D の絵も使えます。
 - パソコンの OpenGL 3.3 用のプログラムも、多くがそのまま動きます。シェーダーの `#version 330` は自動で ES 用に直します。
+- Goose では `extern "gl"`、Ruby では `require "opengl"` (`GL.Clear(GL::COLOR_BUFFER_BIT)`) で使えます。見本は `gl_waves.goose` と `gl_cube.rb` です。
 - 使えないもの: `glBegin` などの古い命令、ジオメトリーシェーダー、計算シェーダー (どれも WebGL2 にありません。計算シェーダーは、次の WebGPU で使えます)。OpenGL で描ける窓は、1 つのプログラムに 1 つです。
 ### WebGPU
 
@@ -203,6 +207,8 @@ particles_mt                   CPU だけで、スレッドで手分けして
 - 計算シェーダー、GPU の結果の読み戻し、間接描画、まとめ描き (render bundle) などが使えます。窓を開かず、計算だけに使うこともできます。
 - 誤りは、ブラウザーの説明の文が、そのまま端末に出ます。
 - ブラウザーが WebGPU に対応していないときは、`wgpuInstanceRequestAdapter` が失敗を返します。
+- Goose では、公式の `import gfx;` が WebGPU の上で動きます (シェーダーは GLSL)。見本は `webgpu_galaxy.goose` です。
+- Ruby では `require "webgpu"` で使います。書き方は[ブラウザーの WebGPU](https://developer.mozilla.org/ja/docs/Web/API/WebGPU_API) と同じで、`device.createBuffer({...})` が `device.create_buffer(...)` になります。見本は `webgpu_sparks.rb` です。
 
 ### 速さのしくみ
 
@@ -215,12 +221,35 @@ particles_mt                   CPU だけで、スレッドで手分けして
 [Qt](https://www.qt.io/) は、世界中のパソコンのアプリに使われている、窓・ボタン・メニュー・表・文章の部品です (C++)。本物の Qt 6.8.3 を neo9 用に組み立てました。
 
 ```
-pkg qt                                入れる (約 18 MB)
+pkg qt                                入れる (約 22 MB)
 qt /h0/PKG/qt/samples/memo.cpp        コンパイル
 memo                                  メモ帳が開く
 ```
 
 `qt` 命令は、必要なら `moc` `uic` `rcc` を動かしてから C++ コンパイラーを呼びます。`.ui` (画面の設計図)、`.qrc` (絵などの埋め込み)、簡単な `.pro` も渡せます。
+
+Goose と Ruby からも使えます。部品、属性、シグナルの名前は Qt の説明書と同じで、C++ のコンパイルは要りません。
+
+```ruby
+require "qt"
+app = Qt::Application.new
+button = Qt::PushButton.new("押す")
+button.connect(:clicked) { button.text = "押した" }
+button.show
+app.exec
+```
+
+```
+import qt;
+fn main() {
+    let button = qt::make("QPushButton", 0, "押す");
+    qt::on(button, "clicked");
+    qt::call(button, "show");
+    while qt::next() { qt::set(button, "text", "押した"); }
+}
+```
+
+見本は `qt_calc.goose` (電卓) と `qt_todo.rb` (やることの表) です。本物の Qt を持つ `qtpart` というプログラムが横で動き、部品 `qtlib` がパイプで話します。作れるのは、よく使う窓、入力、並べ方の部品です。自分で描く部品や、表のモデルを作ることは、C++ でします。
 
 - Qt の窓の 1 つ 1 つが、neo9 の窓になります。画面の倍率に合わせてくっきり描き、文字は M PLUS 1p で出ます。
 - 日本語の入力、ページの外との文字のコピーと貼り付け、ファイルを開く箱や色の箱が使えます。部品の言葉は、ブラウザーの言語に合わせて変わります。
@@ -263,6 +292,8 @@ fn main() {
 - スレッド (`thread_fn`) と `par for` は、コアの数に合わせて本当に同時に動きます。見本は `/h0/PKG/goose/samples/mandel_mt.goose` です。スペースで、手分けと 1 本だけを切りかえて比べられます。
 - にぎやかな見本が 3 つあります。`geese.goose` は 3000 羽のガチョウの群れ、`fireworks.goose` は水に映る花火 (どちらも `par for`)、`marbles.goose` はタイルをスレッドが待ち行列から取って塗るレイトレーシングです。
 - 計算シェーダー (compute shader) は、WebGPU のときに使えます。くわしくは [goose/README.md](goose/README.md)。
+
+`gfx_life.goose` (ライフゲーム)、`snd_box.goose` (音のます目)、`sdl_snake.goose` (へびのゲーム)、`gl_waves.goose` (波)、`webgpu_galaxy.goose` (銀河)、`qt_calc.goose` (電卓) は、GFX、SND、SDL、OpenGL、WebGPU、Qt の見本です。「プログラム」の一覧から選べます。
 
 ### ほかの言語の部品を呼ぶ
 
@@ -341,6 +372,24 @@ pkg make mine                            mine-1.0.n9p (取り寄せは約 0.5 MB
 
 中身は、mruby のモジュールの終わりに、Ruby の命令の列を付け足したものです。動くときは、自分のモジュールを `F$CpyMem` で読みます。
 
+重い計算は、Goose、C、BASIC09、Modula-2 で作った部品に任せられます。書き方は Ruby の標準の部品 [Fiddle](https://docs.ruby-lang.org/ja/latest/class/Fiddle=3a=3aImporter.html) と同じです。宣言には C のほかに Goose の書き方も使えるので、Goose の行をそのまま写せます。
+
+```ruby
+require "fiddle/import"
+module Calc
+  extend Fiddle::Importer
+  dlload "calc"                                # goose build --shared calc.goose で作った部品
+  extern "fn mean(v: const f64[:]) -> f64"     # calc.goose:  export fn mean(v: const f64[:]) -> f64 { ... }
+end
+Calc.mean([72, 95, 58])
+```
+
+- `goose build --shared` は、公式の Goose が共有ライブラリーを作るときの指定です。neo9 では、数 KB の部品のモジュールになります。
+- 部品の中の本当の型と宣言をくらべ、合わなければ、動かす前に何番目の引数がちがうかを知らせます。ただし `i32` とポインターなど、WebAssembly で同じ型になるものは見分けられません。
+- BASIC09 と Modula-2 の印 (`"basic09:calc"` `"modula2:Calc"`) と渡し方は、Goose から呼ぶときと同じです。配列をそのまま渡せることと、Goose の書き方は、標準の Fiddle にはなく、neo9 で足しました。
+- `mruby build` でまとめた命令にも、部品は入りません。`neo9.json` の `files` と `bin` に書いて一緒に配ります。
+- 見本は「プログラム」の一覧の `parts/parts.rb` です。使い方は `help part` で出ます。
+
 テストは Goose と同じく `test/` に置き、`prove` でまとめて動かします。書き方は [RSpec](https://rspec.info/) にならいました。Goose のテストと同じ `test` や `to_equal` でも書けます。
 
 ```
@@ -354,7 +403,9 @@ describe "add" do
 end
 ```
 
-見本は「プログラム」の一覧の「Ruby (mruby)」にあります。会話の `talk.rb`、ファイルを動かす `hello.rb`、テストの `test/price_test.rb`、命令にまとめて配るファイルを作る `omikuji/omikuji.rb` です。
+窓、音、3D などは、`require "gfx"` `"snd"` `"g3"` `"sdl2"` `"opengl"` `"webgpu"` `"qt"` で使えます。名前は C の頭を省いたもので (`SDL_Init` は `SDL.Init`、`GL_TRIANGLES` は `GL::TRIANGLES`)、中身は上と同じ部品です。
+
+見本は「プログラム」の一覧の「Ruby (mruby)」にあります。`gfx_clock.rb` (時計)、`snd_piano.rb` (ピアノ)、`sdl_blocks.rb` (ブロックくずし)、`gl_cube.rb` (立方体)、`webgpu_sparks.rb` (火の粉)、`qt_todo.rb` (やることの表) と、会話の `talk.rb`、ファイルを動かす `hello.rb`、テストの `test/price_test.rb`、命令にまとめて配るファイルを作る `omikuji/omikuji.rb` です。
 
 ## パソコンのプログラムとのパイプ
 
