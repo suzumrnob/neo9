@@ -7,6 +7,7 @@
 遊び       bench  mandel  plot fsin
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
 テスト     prove  (help prove)
+Ruby       mruby  mirb  (help mruby)
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
 3D         help g3  help gl  help webgpu
@@ -245,8 +246,38 @@ prove [-v] [ファイルかディレクトリー ...]   テストをまとめて
         done_testing();
     }
   確かめ方   to_equal  to_be_close_to (小数)  to_be_greater_than  to_be_less_than  to_contain
+  Ruby のテストの書き方 (先に  pkg mruby)
+    require "testing"
+    require_relative "../add"            調べる add.rb を読む
+    describe "add" do
+      it "two numbers" do
+        expect(add(2, 3)).to eq 5
+      end
+    end
+  確かめ方   eq  be > 3  be_within(0.1).of(x)  include  be_nil  be_empty  raise_error  (逆は not_to)
+             Goose と同じ test や to_equal でも書けます
+             見本   prove -v /h0/PKG/mruby/samples/test
   ほかの言語でも、ok 1 - 名前 (だめなら not ok) と、最後に 1..個数 を出せば使えます (TAP という決まり)
   見本   shell </h0/PKG/goose/samples/mix/make ; prove -v /h0/PKG/goose/samples/mix/test
+@mruby
+小さな Ruby です。先に  pkg mruby  で入れます。
+  mirb                 1 行ずつ試す (↑ で前の行、Tab で名前の続き)
+  mruby hello.rb       ファイルを動かす
+  mruby build hello.rb [-o 名前]   1 つの命令にまとめる
+    require や require_relative で読む .rb も、中に入ります
+    もらった人は、mruby を入れなくても動かせます (約 1.5 MB)
+    絵やデータのファイルは入りません。neo9.json の files に書きます
+  配る
+    pkg new mine ruby                        ひな形を作る
+    mruby build mine/mine.rb -o mine/mine    命令にまとめる
+    pkg make mine                            mine-1.0.n9p ができる
+    pkg install mine-1.0.n9p                 もらった人が入れる
+  見本   「プログラム」の一覧の Ruby (mruby)。端末からは
+    mirb /h0/PKG/mruby/samples/talk.rb              会話
+    mruby /h0/PKG/mruby/samples/hello.rb            ファイルを動かす
+    prove -v /h0/PKG/mruby/samples/test             テスト
+    mruby /h0/PKG/mruby/samples/omikuji/make.rb     まとめて配る (今いる場所に作る)
+  テスト   help prove
 @pkg
 パッケージ (ゲーム、言語、ライブラリー、データ) を取り寄せて入れます。
   pkg list             一覧
@@ -256,7 +287,7 @@ prove [-v] [ファイルかディレクトリー ...]   テストをまとめて
   pkg info doom        説明
   pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
 自分で作るとき
-  pkg new mine         ひな形 (mine/neo9.json と mine.c) を作る
+  pkg new mine         ひな形 (mine/neo9.json と mine.c) を作る。Ruby なら  pkg new mine ruby
   pkg install mine/    試しに入れる
   pkg make mine        1 つのファイル mine-1.0.n9p にまとめる
   pkg port 持ち主/リポジトリー    neo9 用でない C のソースを、部品モジュールと Goose の宣言にする
