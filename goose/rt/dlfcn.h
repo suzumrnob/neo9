@@ -8,6 +8,7 @@
 #define RTLD_LOCAL 2
 __attribute__((import_module("os9"), import_name("F$Link"))) int n9_link(const char *name);
 __attribute__((import_module("os9"), import_name("F$Entry"))) int n9_entry(int mod, const char *func);
+__attribute__((import_module("os9"), import_name("F$Pkg"))) int n9_fetch(const char *name);
 typedef struct { int mod, lang; char name[64]; } n9_dl;
 static char n9_dlwhy[160];
 static inline char *dlerror(void) { return n9_dlwhy; }
@@ -18,8 +19,10 @@ static inline void *dlopen(const char *a, int b) {
         setvbuf(stdout, 0, _IOLBF, 0);      /* 部品も自分で字を出すので、順番をそろえる */
     }
     int m = n9_link(a);
+    if (m < 0 && !strcmp(a, "SDL2") && n9_fetch("sdl") >= 0) m = n9_link(a);     /* 初めてのときは取り寄せる */
     if (m < 0) {
-        if (m == -221 || m == -216) snprintf(n9_dlwhy, sizeof n9_dlwhy, "モジュールが見つかりません");
+        if ((m == -221 || m == -216) && !strcmp(a, "qtlib")) snprintf(n9_dlwhy, sizeof n9_dlwhy, "Qt が入っていません。先に  pkg qt  で入れてください (約 22 MB)");
+        else if (m == -221 || m == -216) snprintf(n9_dlwhy, sizeof n9_dlwhy, "モジュールが見つかりません");
         else if (m == -249) snprintf(n9_dlwhy, sizeof n9_dlwhy, "main のあるプログラムです。部品は cc -sub などで作り、呼ぶ側のプログラムとは別の名前にしてください");
         else snprintf(n9_dlwhy, sizeof n9_dlwhy, "ERROR #%d", -m);
         return 0;
