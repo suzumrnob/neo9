@@ -1,7 +1,7 @@
 {
  "core": {
   "cc": "22.1.6-2",
-  "sdl": "2.32.10-2"
+  "sdl": "2.32.10-3"
  },
  "packages": [
   {
@@ -124,6 +124,34 @@
    ],
    "run": [
     "lua"
+   ]
+  },
+  {
+   "name": "mruby",
+   "version": "4.0.0",
+   "title": "mruby (小さな Ruby。1 行ずつ会話しながら試せる)",
+   "file": "mruby-4.0.0.n9p",
+   "size": 1236026,
+   "disk": 4094774,
+   "sha256": "c15e82db7d67fc926ef5cb49b4836a9e955fa258f955cfb229ec8a0184c6b727",
+   "license": "MIT",
+   "home": "https://mruby.org/",
+   "about": [
+    "mirb で 1 行ずつ試し、.rb のファイルは mruby で動かします。",
+    "`dir` や system(\"dir\") で、neo9 の命令も呼べます。"
+   ],
+   "usage": [
+    "mirb                 会話 (exit で終わり、Tab で名前の続き)",
+    "mruby hello.rb       ファイルを動かす",
+    "mruby -e \"puts 1+2\"  1 行を動かす",
+    "mruby build hello.rb 1 つの命令 hello にする",
+    "help mruby           見本と、まとめて配る方法",
+    "prove                テストをまとめて動かす (help prove)"
+   ],
+   "run": [
+    "mruby",
+    "mirb",
+    "mrbc"
    ]
   },
   {
