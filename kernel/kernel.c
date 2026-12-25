@@ -42,7 +42,7 @@ typedef struct{u32 ch,at;}Cell;
 #define TW 256
 #define TH 1024         // さかのぼれる行を含めた行数 (輪)
 #define KQ 4096
-typedef struct{u32 used,cells,cols,rows,x,y,fg,bg,fl,top,bot,base,lines,seq,curon,st,np,p[16],priv,sx,sy,u8n,u8c,krd,kwr,echo,lpid,nref,wrap,title,mouse;u8 kq[KQ],hist[8192];u32 hn,hp,fgm[2];}Term; // base=画面の一番上の行 (輪の番号)
+typedef struct{u32 used,cells,cols,rows,x,y,fg,bg,fl,top,bot,base,lines,seq,curon,st,np,p[16],priv,sx,sy,u8n,u8c,krd,kwr,echo,lpid,nref,wrap,title,mouse;u8 kq[KQ],hist[32768];u32 hn,hp,fgm[2];}Term; // base=画面の一番上の行 (輪の番号)
 static Proc procs[NPROC];static Path paths[NPATH];static Mod mods[NMOD];static Pipe pipes[64];static Term terms[NTERM];
 static u8 xbuf[NPROC][XBUF] __attribute__((aligned(16)));static u8 kstack[NPROC+4][32768] __attribute__((aligned(16)));
 static u32 self(){u32 a;__asm__("global.get __stack_pointer\nlocal.set %0":"=r"(a));return(a-1-(u32)kstack)>>15;}
@@ -151,19 +151,38 @@ static u32 chars(const u8*s,u32 n){u32 k=0;while(n--)k+=(*s++&0xc0)!=0x80;return
 // b の at から後ろを書き直し、カーソルを at へ戻す。cl は消えた幅
 static void tredo(Term*t,u8*b,u32 at,u32 n,u32 cl){if(!t->echo)return;tout(t,b+at,n-at);for(u32 i=0;i<cl;i++)tput(t,32);u32 k=chars(b+at,n-at)+cl;while(k--)tback(t);t->seq++;}
 static u32 complete(u32 p,u8*b,u32 cur,u8*add);
+// ----- 前に打った行 ----- hist に「長さ 2 バイト、中身」を古い順に並べる
+static u32 hlen(Term*t,u32 o){return t->hist[o]|t->hist[o+1]<<8;}
+static u32 hat(Term*t,u32 i){u32 o=0;while(i--)o+=hlen(t,o)+2;return o;}
+static void hadd(Term*t,const u8*b,u32 n){if(!n||n>=1000)return;if(t->hn){u32 o=hat(t,t->hn-1);if(hlen(t,o)==n){u32 i=0;while(i<n&&t->hist[o+2+i]==b[i])i++;if(i==n)return;}}
+while(t->hn&&(t->hp+n+2>sizeof t->hist||t->hn>=500)){u32 l=hlen(t,0)+2;for(u32 i=l;i<t->hp;i++)t->hist[i-l]=t->hist[i];t->hp-=l;t->hn--;}t->hist[t->hp]=n;t->hist[t->hp+1]=n>>8;cpy(t->hist+t->hp+2,b,n);t->hp+=n+2;t->hn++;}
+// b で始まる、いちばん新しい行 → その続き。なければ 0
+static u8*hpre(Term*t,const u8*b,u32 n,u32*l){u8*g=0;for(u32 i=0,o=0;i<t->hn;i++){u32 m=hlen(t,o);if(m>n){u32 k=0;while(k<n&&t->hist[o+2+k]==b[k])k++;if(k==n){g=t->hist+o+2+n;*l=m-n;}}o+=m+2;}return g;}
+// 文字 q を含む行を、e 番目より前から探す (大小は区別しない) → 番号。なければ -1
+static i32 hfind(Term*t,i32 e,const u8*q,u32 n){i32 r=-1;for(i32 i=0,o=0;i<e;i++){u32 m=hlen(t,o);for(u32 a=0;a+n<=m&&n;a++){u32 k=0;while(k<n&&lc(t->hist[o+2+a+k])==lc(q[k]))k++;if(k==n){r=i;break;}}o+=m+2;}return r;}
+// 今の行の残りにおさまる分だけ、色をつけて書く (はみ出さないので、tblank だけで消せる)
+static void tshow(Term*t,const u8*s,u32 n,u32 fg){u32 f=t->fg,l=t->fl;t->fg=fg;t->fl=0;for(u32 i=0;i<n;){u32 k=s[i]>=0xf0?4:s[i]>=0xe0?3:s[i]>=0xc0?2:1;if(t->wrap||t->x+(k>2?2:1)>=t->cols||i+k>n)break;tout(t,s+i,k);i+=k;}t->fg=f;t->fl=l;}
+// Ctrl+R: 前の行を探す → 選んだ行の番号。やめたら -1、止められたら -2。*run は Enter で決めたとき 1
+static i32 tfind(u32 p,Term*t,i32*run){u8 q[64];u32 n=0,x0=t->x;i32 sel=-1;*run=0;for(;;){tshow(t,(u8*)"探す: ",8,DFG);tshow(t,q,n,pal16[11]);u32 x=t->x;tshow(t,(u8*)"  ",2,DFG);if(sel>=0){u32 o=hat(t,sel);tshow(t,t->hist+o+2,hlen(t,o),DFG);}else if(n)tshow(t,(u8*)"見つかりません",21,pal16[8]);else tshow(t,(u8*)"前に打った行の一部を打ってください",51,pal16[8]);t->x=x;t->wrap=0;t->seq++;
+i32 c=tget(p,t);t->x=x0;tblank(t,t->y,x0,TW);t->seq++;if(c<0)return-2;if(c==13||c==10){*run=sel>=0;return sel;}if(c==27){if(t->krd!=t->kwr&&t->kq[t->krd]=='['){tget(p,t);while((c=tget(p,t))>=0&&c<0x40);}return sel;}if(c==9)return sel;if(c==7||c==24)return-1;
+if(c==18){if(sel>=0){i32 k=hfind(t,sel,q,n);if(k>=0)sel=k;}continue;}if(c==8||c==127){if(n){do n--;while(n&&(q[n]&0xc0)==0x80);}sel=hfind(t,t->hn,q,n);continue;}if(c<32)continue;u8 u[4];u32 k=0;u[k++]=c;for(u32 m=c>=0xf0?3:c>=0xe0?2:c>=0xc0?1:0;m--;)u[k++]=tget(p,t);if(n+k<=sizeof q){cpy(q+n,u,k);n+=k;}sel=hfind(t,t->hn,q,n);}}
 // 1 行の編集。←→ で移動、↑↓ で前の行、Tab で名前の補完、Ctrl+X で消す、行の始めの Esc は終わり
+// echo が 2 (シェルの入力) なら、前の行から続きの候補を薄く出し (→ か End で決まる)、Ctrl+R で前の行を探せる
 static i32 tline(u32 p,Term*t,u8*b,u32 max){u32 n=0,cur=0,h=t->hn;
 #define LEFT() do{do cur--;while(cur&&(b[cur]&0xc0)==0x80);if(t->echo)tback(t);}while(0)
 #define DELC() do{u32 e=cur+1;while(e<n&&(b[e]&0xc0)==0x80)e++;for(u32 i=e;i<n;i++)b[cur+i-e]=b[i];n-=e-cur;tredo(t,b,cur,n,2);}while(0)
 #define CLR() do{while(cur)LEFT();u32 w=chars(b,n)*2;n=0;tredo(t,b,0,0,w);}while(0)
-for(;;){i32 c=tget(p,t);if(c<0)return-E_Signal;if(c==27){if(t->krd!=t->kwr&&t->kq[t->krd]=='['){tget(p,t);c=tget(p,t);
-if(c=='A'||c=='B'){u32 q=h;if(c=='A'){if(!h)continue;q=h-1;}else if(h<t->hn)q=h+1;else continue;u32 o=0,l;u8*H=t->hist;for(u32 i=0;i<q&&o<t->hp;i++)o+=(H[o]|H[o+1]<<8)+2;h=q;CLR();if(q<t->hn){l=H[o]|H[o+1]<<8;if(l>max-1)l=max-1;cpy(b,H+o+2,l);cur=n=l;if(t->echo)tout(t,b,n);}}
-else if(c=='D'){if(cur)LEFT();t->seq++;}else if(c=='C'){if(cur<n){u32 a=cur++;while(cur<n&&(b[cur]&0xc0)==0x80)cur++;if(t->echo)tout(t,b+a,cur-a);}}else if(c=='H'){while(cur)LEFT();t->seq++;}else if(c=='F'){if(t->echo)tout(t,b+cur,n-cur);cur=n;}else{i32 k=c;while(c<0x40&&c>=0)c=tget(p,t);if(k=='3'&&cur<n)DELC();}continue;}if(!n)return-E_EOF;continue;}
-if(c==13||c==10){if(t->echo){tout(t,b+cur,n-cur);tout(t,(u8*)"\n",1);}b[n++]=10;if(n>1&&n<1000&&t->echo){while(t->hn&&(t->hp+n+1>sizeof t->hist||t->hn>=64)){u32 l=(t->hist[0]|t->hist[1]<<8)+2;for(u32 i=l;i<t->hp;i++)t->hist[i-l]=t->hist[i];t->hp-=l;t->hn--;}t->hist[t->hp]=n-1;t->hist[t->hp+1]=(n-1)>>8;cpy(t->hist+t->hp+2,b,n-1);t->hp+=n+1;t->hn++;}return n;}
+#define MORE() do{u32 l;u8*g=t->echo==2&&n?hpre(t,b,n,&l):0;if(g&&n+l<max){cpy(b+n,g,l);tout(t,g,l);cur=n+=l;}}while(0)
+for(;;){u32 gl=0;u8*g=t->echo==2&&n&&cur==n&&!t->wrap&&t->krd==t->kwr?hpre(t,b,n,&gl):0;if(g){u32 x=t->x;tshow(t,g,gl,pal16[8]);t->x=x;t->wrap=0;t->seq++;}i32 c=tget(p,t);if(g){tblank(t,t->y,t->x,TW);t->seq++;}if(c<0)return-E_Signal;
+if(c==18&&t->echo==2){CLR();i32 run,k=tfind(p,t,&run);if(k==-2)return-E_Signal;h=t->hn;if(k<0)continue;u32 o=hat(t,k),l=hlen(t,o);if(l>max-1)l=max-1;cpy(b,t->hist+o+2,l);cur=n=l;tout(t,b,n);if(!run)continue;c=13;}
+if(c==27){if(t->krd!=t->kwr&&t->kq[t->krd]=='['){tget(p,t);c=tget(p,t);
+if(c=='A'||c=='B'){u32 q=h;if(c=='A'){if(!h)continue;q=h-1;}else if(h<t->hn)q=h+1;else continue;u32 o=hat(t,q),l;u8*H=t->hist;h=q;CLR();if(q<t->hn){l=hlen(t,o);if(l>max-1)l=max-1;cpy(b,H+o+2,l);cur=n=l;if(t->echo)tout(t,b,n);}}
+else if(c=='D'){if(cur)LEFT();t->seq++;}else if(c=='C'){if(cur<n){u32 a=cur++;while(cur<n&&(b[cur]&0xc0)==0x80)cur++;if(t->echo)tout(t,b+a,cur-a);}else MORE();}else if(c=='H'){while(cur)LEFT();t->seq++;}else if(c=='F'){if(cur==n)MORE();else{if(t->echo)tout(t,b+cur,n-cur);cur=n;}}else{i32 k=c;while(c<0x40&&c>=0)c=tget(p,t);if(k=='3'&&cur<n)DELC();}continue;}if(!n)return-E_EOF;continue;}
+if(c==13||c==10){if(t->echo){tout(t,b+cur,n-cur);tout(t,(u8*)"\n",1);}b[n++]=10;if(t->echo)hadd(t,b,n-1);return n;}
 if(c==8||c==127){if(cur){LEFT();DELC();}}else if(c==24||c==21)CLR();else if(c==1){while(cur)LEFT();t->seq++;}else if(c==4){if(!n)return-E_EOF;}
 else if(c>=32||c==9){u8 q[64];u32 k=0;if(c==9){k=complete(p,b,cur,q);if(!k)continue;}else{q[k++]=c;for(u32 m=c>=0xf0?3:c>=0xe0?2:c>=0xc0?1:0;m--;)q[k++]=tget(p,t);}if(n+k<max){for(u32 i=n;i-->cur;)b[i+k]=b[i];cpy(b+cur,q,k);n+=k;if(t->echo)tout(t,q,k);cur+=k;if(cur<n)tredo(t,b,cur,n,0);}}}}
 // ===== プロセス =====
-static u32 complete(u32 p,u8*b,u32 cur,u8*add){u32 s=cur;while(s&&!(b[s-1]==' '||b[s-1]=='<'||b[s-1]=='>'||b[s-1]=='!'||b[s-1]==';'||b[s-1]=='('||b[s-1]=='='))s--;u32 k=s;while(k&&b[k-1]==' ')k--;i32 cmd=!k||b[k-1]=='!'||b[k-1]==';'||b[k-1]=='(',tries=cmd?2:1;u32 sl=cur;while(sl>s&&b[sl-1]!='/')sl--;u8 d[256],pre[56];u32 dn=sl-s;if(dn>250||cur-sl>54)return 0;cpy(d,b+s,dn);d[dn]=0;cpy(pre,b+sl,cur-sl);u32 pn=cur-sl;
+static u32 complete(u32 p,u8*b,u32 cur,u8*add){u32 s=cur;while(s&&!(b[s-1]==' '||b[s-1]=='<'||b[s-1]=='>'||b[s-1]=='!'||b[s-1]=='|'||b[s-1]=='&'||b[s-1]==';'||b[s-1]=='('||b[s-1]=='='))s--;u32 k=s;while(k&&b[k-1]==' ')k--;i32 cmd=!k||b[k-1]=='!'||b[k-1]=='|'||b[k-1]=='&'||b[k-1]==';'||b[k-1]=='(',tries=cmd?2:1;u32 sl=cur;while(sl>s&&b[sl-1]!='/')sl--;u8 d[256],pre[56];u32 dn=sl-s;if(dn>250||cur-sl>54)return 0;cpy(d,b+s,dn);d[dn]=0;cpy(pre,b+sl,cur-sl);u32 pn=cur-sl;
 for(int g=0;g<tries;g++){u32 base=cmd&&!g?procs[p].cxd:procs[p].cwd;i32 e=0;u32 f=dn?resolve(base,d,&e):base;if(e||!f||!(fdp(f)->attr&A_D))continue;u8 best[56];u32 bl=0,hits=0,dir=0;u32 c=fdp(f)->size/64;for(u32 i=0;i<c;i++){De*x=dent(fdp(f),i);if(!x->fd||x->name[0]=='.')continue;u32 j=0;while(j<pn&&x->name[j]&&lc(x->name[j])==lc(pre[j]))j++;if(j<pn)continue;if(!hits++){cpy(best,x->name,56);bl=len(best);dir=fdp(x->fd)->attr&A_D;}else{u32 q=0;while(q<bl&&lc(best[q])==lc(x->name[q]))q++;bl=q;}}if(!hits)continue;u32 n=0;for(u32 i=pn;i<bl;i++)add[n++]=best[i];if(hits==1)add[n++]=dir?'/':' ';return n;}return 0;}
 static i32 newpath(u32 p,u32*ix){Proc*q=&procs[L(p)];u32 i=0;for(;i<NPP&&q->path[i];i++);if(i==NPP)return E_PthFul;u32 k=1;for(;k<NPATH&&paths[k].ref;k++);if(k==NPATH)return E_PthFul;zero(&paths[k],sizeof(Path));paths[k].ref=1;q->path[i]=k;*ix=i;return 0;}
 static Path*gp(u32 p,u32 n){p=L(p);if(n>=NPP||!procs[p].path[n])return 0;return&paths[procs[p].path[n]];}
@@ -205,7 +224,7 @@ EX(k_rename) i32 k_rename(u32 p){lock();u32 a,b,dt,o,ia;u8 la[56],lb[56];u8*s=xb
 typedef struct{u32 attr,links,nseg,fd;double size,mtime,ctime;}Stat;
 EX(k_getstt) i32 k_getstt(u32 p,u32 n,u32 code){lock();Path*q=gp(p,n);i32 r=-E_BPNum;if(q){r=0;switch(code){case 0:{u32*o=(u32*)xbuf[p];o[0]=q->type;o[1]=q->obj;if(q->type==T_TERM){o[2]=terms[q->obj].cols;o[3]=terms[q->obj].rows;o[4]=terms[q->obj].echo;}break;}case 1:if(q->type==T_TERM){Term*t=&terms[q->obj];r=(t->kwr-t->krd+KQ)%KQ;}else if(q->type==T_PIPE)r=pipes[q->obj].wr-pipes[q->obj].rd;else if(q->type==T_RBF)r=q->pos<fdp(q->obj)->size?1:0;break;case 6:r=q->type==T_RBF&&q->pos>=fdp(q->obj)->size;break;
 case 15:if(q->type!=T_RBF){r=-E_UnkSvc;break;}{Fd*f=fdp(q->obj);Stat*s=(Stat*)xbuf[p];s->attr=f->attr;s->links=f->links;s->nseg=f->nseg;s->fd=q->obj;s->size=f->size;s->mtime=f->mtime;s->ctime=f->ctime;}break;default:r=-E_UnkSvc;}}unlock();return r;}
-EX(k_setstt) i32 k_setstt(u32 p,u32 n,u32 code,u32 v){lock();Path*q=gp(p,n);i32 r=-E_BPNum;if(q){r=0;switch(code){case 0:if(q->type==T_TERM)terms[q->obj].echo=v;break;case 2:if(q->type==T_RBF){Fd*f=fdp(q->obj);if(v<f->size){f->size=v;ftrim(q->obj,(v+BSZ-1)>>12);}else if((r=fgrow(q->obj,(v+BSZ-1)>>12)))r=-r;}break;case 28:if(q->type==T_RBF){Fd*f=fdp(q->obj);f->attr=f->attr&A_D|v&127;mark(q->obj);}break;case 64:if(q->type==T_TERM&&v<NPROC)terms[q->obj].fgm[v>>5]|=1u<<(v&31);break;default:r=-E_UnkSvc;}}unlock();return r;}
+EX(k_setstt) i32 k_setstt(u32 p,u32 n,u32 code,u32 v){lock();Path*q=gp(p,n);i32 r=-E_BPNum;if(q){r=0;switch(code){case 0:if(q->type==T_TERM)terms[q->obj].echo=v;break;case 2:if(q->type==T_RBF){Fd*f=fdp(q->obj);if(v<f->size){f->size=v;ftrim(q->obj,(v+BSZ-1)>>12);}else if((r=fgrow(q->obj,(v+BSZ-1)>>12)))r=-r;}break;case 28:if(q->type==T_RBF){Fd*f=fdp(q->obj);f->attr=f->attr&A_D|v&127;mark(q->obj);}break;case 64:if(q->type==T_TERM&&v<NPROC)terms[q->obj].fgm[v>>5]|=1u<<(v&31);break;case 65:if(q->type==T_TERM){Term*t=&terms[q->obj];u32 l=len(xbuf[p]);if(l)hadd(t,xbuf[p],l);else t->hn=t->hp=0;}break;default:r=-E_UnkSvc;}}unlock();return r;}
 // 名前で調べる → Stat
 EX(k_stat) i32 k_stat(u32 p,u32 x){lock();i32 e=0;u32 f=resolve(x?procs[L(p)].cxd:procs[L(p)].cwd,xbuf[p],&e);if(!e){Fd*d=fdp(f);Stat*s=(Stat*)xbuf[p];s->attr=d->attr;s->links=d->links;s->nseg=d->nseg;s->fd=f;s->size=d->size;s->mtime=d->mtime;s->ctime=d->ctime;}unlock();return-e;}
 EX(k_setattr) i32 k_setattr(u32 p,u32 v){lock();i32 e=0;u32 f=resolve(procs[L(p)].cwd,xbuf[p],&e);if(!e){Fd*d=fdp(f);d->attr=d->attr&A_D|v&127;mark(f);}unlock();return-e;}
