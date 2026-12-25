@@ -58,7 +58,7 @@ return st;}
 static void prompt(void){static Prdsc d;F_GPrDsc(F_ID(),&d);strcpy(cwd,d.cwds);printf("\x1b[0m\x1b[?25h\x1b[36mneo9\x1b[0m:%s\x1b[33m$\x1b[0m ",cwd);fflush(stdout);}
 int main(int ac,char**av){static char l[4096];F_Icpt(onsig);
 if(ac>2&&!strcmp(av[1],"-c")){echo=0;return run(av[2],1);}
-if(ac>1&&!strcmp(av[1],"-l")){ac=1;int f=I_Open("/h0/SYS/motd",1);if(f>=0){int r;while((r=I_Read(f,l,4096))>0)I_Write(1,l,r);I_Close(f);}f=I_Open("/h0/startup",1);if(f>=0){I_Close(f);char b[]="shell /h0/startup";run(b,1);}}
+if(ac>1&&(!strcmp(av[1],"-l")||!strcmp(av[1],"-i"))){int boot=av[1][1]=='l';ac=1;int f=I_Open("/h0/SYS/motd",1);if(f>=0){int r;while((r=I_Read(f,l,4096))>0)I_Write(1,l,r);I_Close(f);}f=boot?I_Open("/h0/startup",1):-1;if(f>=0){I_Close(f);char b[]="shell /h0/startup";run(b,1);}}
 FILE*in=stdin;char*arg[10]={0};int na=0;
 if(ac>1){int i=1;if(!strcmp(av[1],"-f"))i=2;if(i<ac&&av[i][0]!='-'){int f=I_Open(av[i],1);if(f<0)f=I_Open(av[i],5);if(f<0)die(f,av[i]);in=fdopen(f,"r");for(;i<ac&&na<10;i++)arg[na++]=av[i];}else{strcpy(l,"");for(;i<ac;i++){strcat(l,av[i]);strcat(l," ");}return run(l,1);}}
 Opt o;inter=in==stdin&&I_GetStt(0,SS_Opt,&o)>=0&&o.type==3;
