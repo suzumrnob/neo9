@@ -84,6 +84,7 @@ void mrb_mruby_neo9_gem_init(mrb_state *mrb) {
   mrb_define_method(mrb, mrb->kernel_module, "require_relative", n9_require_relative, MRB_ARGS_REQ(1));
   mrb_define_method(mrb, mrb->kernel_module, "at_exit", n9_at_exit_m, MRB_ARGS_BLOCK());
   neo9_bundle_init(mrb, m);
+  neo9_part_init(mrb, m);
 }
 
 void mrb_mruby_neo9_gem_final(mrb_state *mrb) { (void)mrb; }
