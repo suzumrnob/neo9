@@ -5,6 +5,9 @@ import std;
 
 // ----- 窓 -----
 extern fn open(title: const u8[:], w: i32, h: i32) -> bool = "n9g_open";
+// open の代わり: 端末の上に、透けた絵を重ねる。clear(-1) で透明、show で出す。キーとマウスは端末へ届く。端末がなければ負の数
+extern fn overlay() -> i32 = "n9g_overlay";
+extern fn unit() -> f64 = "n9g_unit";               // 重ねた絵で、画面の 1 点が絵の何点か
 extern fn close() = "n9g_close";
 extern fn show() = "n9g_show";                      // 描いた絵を出し、次のコマまで待つ (1 秒に 60 回)
 extern fn fps(n: f64) = "n9g_fps";

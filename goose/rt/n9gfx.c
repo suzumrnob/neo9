@@ -14,7 +14,7 @@ static const char *str(S s) { static char *b; static int64_t cap; if (s.len + 1 
 uint8_t n9g_open(S t, int w, int h) { return gfx_open(str(t), w, h) >= 0; }
 #define V(n, a, c) void n9g_##n a { gfx_##n c; }
 #define I(n, a, c) int n9g_##n a { return gfx_##n c; }
-V(close, (void), ()) V(show, (void), ()) V(fps, (double n), (n)) I(width, (void), ()) I(height, (void), ())
+V(close, (void), ()) V(show, (void), ()) V(fps, (double n), (n)) I(overlay, (void), ()) double n9g_unit(void) { return gfx_unit(); } I(width, (void), ()) I(height, (void), ())
 V(clear, (int c), (c)) V(color, (int c), (c)) V(alpha, (int c), (c)) V(pen, (double w), (w)) V(smooth, (uint8_t on), (on))
 V(clip, (int x, int y, int w, int h), (x, y, w, h)) V(pset, (double x, double y), (x, y)) I(pget, (int x, int y), (x, y))
 V(line, (double a, double b, double c, double d), (a, b, c, d)) V(box, (double a, double b, double c, double d), (a, b, c, d)) V(bar, (double a, double b, double c, double d), (a, b, c, d))
