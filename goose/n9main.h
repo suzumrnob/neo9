@@ -38,6 +38,7 @@ static string N9Tops(const string &in) {
         }
         if (b < done || b == at || comma || e >= in.size() || (in[e] != ';' && in[e] != ')')) continue;
         auto s = in.substr(b, at - b), v = in.substr(at + (size_t)op, e - at - (size_t)op);
+        if (s == "q" && v == "p->top") continue;      // 実行時の部品の中の、道筋の写し (データの山ではない)
         out.append(in, done, b - done);
         out += s + "->top = GS_N9TOP(*(" + s + "), " + (op == 9 ? s + "->top + (" + v + ")" : v) + ")";
         done = e;
@@ -219,4 +220,85 @@ void N9Lend(string name, vector<string> &out) {
         }
         return;
     }
+}
+
+__attribute__((import_module("os9"), import_name("F$Pkg"))) extern "C" int n9_fetch(const char *name);
+
+// 部品のモジュールの中の、関数の型を読む (F$Call と同じ書き方)。1 度読んだ部品は覚えておく
+string N9Sig(string lib, const string &sym) {
+    static map<string, map<string, string>> known;
+    auto it = known.find(lib);
+    if (it == known.end()) {
+        auto &out = known[lib];
+        it = known.find(lib);
+        string m;
+        auto slurp = [&](const string &path) {
+            FILE *f = fopen(path.c_str(), "rb");
+            if (!f) return false;
+            char b[4096];
+            for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) m.append(b, n);
+            fclose(f);
+            return true;
+        };
+        auto have = [&]() { return (lib.find('/') == string::npos && slurp("/h0/CMDS/" + lib)) || slurp(lib); };
+        if (!have() && !(lib == "SDL2" && n9_fetch("sdl") >= 0 && have())) return "";      // SDL2 は、初めてのときに取り寄せる
+        auto p = m.find(string("\0asm", 4));
+        if (p == string::npos) return "";
+        p += 8;
+        auto num = [&]() {
+            uint64_t v = 0;
+            for (int s = 0; p < m.size() && s < 64; s += 7) {
+                auto b = (uint8_t)m[p++];
+                v |= (uint64_t)(b & 127) << s;
+                if (b < 128) break;
+            }
+            return (size_t)v;
+        };
+        auto str = [&]() {
+            auto n = num();
+            if (p > m.size() || n > m.size() - p) { p = m.size(); return string(); }
+            auto s = m.substr(p, n);
+            p += n;
+            return s;
+        };
+        auto byte = [&]() { return p < m.size() ? (uint8_t)m[p++] : (uint8_t)0; };
+        auto limits = [&]() { auto fl = num(); num(); if (fl & 1) num(); };
+        auto type = [&]() { auto c = byte(); return c == 0x7f ? 'i' : c == 0x7e ? 'l' : c == 0x7d ? 'f' : c == 0x7c ? 'd' : '?'; };
+        vector<string> types;
+        vector<size_t> fns;
+        while (p < m.size()) {
+            auto id = byte();
+            auto size = num();
+            if (size > m.size() - p) break;
+            auto end = p + size;
+            if (id == 1) for (auto n = num(); n && p < end; n--) {
+                byte();
+                string a;
+                for (auto k = num(); k && p < end; k--) a += type();
+                char r = 'v';
+                for (auto k = num(); k && p < end; k--) r = type();
+                types.push_back(r + a);
+            }
+            if (id == 2) for (auto n = num(); n && p < end; n--) {
+                str(); str();
+                auto kind = byte();
+                if (kind == 0) fns.push_back(num());
+                else if (kind == 1) { byte(); limits(); }
+                else if (kind == 2) limits();
+                else if (kind == 3) p += 2;
+                else { byte(); num(); }
+            }
+            if (id == 3) for (auto n = num(); n && p < end; n--) fns.push_back(num());
+            if (id == 7) for (auto n = num(); n && p < end; n--) {
+                auto name = str();
+                auto kind = byte();
+                auto i = num();
+                if (!kind && i < fns.size() && fns[i] < types.size()) out[name] = types[fns[i]];
+            }
+            p = end;
+        }
+        if (out.count("goose_init")) out.clear();       // Goose の部品は、スライスの渡し方がちがう
+    }
+    auto f = it->second.find(sym);
+    return f == it->second.end() ? "" : f->second;
 }

@@ -11,7 +11,7 @@
 | `patch.mjs` | 上流への小さな変更 (32 ビットのポインター、スレッド、メモリーの分け方、C コンパイラーへの引数) |
 | `n9process.cpp` `n9progress.cpp` `jit.h` | 差し替え: ほかの命令の起動、進み具合の表示、その場実行 (使わない) |
 | `n9main.h` | `goose x.goose` でそのまま実行する仕組みと、ひな型を作る `goose new`、はみ出しの検査の埋め込み |
-| `rt/` | 作ったプログラムが使う見出しと、neo9 の窓・2D・音を使う `neo9.goose`、テストの部品 `testing.goose` |
+| `rt/` | 作ったプログラムが使う見出しと、neo9 の窓・2D・音を使う `neo9.goose`、テストの部品 `testing.goose`、Qt の `qt.goose` |
 | `gfx/` | 公式の `gfx` `audio` が使う SDL3 の関数を neo9 の上に作ったもの、Box3D 用の SIMD の見出し |
 | `samples/` | 見本 |
 | `new/` | `goose new` のひな型。`@name@` が、付けた名前に変わる |
@@ -62,11 +62,21 @@ python3 test/goosegfx.test.py ../ext/goose/src     (Chrome が要る)
 | `u8[:]` | `char *` と `int` | `STRING` (短いときは 255 で終わる) | `ARRAY OF CHAR` |
 
 - BASIC09 の手続きは値を返せません。答えは参照 (`&`) で受け取ります。参照でない引数は、書き換えても戻りません。
-- 引数の型は、Goose の側に書いたものを信じます。部品と合っていないと、`function signature mismatch` か `Parameter error` で止まるか、違う値になります。
+- C の部品は、宣言と部品の中の本当の型を、コンパイルのときにくらべます。合わなければ、何番目の引数がちがうかを出して止まります。BASIC09 と Modula-2 の部品は、Goose の側に書いたものを信じます (合っていないと `Parameter error` などで止まるか、違う値になります)。
+- `gfx` `snd` `gl` `SDL2` も同じ書き方で呼べます。窓などの目印は、公式の決まりどおり `u64` で受け取ります (部品が 32 ビットなら、渡すときに直します)。
 - 部品は標準の関数 (`printf` や `std::string` など) を持たず、呼ぶ側から借ります。Goose は、組み立てるときに部品の中を見て、必要なものを入れます (`n9main.h` の `N9Lend`)。そのため**先に部品を作ってから、Goose のプログラムを組み立てて**ください。あとで部品が新しい関数を使うようになって `unresolved 名前` と出たら、Goose のプログラムを組み立て直します。
 - Modula-2 の部品が使えるのは、`InOut` `RealInOut` `Strings` `Storage` `MathLib0` `FileSystem` `Terminal` `OS9` `Loader` です。`Gfx` `G3` `Snd` と、ほかの自作の MODULE を `IMPORT` する部品は使えません。
 - Modula-2 に、空のスライスは渡せません。
 - `main` のあるプログラムは、部品としてはつながりません。Pascal では部品を作れません。
+
+### Goose で部品を作る
+
+公式の `goose build --shared 名前.goose` が、neo9 では部品のモジュールを作ります (`cc -shared` は `cc -sub` と同じです)。`export fn` を付けた関数と、始めと終わりの `goose_init` `goose_exit` を外から呼べます。Ruby からの呼び方は `help part` に。
+
+- スレッドと、`gfx` などの公式の部品は使えません。`print` やファイルは使えます。
+- データの山は、呼ぶ側のメモリーの中に、合わせて 128 MB、1 つ 32 MB まで取ります。
+- 実行時エラー (はみ出しなど) は、呼んだプログラムごと止めます。
+- 部品から Goose の部品を `extern` で呼ぶときは、スライスの渡し方が C の部品とちがいます (`export fn` は、場所と 64 ビットの個数を入れた入れ物の場所を受け取る)。
 
 ## 公式の gfx・ui・audio・physics
 

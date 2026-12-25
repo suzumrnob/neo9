@@ -105,7 +105,7 @@ SH('    CSPV_Result r = cspv_compile_ex(source, cs, &opts);','    n9_src = sourc
 // ----- モジュールをつなぐ ----- extern "名前" { ... } は、公式では共有ライブラリーを開く。neo9 では F$Link でつなぐ (goose/rt/dlfcn.h)。
 // 言語ごとの渡し方に合わせる。スライスは、C には (場所, 個数)、Modula-2 には (場所, HIGH)、BASIC09 にはどの引数も (場所, バイト数) で渡す
 ed(R,'static int gs_dl_spelling(const gs_dllib *lib, char *buf) {\n','static int gs_dl_spelling(const gs_dllib *lib, char *buf) {\n#ifdef __wasi__   /* neo9 */\n    int n9 = snprintf(buf, GS_OS_PATH_MAX, "%s", lib->name);\n    if (n9 >= 0) return n9 > 0 && n9 < GS_OS_PATH_MAX ? n9 : 0;\n#endif\n');
-ed('ast.h','namespace goose {','namespace goose {\n// neo9: extern "basic09:..." は 1、"modula2:..." は 2、ほかは 0\ninline int N9Lang(const std::string &lib) { return lib.rfind("basic09:", 0) == 0 ? 1 : lib.rfind("modula2:", 0) == 0 ? 2 : 0; }');
+ed('ast.h','namespace goose {','namespace goose {\n// neo9: extern "basic09:..." は 1、"modula2:..." は 2、ほかは 0\ninline int N9Lang(const std::string &lib) { return lib.rfind("basic09:", 0) == 0 ? 1 : lib.rfind("modula2:", 0) == 0 ? 2 : 0; }\n// 部品の関数の本当の型。1 文字目は答え (v はなし)、あとは引数: i 32 ビット l 64 ビット f float d double。分からなければ空 (n9main.h)\nstd::string N9Sig(std::string lib, const std::string &sym);');
 ed('typecheck_calls.h','    if (sf->rets.size() > 1)\n        Error(sf->line, cat("extern fn ", sf->name, " returns at most one value"));',`    if (auto n9 = N9Lang(sf->dylib)) {      // neo9
         for (auto pt : spec->argtypes) {
             auto t = ast.BorrowedOf(pt);
@@ -120,7 +120,37 @@ ed('typecheck_calls.h','    if (sf->rets.size() > 1)\n        Error(sf->line, ca
 ed('codegen_calls.h','    if (dynamic) Append(s, " (*", DlSlot(sp), ")(");\n',String.raw`    if (dynamic) {      // neo9
         auto lang = N9Lang(sp->sf->dylib);
         string types, nparams, nargs;
-        auto pass = [&](const string &t, const string &a) {
+        auto real = lang ? string() : N9Sig(sp->sf->dylib, sp->sf->cname);
+        size_t at = 1;
+        auto kind = [](const string &t) {
+            if (t == "gs_f64") return 'd';
+            if (t == "gs_f32") return 'f';
+            if (t == "gs_i64" || t == "gs_u64") return 'l';
+            if (t.rfind("gs_i", 0) == 0 || t.rfind("gs_u", 0) == 0 || t.rfind("r_", 0) == 0) return 'i';      // r_ は参照 (ポインター)
+            if (t == "double") return 'd';
+            if (t == "float") return 'f';
+            if (t == "int64_t" || t == "uint64_t") return 'l';
+            if (t == "void") return 'v';
+            if (t == "bool" || t == "gs_bool" || t.find("int") != string::npos || t.find('*') != string::npos) return 'i';
+            return '?';
+        };
+        auto say = [](char c) { return c == 'i' ? "i32 かポインター" : c == 'l' ? "i64" : c == 'f' ? "f32" : c == 'd' ? "f64" : "なし"; };
+        auto wrong = [&](const string &why) {
+            Fail(sp->sf->line, cat("extern fn ", sp->sf->name, ": 宣言が部品 ", sp->sf->dylib, " と合っていません: ", why));
+        };
+        // 64 ビットと書いてあっても、部品が 32 ビットなら (ポインター)、32 ビットで渡す
+        auto fit = [&](string t) {
+            if (real.empty() || kind(ret) == '?') return t;
+            if (at < real.size()) {
+                auto k = kind(t), r = real[at];
+                if (k == 'l' && r == 'i') t = "uint32_t";
+                else if (k != '?' && r != '?' && k != r) wrong(cat(at, " 番目の引数は、宣言では ", say(k), "、部品では ", say(r)));
+            }
+            at++;
+            return t;
+        };
+        auto pass = [&](string t, const string &a) {
+            t = fit(t);
             Append(types, types.empty() ? "" : ", ", t);
             Append(nargs, nargs.empty() ? "" : ", ", a);
         };
@@ -143,6 +173,13 @@ ed('codegen_calls.h','    if (dynamic) Append(s, " (*", DlSlot(sp), ")(");\n',St
         }
         // BASIC09 と、値を返さない Modula-2 の手続きは、C では int を返す
         auto slot = lang && sp->rets.empty() ? string("int32_t") : ret;
+        if (!real.empty() && kind(ret) != '?') {
+            if (at != real.size()) wrong(cat("引数は、宣言では ", at - 1, " 個、部品では ", real.size() - 1, " 個 ([:] は、場所と個数の 2 個に数えます)"));
+            auto k = kind(ret), r = real[0];
+            if (k == 'l' && r == 'i') slot = "uint32_t";
+            else if (k == 'v' && r != 'v') slot = r == 'd' ? "double" : r == 'f' ? "float" : r == 'l' ? "int64_t" : "int32_t";
+            else if (k != r && r != '?') wrong(cat("答えは、宣言では ", say(k), "、部品では ", say(r)));
+        }
         return cat(s, slot, " (*", DlSlot(sp), ")(", types.empty() ? "void" : types, ");\nstatic GS_DL_CALL ", ret, " ", DlCall(sp),
                    "(", nparams.empty() ? "void" : nparams, ") { ", sp->rets.empty() ? "" : "return ", DlSlot(sp), "(", nargs, "); }\n");
     }
@@ -159,3 +196,12 @@ ed('parser.h','                if (sf->cname.empty()) sf->cname = string(sf->nam
 ed('build.h','bool mt = false;          // neo9: スレッドを使う\n','bool mt = false;          // neo9: スレッドを使う\n    vector<string> lend;      // neo9: 部品モジュールに貸すもの\n');
 ed('build.h','            return libs;\n        #endif\n    }','            libs.insert(libs.end(), opts.lend.begin(), opts.lend.end());   // neo9\n            return libs;\n        #endif\n    }');
 ed('main.cpp','        buildopts.mt = cg.usesthreads || cg.usespar;\n','        buildopts.mt = cg.usesthreads || cg.usespar;\n        for (auto sp : cg.usedexterns) if (!sp->sf->dylib.empty()) N9Lend(sp->sf->dylib, buildopts.lend);\n');
+// ----- 部品を作る ----- goose build --shared は、公式では共有ライブラリーを作る。neo9 では cc -shared (cc -sub と同じ) で部品のモジュールにする。
+// 標準の関数は呼ぶ側から借りるので、ライブラリーは付けない。名前は lib名前.so ではなく、プログラムと同じ付け方にする
+ed('build.h','vector<string> libs = { "/h0/PKG/goose/rt/n9gfx.o"','if (opts.shared) return {};   // neo9\n            vector<string> libs = { "/h0/PKG/goose/rt/n9gfx.o"');
+ed('build.h','return cat(DirOf(rootfile), "lib", stem, ".so");','return cat(DirOf(rootfile), stem);   // neo9');
+ed('build.h','        if (opts.mt) f.push_back("-pthread");','        if (opts.mt) f.push_back("-pthread");\n        if (opts.shared) f.push_back("-DN9_SHARED");');
+ed('codegen_emit.h','? "#ifdef _WIN32\\n__declspec(dllexport)\\n#endif\\n" : "";\n        Append(code, hostexport, "void goose_init','? "__attribute__((visibility(\\"default\\")))\\n" : "";   // neo9\n        Append(code, hostexport, "void goose_init');
+ed('codegen_emit.h','? "#ifdef _WIN32\\n__declspec(dllexport)\\n#endif\\n" : "";\n    auto refusal','? "__attribute__((visibility(\\"default\\")))\\n" : "";   // neo9\n    auto refusal');
+// 部品のデータの山は、呼ぶ側のメモリーに間借りするので、合わせて 128 MB、1 つ 32 MB まで
+ed(R,'        if (n9 > (256ull << 20)) n9 = 256ull << 20;','        if (n9 > (256ull << 20)) n9 = 256ull << 20;\n        #ifdef N9_SHARED\n            n9 = (128ull << 20) / (uint64_t)(mainregions > 0 ? mainregions : 1);\n            n9 = n9 > gap + (1ull << 20) ? n9 - gap : 1ull << 20;\n            if (n9 > (32ull << 20)) n9 = 32ull << 20;\n        #endif');
