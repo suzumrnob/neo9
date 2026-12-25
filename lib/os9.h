@@ -67,7 +67,7 @@ typedef struct{u32 state,ppid,mod,fut,wait,sig,icpt,status,prio,cwd,cxd,xa,xl,pl
 typedef struct{u32 used,ptr,size,link,type,attr,ed,crc,mem;char name[32];}Moddr;
 typedef struct{u32 blocks,free,bsz,heapfree,heap,kpages,idle,rsv;char name[32];}Sysinfo;
 typedef struct{u32 type,obj,cols,rows,echo;}Opt;
-enum{SS_Opt=0,SS_Ready=1,SS_Size=2,SS_EOF=6,SS_FD=15,SS_Attr=28,SS_Fg=64};
+enum{SS_Opt=0,SS_Ready=1,SS_Size=2,SS_EOF=6,SS_FD=15,SS_Attr=28,SS_Fg=64,SS_Hist=65};
 enum{S_Kill=0,S_Wake=1,S_Abort=2,S_Intrpt=3};
 enum{E_PthFul=200,E_BPNum=201,E_BMode=203,E_BMID=205,E_MemFul=207,E_UnkSvc=208,E_EOF=211,E_FNA=214,E_BPNam=215,E_PNNF=216,E_CEF=218,E_MNF=221,E_IPrcID=224,E_NoChld=226,E_BTyp=249,E_Signal=255};
 // ----- neo9 の小道具 -----
