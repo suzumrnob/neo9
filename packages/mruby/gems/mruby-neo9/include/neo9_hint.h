@@ -6,4 +6,5 @@ void neo9_hint(mrb_state *mrb, struct RObject *exc);
 void neo9_at_exit(mrb_state *mrb);                              /* at_exit に渡されたものを動かす */
 int neo9_main(mrb_state *mrb, int argc, char **argv, int *status);   /* まとめた命令と mruby build */
 void neo9_bundle_init(mrb_state *mrb, struct RClass *m);
+void neo9_part_init(mrb_state *mrb, struct RClass *m);
 #endif
