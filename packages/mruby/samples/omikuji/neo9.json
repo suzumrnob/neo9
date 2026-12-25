@@ -1,0 +1,16 @@
+{
+ "name": "omikuji",
+ "version": "1.0",
+ "title": "おみくじ (mruby の見本)",
+ "author": "neo9",
+ "license": "MIT",
+ "files": [
+  "omikuji"
+ ],
+ "bin": {
+  "omikuji": "omikuji"
+ },
+ "usage": [
+  "omikuji 名前"
+ ]
+}
