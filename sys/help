@@ -3,7 +3,7 @@
 文字       echo  display  grep  sort  count  tee  date
 モジュール mdir [-e]  load  unlink  ident  plot
 プロセス   procs  kill  setpr  sleep  spin  w  mfree
-シェル     chd  chx  pd  ex  i=/w1  * メモ
+シェル     chd  chx  pd  ex  alias  history  watch  i=/w1  * メモ
 遊び       bench  mandel  plot fsin
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
 テスト     prove  (help prove)
@@ -13,7 +13,9 @@ Ruby       mruby  mirb  (help mruby)
 起動と飾り help startup  fly  atdate  every
 3D         help g3  help gl  help webgpu
 書き方     < 入力  > 出力  >+ 追加  >> エラー  ! パイプ  & 裏で  ; 続けて  ( ) まとめて
+           && 成功したら次へ  || 失敗したら次へ
 キー       Tab 名前の補完  ↑↓ 前の行  Ctrl+C 止める  Ctrl+X 行を消す
+           → 薄い字の候補で決める  Ctrl+R 前の行を探す
 コピー     マウスでなぞって Ctrl+C か右クリック    貼り付け  Ctrl+V か右クリック
 くわしくは help dir のように打ちます。
 @dir
@@ -113,6 +115,34 @@ every day 命令...       1 日に 1 回 (week 週に、month 月に)
 every 3 命令...         3 回に 1 回
   startup に書くと「起動のたび」「その日の初めの起動だけ」になります。
   前に動かした日は /h0/SYS/every.last に書いてあります。
+@alias unalias
+alias 名前='命令'   長い命令に短い名前を付けます
+  alias ll='dir -e'                 ll や ll /h0/USER で使えます
+  alias t='prove test && fly hanabi'   いくつか続けたものも
+  alias                             一覧     alias ll  その中身
+  unalias ll                        消す
+  /h0/startup に同じ行を書くと、次からも、どの端末でも使えます。
+@history
+history [数]    前に打った行の一覧   history -c  全部消す
+  探す          history ! grep goose   か  Ctrl+R (もう一度で、さらに前)
+  候補          打ち始めると、前の行の続きが薄い字で出ます。→ で決まり
+  /h0/SYS/history に残るので、ページを閉じても使えます。
+  空白で始めた行は残しません。
+@&& ||
+命令1 && 命令2   1 が成功したら 2 も動かします
+命令1 || 命令2   1 が失敗したら 2 を動かします
+  prove test && fly hanabi || echo "直しましょう"
+@watch
+watch 命令...            ソースを保存するたびに、命令を動かし直します
+  watch prove test                       試験をくり返す
+  watch -w game.goose goose game.goose   そのファイルだけを見る
+  watch "cc a.c && a"                    続けて動かすときは " " で囲む
+  動いている途中で保存すると、止めてから動かし直します。
+  -w なし   今のディレクトリと、その中のソース (.c .goose .rb など)
+  -w 名前   見張るファイルかディレクトリ (いくつでも)
+  -e rb,txt 見張るファイルの、名前の終わり
+  -c        動かすたびに画面を消す
+watch -n 2 命令...       変わらなくても、2 秒ごとに動かします
 @sleep
 sleep 秒
 @spin
