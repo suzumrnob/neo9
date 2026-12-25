@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/796a3902cbaf5dcc",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/af9542e3230d4b96",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -196,6 +196,17 @@
    "licenseDeclared": "MIT",
    "copyrightText": "NOASSERTION",
    "comment": "入っている所: pkg/lua-5.4.7.n9p / 変更: packages/lua/recipe.mjs / commit 1ab3208 / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-mruby",
+   "name": "mruby",
+   "versionInfo": "4.0.0",
+   "downloadLocation": "https://github.com/mruby/mruby/tree/4.0.0",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT",
+   "licenseDeclared": "MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/mruby-4.0.0.n9p / 変更: あり: packages/mruby/ / 条件の文書: LICENSE"
   },
   {
    "SPDXID": "SPDXRef-Qt-qtbase",
@@ -515,6 +526,18 @@
    "copyrightText": "NOASSERTION"
   },
   {
+   "SPDXID": "SPDXRef-file-pkg-mruby-4.0.0.n9p",
+   "fileName": "./pkg/mruby-4.0.0.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "c15e82db7d67fc926ef5cb49b4836a9e955fa258f955cfb229ec8a0184c6b727"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
    "SPDXID": "SPDXRef-file-pkg-qt-6.8.3.n9p",
    "fileName": "./pkg/qt-6.8.3.n9p",
    "checksums": [
@@ -672,6 +695,11 @@
    "spdxElementId": "SPDXRef-DOCUMENT",
    "relationshipType": "DESCRIBES",
    "relatedSpdxElement": "SPDXRef-Lua"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-mruby"
   },
   {
    "spdxElementId": "SPDXRef-DOCUMENT",
@@ -847,6 +875,11 @@
    "spdxElementId": "SPDXRef-file-pkg-lua-5.4.7.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-Lua"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-mruby-4.0.0.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-mruby"
   },
   {
    "spdxElementId": "SPDXRef-file-pkg-qt-6.8.3.n9p",
