@@ -46,3 +46,4 @@ main{position:relative}#wins{position:absolute;left:0;top:0;width:0;height:0;z-i
 @media(max-width:500px){#side .bar{gap:2px}#side .bar button{padding-left:5px;padding-right:5px;font-size:12px}}
 .win canvas.gl{position:absolute;left:0;top:0;background:#000;pointer-events:none}.win .body:fullscreen canvas.gl{position:static;grid-area:1/1}.win .body:fullscreen canvas{grid-area:1/1}
 .win.bare{border:0;border-radius:0;padding:0;box-shadow:0 2px 9px #0005}.win.bare .cap,.win.bare .grip{display:none}
+.veil{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}.veil canvas{display:block;width:100%;height:100%}

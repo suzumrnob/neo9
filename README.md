@@ -31,10 +31,23 @@
 - `help` で命令の一覧、`help dir` で説明が出ます。
 - Tab で名前の補完、↑↓ で前の行、Ctrl+C で中断、Ctrl+X で行を消します。日本語も入力できます。
 - 文字の選択はマウスでなぞって Ctrl+C、貼り付けは Ctrl+V。右クリックのメニューからも、コピーと貼り付けができます。ホイールでさかのぼれます。
-- 起動のときに `/h0/startup` (手続きファイル) が実行されます。
+- 起動のときに `/h0/startup` (手続きファイル) が 1 回実行されます。初めは、12 月 25 日ならサンタとトナカイ、ほかの日は毎回ちがう絵が、端末の上を数秒流れます (`help startup`)。
 - 右の「流れ」はプロセスの始まりと終わり、「メモリーダンプ」は動いている中身、「ファイル」はディスクの閲覧と編集です。
 
 ディスク `/h0` はブラウザーの中 (OPFS) に自動で保存されます。同じページを 2 つ開くと、2 つ目は保存なしで動きます。
+
+### 日付で動く命令と、端末の上を流れる絵
+
+```
+atdate 12/25 fly santa -m "Merry Christmas!" &    その日だけ
+atdate sat,sun fly geese &                        土曜と日曜
+every fly -next &                                 呼ばれるたびに次の絵
+every day date                                    1 日に 1 回
+fly neko.png                                      自分の絵 (背景の透けた PNG など)
+```
+
+- `fly` の絵は `santa` `geese` `sakura` `hanabi` `balloon` `snow`。流れている間も、キーとマウスはいつもどおり使えます。
+- 自分で作るなら、`gfx_open` の代わりに `gfx_overlay` を使います。C、Goose、Ruby、Pascal、Modula-2、BASIC09 のどれからでも呼べます。見本は `fly_ufo.goose` と `fly_fish.rb`、命令のソースは `/h0/SOURCE/fly.c` です。
 
 ## C と C++
 

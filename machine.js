@@ -34,7 +34,8 @@ mkdir(path){this.xstr(path);return this.K.m_mkdir();}
 del(path){this.xstr(path);return this.K.m_del();}
 // disk.bin の中身を入れる。all でなければ、利用者の作るファイル (startup) には触らない
 install(all){return this.unpack(this.o.disk,all,true);}
-unpack(data,all,ver){const d=new Uint8Array(data),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true),h=JSON.parse(dec.decode(d.subarray(8,8+n))),b=8+n;for(const f of h.files){if(f.a&128){this.mkdir('/h0/'+f.n);continue;}if(!all&&f.n==='startup'&&this.find('/h0/'+f.n)>0)continue;const r=this.put('/h0/'+f.n,d.subarray(b+f.o,b+f.o+f.s),f.a);if(r<0&&!ver)return r;}if(ver)this.put('/h0/SYS/version',enc.encode(h.ver),0x0b);return 0;}
+unpack(data,all,ver){const d=new Uint8Array(data),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true),h=JSON.parse(dec.decode(d.subarray(8,8+n))),b=8+n;for(const f of h.files){if(f.a&128){this.mkdir('/h0/'+f.n);continue;}// startup は、利用者が書き変えていたら触らない
+if(!all&&f.n==='startup'&&this.find('/h0/startup')>0&&dec.decode(this.get('/h0/startup')).trim()!=='* /h0/startup : neo9 が起動したときに実行される手続きファイル\n* 行の始めが * ならメモ。好きな命令を書き足せます')continue;const r=this.put('/h0/'+f.n,d.subarray(b+f.o,b+f.o+f.s),f.a);if(r<0&&!ver)return r;}if(ver)this.put('/h0/SYS/version',enc.encode(h.ver),0x0b);return 0;}
 version(){const b=this.get('/h0/SYS/version');return b?dec.decode(b):'';}
 header(){const d=new Uint8Array(this.o.disk),n=new DataView(d.buffer,d.byteOffset).getUint32(4,true);return JSON.parse(dec.decode(d.subarray(8,8+n)));}diskver(){return this.header().ver;}
 mount(){return this.K.m_mount();}
@@ -52,7 +53,7 @@ case'ext':this.ext(m.name,m.term).then(x=>e.w.postMessage({ext:x}));break;case'p
 // ----- 窓 ----- プロセスのメモリーの中の決まった場所 (mods/gfx.c の W) を、画面のスレッドと分け合う。wins: 動いている窓、ui: 画面側 (win.js)
 wins=new Map();rings=new Set();async gfx(e,m){if(m.t==='win'){if(!e.mem)return-207;e.mem.grow?.(0);this.wend(e.id,{ptr:m.ptr,close:1});const w=new Win(e.id,m.pid,e.mem,m.ptr);this.wins.set(e.id+'/'+m.ptr,w);this.ui?.open(w);return 0;}if(m.t==='wend'){this.wend(e.id,m);return 0;}
 if(m.t==='img'){try{e.pic=await this.o.decode(m.data);return e.pic?e.pic.width|e.pic.height<<16:-249;}catch{return-249;}}if(m.t==='imgget'){const p=e.pic,M=m.mem||e.mem;e.pic=null;if(!p)return-249;M.grow?.(0);new Uint8Array(M.buffer,m.ptr,p.data.length).set(p.data);return 0;}
-if(m.t==='wctl'){const w=this.wins.get(e.id+'/'+m.ptr);switch(m.op){case 13:e.mem.grow?.(0);e.pad=new Int32Array(e.mem.buffer,m.ptr,32);return 0;case 1:this.wend(e.id,{ptr:m.ptr,close:1});return 0;case 8:return this.ui?.screen?.()||1280|720<<16;case 18:return Math.round((this.ui?.dpr?.()||1)*1000);case 17:{const q=e.mails??=[];if(!m.ptr){if(!q.length)return 0;const n=q[0].length;if(!n)q.shift();return n;}const b=q[0];if(!b)return 0;if(m.a>=b.length){q.shift();e.mem.grow?.(0);new Uint8Array(e.mem.buffer,m.ptr,b.length).set(b);}return b.length;}case 9:case 10:{const s=dec.decode(new Uint8Array(e.mem.buffer,m.ptr,m.a).slice());return m.op===9?(this.ui?.clip?.(s),0):await(this.ui?.msg?.(s)??0);}}if(!w)return-201;if(m.op===2)w.name();if(m.op===3)w.size();this.ui?.ctl?.(w,m.op,m.a);return 0;}
+if(m.t==='wctl'){const w=this.wins.get(e.id+'/'+m.ptr);switch(m.op){case 13:e.mem.grow?.(0);e.pad=new Int32Array(e.mem.buffer,m.ptr,32);return 0;case 1:this.wend(e.id,{ptr:m.ptr,close:1});return 0;case 8:return this.ui?.screen?.()||1280|720<<16;case 19:return this.ui?.glass?.()||-208;case 18:return Math.round((this.ui?.dpr?.()||1)*1000);case 17:{const q=e.mails??=[];if(!m.ptr){if(!q.length)return 0;const n=q[0].length;if(!n)q.shift();return n;}const b=q[0];if(!b)return 0;if(m.a>=b.length){q.shift();e.mem.grow?.(0);new Uint8Array(e.mem.buffer,m.ptr,b.length).set(b);}return b.length;}case 9:case 10:{const s=dec.decode(new Uint8Array(e.mem.buffer,m.ptr,m.a).slice());return m.op===9?(this.ui?.clip?.(s),0):await(this.ui?.msg?.(s)??0);}}if(!w)return-201;if(m.op===2)w.name();if(m.op===3)w.size();this.ui?.ctl?.(w,m.op,m.a);return 0;}
 // 3D: 窓に GPU 係 (gpu.js) を付ける
 // WebGPU: GPU 係 (wgpu.js) は 1 つのプロセスに 1 つ。窓 (ptr) は、あとから付ける
 if(m.t==='gl'){e.mem.grow?.(0);if(m.hdr&&new Uint32Array(e.mem.buffer,m.hdr,1)[0]===0x55504757){if(!this.ui?.wgpu)return-208;if(!m.ptr){e.gpu?.terminate();e.gpu=null;const k=await this.ui.wgpu(e.mem,m.hdr);if(!k)return-208;e.gpu=k;return 0;}const w=this.wins.get(e.id+'/'+m.ptr);if(!w||!e.gpu)return-208;return this.ui.wgcanvas(w,e.gpu,e.mem,m.hdr,m.ptr);}const w=this.wins.get(e.id+'/'+m.ptr);if(!w||!this.ui?.gl)return-208;return this.ui.gl(w,e.mem,m.hdr);}
@@ -77,7 +78,8 @@ if(m.op==='make'){const h=[],b=[];let o=0;this.view();for(const n of m.files){co
 P(p,o){return this.i32[this.PR+p*this.PS+o>>2];}
 memof(p){if(this.P(p,0)!==2)return null;return this.w.get(this.P(p,84))?.mem||null;}
 // ----- 端末 -----
-start(term=0,cmd='shell',args='-l'){const n=this.xstr(cmd);this.xstr(args,n);const r=this.K.m_fork(args.length,term);this.fill();return r;}
+// startup を動かすのは、起動して初めの 1 回だけ。足した端末では動かさない
+start(term=0,cmd='shell',args=this.booted?'-i':'-l'){this.booted=true;const n=this.xstr(cmd);this.xstr(args,n);const r=this.K.m_fork(args.length,term);this.fill();return r;}
 resize(t,c,r){this.K.m_resize(t,c,r);}
 key(t,s){for(const c of enc.encode(s)){this.K.m_key(t,c);if(c===3||c===5)this.checksig();}}
 // スレッドに、親のメモリーを渡す
