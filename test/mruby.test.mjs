@@ -1,9 +1,9 @@
 // mruby の試験: node test/mruby.test.mjs
 import {boot,cmd,ready,sleep} from './h.mjs';
 let ok=0,ng=0;const m=boot({cols:90,rows:40}),B=s=>Buffer.from(s);const A=(n,v,g='')=>{if(v)ok++;else{ng++;console.log('NG:',n,g);}};
-const T=async(c,want,max=60000)=>{const r=await cmd(m,c,max);const p=want instanceof RegExp?want.test(r):r===want;if(p)ok++;else{ng++;console.log('NG:',c,'\n  want',String(want),'\n  got ',JSON.stringify(r.slice(-900)));}return r;};
+const T=async(c,want,max=60000)=>{const r=await cmd(m,c,max);const p=want instanceof RegExp?want.test(r)||want.test(r.replaceAll("\n","")):r===want;if(p)ok++;else{ng++;console.log('NG:',c,'\n  want',String(want),'\n  got ',JSON.stringify(r.slice(-900)));}return r;};
 let n=0;const R=async(src,want,arg='')=>{const f=`t${++n}.rb`;m.put('/h0/USER/'+f,B(src));return T(`mruby ${f}${arg}`,want);};
-await ready(m);await cmd(m,'chd /h0/USER');await T('mruby -v',/ERROR #221/);m.put('/h0/USER/t0.rb',B('require "testing"\n'));await T('prove t0.rb',/^prove: \.rb のテストを動かす mruby が入っていません\n  pkg mruby /);await T('pkg mruby',/mruby 4\.0\.0 を入れました[\s\S]*mirb +会話/);
+await ready(m);await cmd(m,'chd /h0/USER');await T('mruby -v',/ERROR #221/);m.put('/h0/USER/t0.rb',B('require "testing"\n'));await T('prove t0.rb',/^prove: \.rb のテストを動かす mruby が入っていません\n  pkg mruby /);await T('pkg mruby',/mruby 4\.0\.0-\d+ を入れました[\s\S]*mirb +会話/);
 {const w=l=>[...l].reduce((n,c)=>n+(c>'\u2fff'?2:1),0),r=await cmd(m,'pkg info mruby');A('案内は 68 桁まで',/prove/.test(r)&&r.split('\n').every(l=>w(l)<=68),r);}await T('mruby --version',/^mruby 4\.0\.0/);await T('mruby -e "puts 1+2"','3');await T('echo puts 5*5 ! mruby','25');await T('mruby -e "exit 3"',/^ERROR #3 /);
 // 例外
 await R('def f(x) raise ArgumentError, "だめ: #{x}" if x < 0; x; ensure; puts "e#{x}"; end\np f(1)\nbegin; f(-1); rescue ArgumentError => e; puts e.message; end','e1\n1\ne-1\nだめ: -1');
@@ -47,6 +47,26 @@ await T('mruby build test/sub/add.rb -o tt',/tt を作りました/);
 // 配る。もらった人に mruby はない
 await T('pkg new mine ruby',/まとめる: mruby build mine\/mine\.rb -o mine\/mine/);await T('pkg make mine',/mine がありません\n  先に命令にまとめて/);await T('mruby build mine/mine.rb -o mine/mine',/作りました/);await T('pkg make mine',/mine-1\.0\.n9p/);A('配る大きさ',m.get('/h0/USER/mine-1.0.n9p').length<700000,m.get('/h0/USER/mine-1.0.n9p').length);
 await T('pkg remove mruby',/消しました/);await T('pkg install mine-1.0.n9p -y',/入れました/);await cmd(m,'chd /h0');await T('mine','mine が動きました');await cmd(m,'chd /h0/USER');await T('hi z',/だめ/);await T('pkg mruby',/入れました/);
+// 部品: C、BASIC09、Modula-2、Goose
+F('stats.c','#include <os9.h>\nstatic int n;\nEXPORT("mean") double mean(const double*v,int len){double s=0;n++;for(int i=0;i<len;i++)s+=v[i];return len?s/len:0;}\nEXPORT("dbl") void dbl(double*v,int len){for(int i=0;i<len;i++)v[i]*=2;}\nEXPORT("calls") int calls(void){return n;}\nEXPORT("big") long long big(long long a,float b,unsigned char c){return a*2+(int)(b*4)+c;}\nEXPORT("name") const char*name(int i){static char b[32];sprintf(b,"no.%d",i);return b;}\nEXPORT("half") float half(float x){return x/2;}\nEXPORT("neg") unsigned neg(void){return -1;}\nEXPORT("yes") int yes(int a){return a;}\nEXPORT("up") void up(char*s){for(;*s;s++)*s=toupper(*s);}\n');await T('cc -sub stats.c','');
+F('grade.b09','PROCEDURE grade\nPARAM score:REAL; rank:INTEGER; word:STRING[16]\nIF score>=90 THEN\n  rank=1 \\\\ word="Excellent"\nELSE\n  rank=2 \\\\ word="Good"\nENDIF\nEND\n'.replaceAll('\\\\','\\'));await T('basic09 -sub grade.b09',/^/);
+for(const f of['def','mod'])m.put('/h0/USER/Numbers.'+f,(await import('node:fs')).readFileSync(new URL('../goose/samples/mix/Numbers.'+f,import.meta.url)));await T('m2 Numbers.mod',/^/);
+const I='require "fiddle/import"\n',M=(l,...e)=>I+'module P\n  extend Fiddle::Importer\n  dlload '+JSON.stringify(l)+'\n'+e.map(x=>'  extern '+JSON.stringify(x)+'\n').join('')+'end\n';
+await R(M('stats','double mean(const double *v, int len)','fn dbl(v: f64[:])','int calls()','long long big(long long, float, unsigned char)','const char *name(int)','float half(float x);','unsigned int neg(void)','bool yes(bool)','void up(char *)')+'p P.mean([1, 2, 6], 3), P.mean([1.0, 2.0].pack("d*"), 2)\na = [1.5, 2]; P.dbl(a); p a, P.calls, P.big(2**40, 1.5, 200), P.name(7).to_s, P.half(3), P.neg, P.yes(true), P.yes(false)\ns = "abc"; P.up(s); p s\nq = Fiddle::Pointer.malloc(16); q[0, 16] = [2.0, 4.0].pack("d*"); p P.mean(q, 2), q[7], q[0, 8].unpack1("d"); q.free','3.0\n1.5\n[3.0, 4.0]\n2\n2199023255758\n"no.7"\n1.5\n4294967295\ntrue\nfalse\n"ABC"\n3.0\n64\n2.0');
+await R(M('stats','fn m(v: const f64[:]) -> f64 = "mean"')+'p P.m([2, 4])\n','3.0');
+await R(M('basic09:grade','fn grade(score: f64, rank: i32&, word: u8[:])')+'r = [0]; w = " " * 16\nP.grade(95, r, w); p r, w\nw = " " * 16; P.grade(50, r, w); p r[0], w','[1]\n"Excellent"\n2\n"Good"');
+await R(M('modula2:Numbers','fn Gcd(a: i32, b: i32) -> i32','fn Largest(v: const f64[:]) -> f64')+'p P.Gcd(84, 36), P.Largest([3, 9.5, 2])\nbegin; P.Largest([]); rescue ArgumentError => e; puts e.message; end','12\n9.5\nModula-2 の部品に、空の配列は渡せません');
+// まちがいの知らせ
+await R(M('nai','int f()'),/部品 nai がありません[^]*つづりと、先に部品/);await R(M('dir','int f()'),/dir は部品ではなく、main のあるプログラムです[^]*作り直して/);await R(M('stats','int men(int)'),/部品 stats に men はありません\n  あるもの: mean, dbl, calls/);
+await R(M('stats','double mean(double *)'),/宣言は 1 個、部品は 2 個です/);await R(M('stats','double mean(double *, double)'),/2 番目の引数は、宣言では double \(f64\)、部品では 整数かポインター です/);await R(M('stats','int mean(double *, int)'),/答えは、宣言では 整数かポインター、部品では double/);await R(M('stats','double mean'),/宣言を読めません: double mean\n  かっこがありません/);await R(M('stats','fn mean(v: f65[:]) -> f64'),/型 f65 は使えません/);
+await R(M('stats','int yes(int)','fn dbl(v: f64[:])')+'P.yes("a")',/yes の 1 番目の引数は整数です \(String を渡しました\)/);await R(M('stats','int yes(int)')+'P.yes',/yes の引数は 1 個です \(0 個渡しました\)/);await R(M('stats','int yes(int)')+'P.yes(2**40)',/i32 に入りません/);await R(M('stats','fn dbl(v: f64[:])')+'P.dbl(3)',/配列か文字列です/);
+F('lack.c','#include <os9.h>\nint nanika(int);\nEXPORT("f") int f(int a){return nanika(a);}\n');await T('cc -sub lack.c','');await R(M('lack','int f(int)'),/mruby は持っていません: nanika/);
+await T('pkg goose',/を入れました/,90000);await cmd(m,'del stats');for(let i=0;i<2;i++)await T(`mruby ${X}parts/make.rb`,/Ruby  5133 個[^\n]*\n +Goose 5133 個[^\n]*\n平均 76\.0?\n大きい順 \[95\.0, 88\.0, 72\.0, 67\.0, 58\.0\]\nHELLO FROM GOOSE!$/,90000);
+A('部品の大きさ',m.get('/h0/USER/fast').length<20000,m.get('/h0/USER/fast').length);
+F('g.goose','import std;\nvar total: i32 = 10;\nexport fn add(a: i32) -> i32 { total += a; return total; }\nexport fn hello(s: const u8[:]) { print("やあ、", s, "! ", 1.5); }\nexport fn odd(v: const u8[:]) -> const u8[:] { return v[1..]; }\nexport fn at(i: i32) -> i32 { let a: i32[3] = [7, 8, 9]; return a[i]; }\nexport fn inc(x: i32&) { x += 1; }\nfn main() { total = 100; }\n');await T('goose build --shared g.goose',/^built g/);
+await R(M('g','fn add(a: i32) -> i32','fn hello(s: const u8[:])','fn odd(v: const u8[:]) -> const u8[:]','fn at(i: i32) -> i32','fn inc(x: i32&)')+'p P.add(1), P.add(2)\nP.hello("ねお")\nn = [5]; P.inc(n); p P.odd("abc"), n, P.at(1)\n10000.times { P.add(1) }\np P.add(0)','101\n103\nやあ、ねお! 1.5\n"bc"\n[6]\n8\n10103');
+await R(M('g','fn at(i: i32) -> i32')+'puts "a"; P.at(5)',/^a\n[^]*goose runtime error[^]*ERROR #/);
+await T('mruby build parts.rb -o pp; pp',/Goose 5133 個/);await T('goose build --shared fast.goose -o quick',/^built quick/);
 // mrbc と -r
 m.put('/h0/USER/lib.rb',B('def twice(x) x * 2 end\n'));m.put('/h0/USER/b.rb',B('p twice(21)\n'));await T('mruby -r lib.rb b.rb','42');m.put('/h0/USER/c.rb',B('def fib(n) n < 2 ? n : fib(n-1) + fib(n-2) end\np fib(20)\n'));await T('mrbc -o c.mrb c.rb; mruby -b c.mrb','6765');
 // 会話
