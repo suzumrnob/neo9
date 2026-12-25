@@ -16,6 +16,7 @@ Qt 6.8.3 (qtbase の Core、Gui、Widgets、Xml) を neo9 用に組み立てた�
 | `cmake/` | 組み立ての道具の設定 |
 | `tools/qt.c` | `qt` 命令 |
 | `samples/` | 見本 |
+| `part/` | Goose や Ruby から使うための部品。`qtlib.c` (呼ぶ側につながる) が `qtpart.cpp` (本物の Qt を動かす) を始めて、パイプで話す |
 
 ## 組み立て方 (使うだけなら不要)
 
@@ -25,5 +26,6 @@ Qt 6.8.3 (qtbase の Core、Gui、Widgets、Xml) を neo9 用に組み立てた�
 node tools/qtport.mjs qtsrc                            ソースに部品と変更を入れる
 tools/qtconf.sh qtsrc qtn9 qthost $PWD/qt/cmake/n9.cmake    設定 (先に環境変数 N9EXT。ファイルの先頭の説明を参照)
 ninja -C qtn9 -k 0                                     組み立て
+qt qtpart.cpp                                          neo9 の中で (前の版の pkg qt で)。できた qtpart を ../ext/qtout/ に置く
 node tools/mkpkg.mjs ../ext qt                         パッケージにする
 ```
