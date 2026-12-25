@@ -80,7 +80,10 @@ EX(k_dirty) u32 k_dirty(){return(u32)dirty;}EX(k_disk) u32 k_disk(){return disk0
 static i32 used(u32 b){return blk(ID->map)[b>>3]>>(b&7)&1;}
 static void setb(u32 b,i32 on){u8*m=blk(ID->map)+(b>>3);if(on)*m|=1<<(b&7);else*m&=~(1<<(b&7));mark(ID->map+(b>>15));ID->free+=on?-1:1;mark(0);}
 // n 個までの続いた空きを取る → 個数。at の続きを先に試す
-static u32 balloc(u32 at,u32 n,u32*got){u32 N=ID->blocks,b=0;if(at&&at<N&&!used(at))b=at;else{u32 h=ID->hint;for(u32 k=0;k<N;k++){u32 c=h+k<N?h+k:h+k-N;if(!(c&31)&&k+32<N&&c+32<=N&&((u32*)blk(ID->map))[c>>5]==0xffffffffu){k+=31;continue;}if(c&&!used(c)){b=c;break;}}if(!b)return 0;}u32 m=0;while(m<n&&b+m<N&&!used(b+m))m++;if(!need(b+m-1))return 0;for(u32 i=0;i<m;i++)setb(b+i,1);ID->hint=b+m<N?b+m:1;*got=b;return m;}
+// n ブロックが続いて空いている所を探す。なければ、いちばん長く空いている所。*f0 は最初に見つけた空き
+// (近い空きから順に取ると、細かく分かれたディスクでは、空きが十分でも区切りが 500 個を超えて書けなくなる)
+static u32 brun(u32 n,u32*f0){u32 N=ID->blocks,h=ID->hint,bb=0,bm=0,b=0,m=0;*f0=0;if(!h||h>=N)h=1;u32*w=(u32*)blk(ID->map);for(int t=0;t<2;t++){u32 c=t?1:h,e=t?h:N;m=0;while(c<e){if(!(c&31)&&c+32<=e&&w[c>>5]==0xffffffffu){m=0;c+=32;continue;}if(used(c)){m=0;c++;continue;}if(!m){b=c;if(!*f0)*f0=c;}if(!(c&31)&&c+32<=e&&!w[c>>5]){m+=32;c+=32;}else{m++;c++;}if(m>bm){bm=m;bb=b;if(m>=n)return b;}}}return bb;}
+static u32 balloc(u32 at,u32 n,u32*got){u32 N=ID->blocks,b,f0;if(at&&at<N&&!used(at))b=f0=at;else{b=brun(n,&f0);if(!b)return 0;}u32 m;for(;;b=f0){m=0;while(m<n&&b+m<N&&!used(b+m))m++;if(need(b+m-1))break;if(b==f0)return 0;}for(u32 i=0;i<m;i++)setb(b+i,1);if(b==f0)ID->hint=b+m<N?b+m:1;*got=b;return m;}
 static Fd*fdp(u32 f){return(Fd*)blk(f);}
 static u32 fcap(Fd*f){u32 n=0;for(u32 i=0;i<f->nseg;i++)n+=f->seg[i].n;return n;}
 static u32 bmap(Fd*f,u32 b,u32*run){for(u32 i=0;i<f->nseg;i++){if(b<f->seg[i].n){*run=f->seg[i].n-b;return f->seg[i].lsn+b;}b-=f->seg[i].n;}return 0;}
@@ -266,7 +269,7 @@ EX(m_grow) i32 m_grow(u32 n){Ident*d=ID;u32 N=d->blocks,k=(n+32767)/32768,om=d->
 EX(m_mount) i32 m_mount(){Ident*d=ID;static const char M[]="NEO9RBF1";for(int i=0;i<8;i++)if(d->magic[i]!=M[i])return-1;Proc*q=&procs[0];q->cwd=q->cxd=d->root;pathof(d->root,q->cwds,256);i32 e=0;u32 f=resolve(d->root,(u8*)"CMDS",&e);if(f){q->cxd=f;pathof(f,q->cxds,256);}return 0;}
 EX(m_mkdir) i32 m_mkdir(){m_lock();u32 par,dt,o;u8 l[56];i32 e=walk(ID->root,xbuf[0],&par,l,&dt,&o);if(!e)e=mkdirat(par,l);unlock();return e;}
 // ファイルを作り、n バイト分の場所を用意する → FD (続いていないこともあるので m_fmap で写す)
-EX(m_put) i32 m_put(u32 n,u32 attr){m_lock();u32 par,dt,o;u8 l[56];i32 e=walk(ID->root,xbuf[0],&par,l,&dt,&o);if(e||!l[0]){unlock();return-(e?e:E_BPNam);}u32 f=dfind(par,l,0);if(f){if(fdp(f)->attr&A_D){unlock();return-E_FNA;}ftrim(f,0);fdp(f)->attr=attr;}else{f=newfd(attr);if(!f){unlock();return-E_Full;}if((e=dadd(par,l,f))){unlock();return-e;}}if((e=fgrow(f,n+BSZ-1>>12))){unlock();return-e;}ftrim(f,n+BSZ-1>>12);fdp(f)->size=n;fdp(f)->mtime=now0;mark(f);unlock();return f;}
+EX(m_put) i32 m_put(u32 n,u32 attr){m_lock();u32 par,dt,o;u8 l[56];i32 e=walk(ID->root,xbuf[0],&par,l,&dt,&o);if(e||!l[0]){unlock();return-(e?e:E_BPNam);}u32 f=dfind(par,l,0);if(f){if(fdp(f)->attr&A_D){unlock();return-E_FNA;}ftrim(f,0);fdp(f)->attr=attr;}else{f=newfd(attr);if(!f){unlock();return-E_Full;}if((e=dadd(par,l,f))){unlock();return-e;}}if((e=fgrow(f,n+BSZ-1>>12))){ftrim(f,0);fdp(f)->size=0;unlock();return-e;}ftrim(f,n+BSZ-1>>12);fdp(f)->size=n;fdp(f)->mtime=now0;mark(f);unlock();return f;}
 EX(m_find) i32 m_find(){m_lock();i32 e=0;u32 f=resolve(ID->root,xbuf[0],&e);unlock();return e?-e:(i32)f;}
 EX(m_fdp) u32 m_fdp(u32 f){return(u32)fdp(f);}
 EX(m_mark) void m_mark(u32 a,u32 n){if(!n)return;u32 x=a-disk0>>12,y=a-disk0+n-1>>12;for(;x<=y;x++)mark(x);}
