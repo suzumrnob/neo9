@@ -57,6 +57,8 @@ keepopen void keepopen(int)
 time double time()
 gl int gl(int)
 window void * window()
+overlay int overlay()
+unit double unit()
 EV_NONE 0
 EV_KEY 1
 EV_KEYUP 2
