@@ -46,12 +46,12 @@
   },
   {
    "name": "goose",
-   "version": "2026.12.21-9",
+   "version": "2026.12.21-10",
    "title": "Goose (速さとメモリーの安全を両立する新しい言語)",
-   "file": "goose-2026.12.21-9.n9p",
-   "size": 3820483,
-   "disk": 15778078,
-   "sha256": "a1d36b9d5a3ec4dad7e65be96343749ac6a4ab3734dd92ca06f64c5fb1dff98e",
+   "file": "goose-2026.12.21-10.n9p",
+   "size": 3835349,
+   "disk": 15822752,
+   "sha256": "a69667b568ad9b128ac25062be93cba4db1e2065e76f79e34abc9a2b611b0134",
    "license": "Apache-2.0",
    "home": "https://github.com/aardappel/goose",
    "about": [
@@ -67,6 +67,7 @@
     "goose /h0/PKG/goose/samples/fireworks.goose    (花火大会)",
     "goose /h0/PKG/goose/samples/marbles.goose    (スレッドで塗るガラス玉)",
     "goose /h0/PKG/goose/samples/official/28_physics_boxes.goose    (3D と物理)",
+    "goose /h0/PKG/goose/samples/webgpu_galaxy.goose    (WebGPU。ほかに gfx_life snd_box sdl_snake gl_waves qt_calc)",
     "shell </h0/PKG/goose/samples/fountain_parts/make ; goose /h0/PKG/goose/samples/fountain.goose    (C、BASIC09、Modula-2 の部品で光の噴水)",
     "shell </h0/PKG/goose/samples/graph_parts/make ; goose /h0/PKG/goose/samples/graph.goose    (打った式をグラフに。GitHub の C の部品)",
     "shell </h0/PKG/goose/samples/mix/make ; prove -v /h0/PKG/goose/samples/mix/test    (C、BASIC09、Modula-2 の部品のテスト)",
@@ -128,12 +129,12 @@
   },
   {
    "name": "mruby",
-   "version": "4.0.0",
+   "version": "4.0.0-2",
    "title": "mruby (小さな Ruby。1 行ずつ会話しながら試せる)",
-   "file": "mruby-4.0.0.n9p",
-   "size": 1236026,
-   "disk": 4094774,
-   "sha256": "c15e82db7d67fc926ef5cb49b4836a9e955fa258f955cfb229ec8a0184c6b727",
+   "file": "mruby-4.0.0-2.n9p",
+   "size": 1372782,
+   "disk": 4526391,
+   "sha256": "4c1ef7f386369bbb2e1ac87f50a067bc5ab9915d78200d3c9e3d2b4a45914a5b",
    "license": "MIT",
    "home": "https://mruby.org/",
    "about": [
@@ -145,7 +146,8 @@
     "mruby hello.rb       ファイルを動かす",
     "mruby -e \"puts 1+2\"  1 行を動かす",
     "mruby build hello.rb 1 つの命令 hello にする",
-    "help mruby           見本と、まとめて配る方法",
+    "help mruby           見本 (窓、音、GPU、Qt) と、まとめて配る方法",
+    "help part            Goose や C の部品を Ruby から呼ぶ",
     "prove                テストをまとめて動かす (help prove)"
    ],
    "run": [
@@ -156,17 +158,18 @@
   },
   {
    "name": "qt",
-   "version": "6.8.3",
+   "version": "6.8.3-2",
    "title": "Qt (窓のアプリ作りのライブラリー、C++)",
-   "file": "qt-6.8.3.n9p",
-   "size": 18740804,
-   "disk": 61666072,
-   "sha256": "841ea630ee88862d1105f1d330d99ee1496ef6cf06db9baf1a58469db5591a4e",
+   "file": "qt-6.8.3-2.n9p",
+   "size": 23287100,
+   "disk": 75775735,
+   "sha256": "c4893d297137ff48b8760f4672511607e47abad96084a3dc2ffee6d273cc4578",
    "license": "LGPL-3.0",
    "home": "https://www.qt.io/",
    "about": [
     "世界中のパソコンのアプリに使われている、窓・ボタン・メニュー・表・文章の部品です。本物の Qt 6 を neo9 用に組み立てました。",
-    "コンパイルは qt 命令 1 つでできます。日本語の書体つき。"
+    "コンパイルは qt 命令 1 つでできます。日本語の書体つき。",
+    "Goose と Ruby からも使えます (help qt)。"
    ],
    "usage": [
     "qt /h0/PKG/qt/samples/hello.cpp",
