@@ -48,7 +48,9 @@ X(int,          event,   (GEvent*e),(e)) X(int,wait,(GEvent*e),(e))             
 X(void,         keepopen,(int on),(on))                                            /* 1 なら、× で終わらずに EV_CLOSE が届く */ \
 X(double,       time,    (void),())                                                /* ミリ秒の時計 */ \
 X(int,          gl,      (int samples),(samples))                                   /* この窓を OpenGL ES 3.0 (GLES3/gl3.h) で描く。samples は輪郭のなめらかさ 0 2 4 8。2D の絵は 3D の上に重なる */ \
-X(void*,        window,  (void),())                                                 /* この窓を WebGPU (webgpu/neo9.h の neo9_surface) で描くための番地 */
+X(void*,        window,  (void),())                                                 /* この窓を WebGPU (webgpu/neo9.h の neo9_surface) で描くための番地 */ \
+X(int,          overlay, (void),())                                                 /* open の代わり: 端末の上に、透けた絵を重ねる。clear(-1) で透明、show で出す。キーとマウスは端末へ素通し。端末がなければ負の数 */ \
+X(double,       unit,    (void),())                                                 /* 重ねた絵で、画面の 1 点が絵の何点か (細かい画面では 1 より大きい) */
 #define GFX_F(r,n,a,c) r(*n)a;
 typedef struct{GFX_LIST(GFX_F)}GfxApi;
 #ifndef GFX_IMPL

@@ -75,6 +75,7 @@ const char*errmsg(int e);                                       // エラー番�
 const char*errhint(int e);                                      // その日本語の説明 (/h0/SYS/errmsg)。なければ空
 __attribute__((noreturn)) void die(int e,const char*what);                      // 「ERROR #216 - ...」を出して終わる
 typedef struct{int y,mo,d,h,mi,s,wd;}Tm;void timeof(double ms,Tm*t);
+int chainsh(int n,char**w);                                      // 語の並びをシェルの命令として、このプロセスと入れ替わって動かす。語が 1 つなら 1 行の命令として読む
 int dwidth(const char*s);                                       // 画面での幅 (全角は 2)
 int mkmod(const u8*wasm,u32 n,const char*name,int type,int ed,u8**out); // 普通の wasm にモジュールの見出しを付ける
 #ifdef __cplusplus

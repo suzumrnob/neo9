@@ -17,3 +17,5 @@ int system(const char*c){if(!c)return 1;fflush(0);int n=strlen(c);char*b=malloc(
 // WASI の標準ライブラリーにない、一時ファイル
 char*tmpnam(char*s){static char b[32];static int k;if(!s)s=b;for(int i=0;i<10000;i++){snprintf(s,20,"/tmp/t%d.%d",F_ID(),k++);char p[40];snprintf(p,40,"/h0/TMP/%s",s+5);Stat st;if(I_Stat(p,1,&st)<0)return s;}return 0;}
 FILE*tmpfile(void){char n[32];if(!tmpnam(n))return 0;I_MakDir("/h0/TMP");return fopen(n,"w+");}
+// shell -c "..." に渡す。空白や記号のある語は、引用符の代わりの \1 で囲む (cmds/shell.c と同じ)
+int chainsh(int n,char**w){int z=16;for(int i=0;i<n;i++)z+=strlen(w[i])+3;char*b=malloc(z),*p=b;if(!b)return-E_MemFul;memcpy(p,"-c \"",4);p+=4;for(int i=0;i<n;i++){int q=!*w[i];for(const char*s=w[i];*s;s++)if(strchr(" \t;&!|<>()",*s))q=1;if(n==1)q=0;if(i)*p++=' ';if(q)*p++=1;for(const char*s=w[i];*s;s++)*p++=*s=='"'?1:*s;if(q)*p++=1;}*p++='"';*p=0;fflush(0);return F_Chain("shell",b,p-b,0);}
