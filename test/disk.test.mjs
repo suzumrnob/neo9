@@ -21,6 +21,8 @@ b.del(U+'z0');for(;q<1400;q++)if(b.put(U+'q'+q,z(4096)))break;let y=0;while(b.pu
 for(let i=0;i<q;i+=2)b.del(U+'q'+i);b.K.m_check();const f1=id(b).free,r=b.put(U+'w',z(4096*1100));b.del(U+'w');A('分かれすぎると断る',f1>=1100&&r===-248,f1+' '+r);A('取った場所を返す',id(b).free===f1,id(b).free+' '+f1);A('漏れない',b.K.m_check()===0);
 for(const f of b.list('/h0/USER'))if(/^[szqwxy]\d*$/.test(f.name))b.del(U+f.name);A('全部戻る',Math.abs(id(b).free-f0)<400,id(b).free+' '+f0);}
 A('中身はそのまま',same(before,all(b)));
+// 前のほうが細かく分かれていても、後ろに続いた空きがあれば大きいファイルを書ける
+{const U='/h0/USER/';for(let i=0;i<1400;i++)b.put(U+'q'+i,new Uint8Array(4096));for(let i=0;i<1400;i+=2)b.del(U+'q'+i);b.K.m_check();const f1=id(b).free,d=new Uint8Array(4096*2557).map((_,i)=>i*13>>5),r=b.put(U+'w',d),n=(b.view(),b.i32[(b.K.m_fdp(b.find(U+'w'))>>>2)+2]);A('細切れの先に大きいファイル',r===0&&n<10,r+' '+n);A('その中身',Buffer.compare(b.get(U+'w'),d)===0);b.del(U+'w');A('その空きが戻る',id(b).free===f1);A('その迷子なし',b.K.m_check()===0);b.put(U+'one',new Uint8Array(9));A('小さいものは細切れへ',b.find(U+'one')<id(b).blocks/2);b.del(U+'one');for(const f of b.list('/h0/USER'))if(/^q\d+$/.test(f.name))b.del(U+f.name);}
 // こわれた空き表は、作り直す。つじつまの合わないディスクには触らない
 {const x=image(b),i=id(b);x.fill(0,i.map*4096,(i.map+8)*4096);const c=await still({diskMB:1024});c.restore(x);A('空き表を作り直す',c.K.m_check()>=0&&id(c).free===i.free&&same(before,all(c)));const q=c.K.m_fdp(c.find('/h0/USER/big'))>>>2;c.view();c.i32[q+16]=id(c).root;const f=id(c).free;A('おかしければ何もしない',c.K.m_check()===-1&&id(c).free===f);}
 // 小さい所には入らない (消さずに断る)
