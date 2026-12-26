@@ -55,7 +55,8 @@ await go('b');m.wclose(win);A('× で終わる',await ready(m,0,1500));await go(
 put('d.c',`#include <gfx.h>
 int main(){gfx_open("d",64,64);int s=0;while(!gfx_down(K_ESC)){gfx_clear(s);gfx_show();s++;}printf("%s\\n",s>5?"frames":"few");return 0;}`);await T('cc d.c -o d','');await go('d');await sleep(400);win.hold(27,1);win.hold(27,0);A('短いキー',await ready(m,0,2000)&&/frames/.test(m.text()));
 {put('f.c',`#include <gfx.h>
-int main(){gfx_open("f",64,64);double t=gfx_time();for(int i=0;i<60;i++)gfx_show();t=gfx_time()-t;printf("%s\\n",t>850&&t<1300?"60 fps":"?");printf("%.0f\\n",t);return 0;}`);await T('cc f.c -o f','');await T('f',/60 fps/);}
+int main(){gfx_open("f",64,64);double t=gfx_time();for(int i=0;i<60;i++)gfx_show();t=gfx_time()-t;printf("%s\\n",t>850&&t<1300?"60 fps":"?");printf("%.0f\\n",t);return 0;}`);await T('cc f.c -o f','');// 画面の合図 1 回につき 1 コマ。合図の間隔は、試験をするパソコンの時計の刻みで変わるので、実際の間隔と比べる
+let n=0,s0=0,s1=0;const tick=m.tick;m.tick=function(){const t=performance.now();if(!n++)s0=t;s1=t;return tick.apply(this,arguments);};const o=await cmd(m,'f');delete m.tick;const ms=+(o.match(/^(\d+)\s*$/m)||[])[1],one=(s1-s0)/(n-1);A('画面の合図 1 回に 1 コマ',ms>0&&Math.abs(ms/60/one-1)<.2,[ms/60,one]);}
 // 音
 put('s.c',`#include <snd.h>
 int main(){printf("%d %d\\n",snd_play("T120 L4 O4 A > A8. R <A-8 , @4 V15 C2"),snd_play("T120 Z"));printf("%.0f\\n",snd_left()/100);snd_tone(3,440,50);snd_stop();printf("%.0f\\n",snd_left());return 0;}`);snd=[];await T('cc s.c -o s','');await T('s','0 -1\n17\n0');{const N=snd.flatMap(x=>x.notes?[...x.notes]:[]),hz=[];for(let i=2;i<N.length;i+=5)hz.push(N[i].toFixed(1));A('音の高さ '+hz,hz.join()==='440.0,880.0,415.3,261.6,440.0');A('長さ',Math.abs(N[5]-N[0]-500)<.01&&Math.abs(N[10]-N[0]-1375)<.01);A('止める',snd.at(-1).stop===1);}
