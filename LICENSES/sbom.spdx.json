@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/5860cd339deb5d16",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/581aa13ae34d447d",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -448,7 +448,7 @@
    "licenseConcluded": "CC-BY-3.0",
    "licenseDeclared": "CC-BY-3.0",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/piano-0.3.n9p / 変更: あり: 12 秒より後の余韻を短くし、FLAC にした (packages/piano/sf2flac.mjs) / 条件の文書: LICENSES/ydp.txt"
+   "comment": "入っている所: pkg/piano-0.4.n9p / 変更: あり: 12 秒より後の余韻を短くし、FLAC にした (packages/piano/sf2flac.mjs) / 条件の文書: LICENSES/ydp.txt"
   },
   {
    "SPDXID": "SPDXRef-TinySoundFont-TinyMidiLoader",
@@ -459,7 +459,7 @@
    "licenseConcluded": "MIT",
    "licenseDeclared": "MIT",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/piano-0.3.n9p / 変更: なし / 条件の文書: LICENSES/TinySoundFont.txt"
+   "comment": "入っている所: pkg/piano-0.4.n9p / 変更: なし / 条件の文書: LICENSES/TinySoundFont.txt"
   },
   {
    "SPDXID": "SPDXRef-Mutopia-Project-18",
@@ -470,7 +470,7 @@
    "licenseConcluded": "CC-BY-SA-3.0 AND CC-BY-SA-4.0 AND CC-BY-3.0",
    "licenseDeclared": "CC-BY-SA-3.0 AND CC-BY-SA-4.0 AND CC-BY-3.0",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/piano-0.3.n9p / 変更: なし (名前だけ短くした。曲ごとの条件は songs/README.md) / 条件の文書: songs/README.md"
+   "comment": "入っている所: pkg/piano-0.4.n9p / 変更: なし (名前だけ短くした。曲ごとの条件は songs/README.md) / 条件の文書: songs/README.md"
   },
   {
    "SPDXID": "SPDXRef-MuseScore-General-24",
@@ -481,7 +481,7 @@
    "licenseConcluded": "MIT",
    "licenseDeclared": "MIT",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/piano-0.3.n9p / 変更: あり: 24 音だけを取り出し、FLAC にした (packages/piano/trio.mjs) / 条件の文書: LICENSES/MuseScore_General.txt"
+   "comment": "入っている所: pkg/piano-0.4.n9p / 変更: あり: 24 音だけを取り出し、FLAC にした (packages/piano/trio.mjs) / 条件の文書: LICENSES/MuseScore_General.txt"
   }
  ],
  "files": [
@@ -654,12 +654,12 @@
    "copyrightText": "NOASSERTION"
   },
   {
-   "SPDXID": "SPDXRef-file-pkg-piano-0.3.n9p",
-   "fileName": "./pkg/piano-0.3.n9p",
+   "SPDXID": "SPDXRef-file-pkg-piano-0.4.n9p",
+   "fileName": "./pkg/piano-0.4.n9p",
    "checksums": [
     {
      "algorithm": "SHA256",
-     "checksumValue": "c7a0953388cd7dc637113ea5df5f22ce129881986f667782ab6373fc2991f20e"
+     "checksumValue": "9d23ddda029a63aca80dc437baacaee8532f3eab992ca1dc8a8500fe901a5cd2"
     }
    ],
    "licenseConcluded": "NOASSERTION",
@@ -1063,22 +1063,22 @@
    "relatedSpdxElement": "SPDXRef-Freedoom-E1M1"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-piano-0.3.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-piano-0.4.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-YDP-Grand-Piano-FreePats-project"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-piano-0.3.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-piano-0.4.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-TinySoundFont-TinyMidiLoader"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-piano-0.3.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-piano-0.4.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-Mutopia-Project-18"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-piano-0.3.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-piano-0.4.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-MuseScore-General-24"
   }
