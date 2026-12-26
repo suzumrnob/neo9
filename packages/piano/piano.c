@@ -75,6 +75,7 @@ static void live(void)
     }
 }
 // つないだピアノに弾かせる: 曲のピアノの音を、画面とパソコンの音に合う時刻を付けて送る。曲のどのチャンネルの音も、選んだ番号に直す
+// lag (音の遅れ) は、パソコンの音が耳に届くまでの遅れ。Bluetooth のスピーカーでは大きいので、ピアノもそれだけ待たせる
 // ピアノのペダルは 1 本なので、曲のペダルがチャンネルごとに分かれていたら、いちばん深く踏んでいるものに合わせる
 static int chan; static double zero, sent = -9e9, sure = -9e9;                                    // chan は送る番号 - 1。sure は、つなぎを切るボタンを 1 度押した時刻
 static unsigned char own[128], ped[16]; static int down;                              // zero は、音の輪の最初の 1 点が鳴る時刻
@@ -83,7 +84,7 @@ static int cansend(void) { return mon && M.st == 1 && M.outs > 0; }
 static void clockin(void) { double b = wall(CLOCK_REALTIME) - __atomic_load_n(&R.rd, __ATOMIC_SEQ_CST) * 1000. / R.rate; if (fabs(b - zero) > 60) zero = b; else zero += (b - zero) * .01; }
 static void hand_over(Player *p, const Ev *e)
 {
-    double at = zero + (R.wr + p->off) * 1000. / R.rate + 25; if (!e) { for (int k = 0; k < 128; k++) if (own[k]) { own[k] = 0; F_MidiOut(0x90 | chan | k << 8, at); } memset(ped, 0, sizeof ped); down = 0; F_MidiOut(0xb0 | chan | 64 << 8, at); return; }
+    double at = zero + (R.wr + p->off) * 1000. / R.rate + 25 + lag; if (!e) { for (int k = 0; k < 128; k++) if (own[k]) { own[k] = 0; F_MidiOut(0x90 | chan | k << 8, at); } memset(ped, 0, sizeof ped); down = 0; F_MidiOut(0xb0 | chan | 64 << 8, at); return; }
     int k = e->a & 127; if (e->type == 0xb0) { if (k != 64) return; ped[e->ch & 15] = e->b; int m = 0; for (int i = 0; i < 16; i++) if (ped[i] > m) m = ped[i]; if (m != down) F_MidiOut(0xb0 | chan | 64 << 8 | (down = m) << 16, at); return; }
     if (e->type == 0x90 && e->b) { if (k < 21 || k > 108) return; if (own[k]) F_MidiOut(0x90 | chan | k << 8, at); own[k] = e->ch + 1; F_MidiOut(0x90 | chan | k << 8 | e->b << 16, at); }
     else if ((e->type == 0x80 || e->type == 0x90) && own[k] == e->ch + 1) { own[k] = 0; F_MidiOut(0x90 | chan | k << 8, at); }
@@ -199,18 +200,18 @@ static void draw(double t)
     button(12, 60, P.play ? "停止" : "再生", P.play); button(78, 34, "<<", 0); button(116, 34, ">>", 0);
     clock_(a, t); clock_(b, P.s ? len : 0); strcat(a, " / "); strcat(a, b); gfx_font(13, F_MONO); gfx_color(0xd4ddf2); gfx_text(160, CY + 5, a);
     snprintf(a, sizeof a, "%.0f%%", P.speed * 100); slider(272, "速さ", (P.speed - .5) / 1, a); snprintf(a, sizeof a, "%.0f", P.vol * 100); slider(392, "音量", P.vol, a);
-    snprintf(a, sizeof a, "%.0f", P.wet * 100); slider(512, "響き", P.wet, a); snprintf(a, sizeof a, "%.0f ms", lag); slider(632, "画面の遅れ", lag / 400, a);
+    snprintf(a, sizeof a, "%.0f", P.wet * 100); slider(512, "響き", P.wet, a); snprintf(a, sizeof a, "%.0f ms", lag); slider(632, "音の遅れ", lag / 800, a);
     if (tab) { button(756, 52, "ベース", !P.nobass); button(812, 52, "ドラム", !P.nodrum); button(868, 74, "別の演奏", 0); button(946, 44, "戻す", 0); }
     else { button(756, 60, "表情", feel); button(822, 90, "自動ペダル", autoped); button(918, 72, "続けて", chain); }
     gfx_color(P.lg < .7 ? 0xff5040 : 0x59c36a); gfx_round(1000, CY + 24 - 22 * lim(P.peak, 0, 1), 8, 22 * lim(P.peak, 0, 1) + 1, 2);
 }
 static int held = -1, drag = -1;
 static void hold(int k, int y) { if (k == held) return; pthread_mutex_lock(&lock); if (held >= 0) pl_off(&P, 15, held); if (k >= 0) { pl_on(&P, 15, k, 45 + lim((y - KY) * 65. / KH, 0, 65)); glow[k] = 1; gc[k] = 0x7fd4ff; } pthread_mutex_unlock(&lock); held = k; }
-static void slide(int x) { static const int X[] = {272, 392, 512, 632, HX}; double v = lim((x - X[drag]) / 104., 0, 1); if (drag == 0) P.speed = .5 + round(v * 100) / 100; else if (drag == 1) P.vol = v; else if (drag == 2) P.wet = v; else if (drag == 4) hand = round(v * 100) / 100; else lag = round(v * 40) * 10; }
+static void slide(int x) { static const int X[] = {272, 392, 512, 632, HX}; double v = lim((x - X[drag]) / 104., 0, 1); if (drag == 0) P.speed = .5 + round(v * 100) / 100; else if (drag == 1) P.vol = v; else if (drag == 2) P.wet = v; else if (drag == 4) hand = round(v * 100) / 100; else lag = round(v * 80) * 10; }
 // 音量、響き、画面の遅れは、次に開いたときのために覚えておく
 #define CONF "/h0/SYS/piano"
 static void conf_save(void) { FILE *f = fopen(CONF, "w"); if (!f) { snprintf(msg, sizeof msg, "音量などを覚えられません。ディスクの空きを確かめてください"); return; } fprintf(f, "lag %.0f\nvol %.0f\nwet %.0f\nmidi %d\nhand %.0f\nsend %d\n", lag, P.vol * 100, P.wet * 100, mon, hand * 100, chan + 1); fclose(f); }
-static void conf_load(void) { FILE *f = fopen(CONF, "r"); if (!f) return; char k[20]; double v; while (fscanf(f, "%19s %lf", k, &v) == 2) { if (!strcmp(k, "lag")) lag = lim(v, 0, 400); if (!strcmp(k, "midi") && v) midi(1); if (!strcmp(k, "send")) chan = lim(v, 1, 16) - 1; if (!strcmp(k, "hand")) hand = lim(v / 100, 0, 1); if (!strcmp(k, "vol")) P.vol = lim(v / 100, 0, 1); if (!strcmp(k, "wet")) P.wet = lim(v / 100, 0, 1); } fclose(f); }
+static void conf_load(void) { FILE *f = fopen(CONF, "r"); if (!f) return; char k[20]; double v; while (fscanf(f, "%19s %lf", k, &v) == 2) { if (!strcmp(k, "lag")) lag = lim(v, 0, 800); if (!strcmp(k, "midi") && v) midi(1); if (!strcmp(k, "send")) chan = lim(v, 1, 16) - 1; if (!strcmp(k, "hand")) hand = lim(v / 100, 0, 1); if (!strcmp(k, "vol")) P.vol = lim(v / 100, 0, 1); if (!strcmp(k, "wet")) P.wet = lim(v / 100, 0, 1); } fclose(f); }
 static void click(int x, int y)
 {
     int k = keyat(x, y); if (k >= 0) { hold(k, y); return; }
