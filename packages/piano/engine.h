@@ -168,10 +168,10 @@ static void express(Song *s, int dyn, int pedal)
             n[k].mel = mel; if (dyn) n[k].vel = lim(v, 22, 112);
             if (!mel && dyn) n[k].t += 6 + (k * 11 + n[k].key) % 7;                           // 旋律がほんの少し先
         }
-        int mud = 0;                                                                   // 残っている音と半音でぶつかるか、低い所で全音でぶつかる
-        for (int k = i; k < j; k++) { int a = n[k].key; if (a > 76 && n[k].d < 250) continue; for (int b = 21; b < 90; b++) if (held[b] && b != a) { int g = abs(a - b); if (g % 12 == 1 || g % 12 == 11 || (g == 2 && a < 67)) mud = 1; } }
-        if (pedal && (last < 0 || t - last > 2600 || (t - last > 420 && low < low0 && low <= next) || (t - last > 260 && mud))) {
-            memset(held, 0, sizeof held);
+        int mud = 0; double wait = 260;                                                          // 残っている音と半音でぶつかるか、低い所で全音でぶつかる
+        for (int k = i; k < j; k++) { int a = n[k].key; if (a > 76 && n[k].d < 250) continue; for (int b = 21; b < 90; b++) if (held[b] && b != a) { int g = abs(a - b); if (g % 12 == 1 || g % 12 == 11 || (g == 2 && a < 67)) { mud = 1; if (g == 1 && (a < b ? a : b) < 64) wait = 180; } } }
+        if (pedal && (last < 0 || t - last > 2600 || (t - last > 420 && low < low0 && low <= next) || (t - last > wait && mud))) {
+            memset(held, 0, sizeof held); for (int k = i - 1; k >= 0 && k > i - 200; k--) if (n[k].t + n[k].d > t + 60) held[n[k].key] = 1;   // まだ鍵で伸ばしている音は、踏みなおしたペダルでも残る
             if (last >= 0) p[pn++] = (Ev){t - 2, 0xb0, 0, 64, 0};
             p[pn++] = (Ev){t + 70, 0xb0, 0, 64, 127}; last = t;
         }
@@ -192,6 +192,14 @@ static void express(Song *s, int dyn, int pedal)
 // クラシックのノリ: 楽譜どおりの一定の速さに、テンポの揺れを付ける。amt は揺れの大きさ (0 から 1)
 //   旋律が長く休む所を句の終わりと見て、句の中ほどで少し進み、山の音で軽くため、終わりでゆるむ。全体の長さは変えない
 static void hump(double *g, int T, double a, double c, double b, double v) { for (int t = a > 0 ? a / 25 : 0; t < T && t * 25. < b; t++) { double x = t * 25. < c ? (t * 25. - a) / (c - a) : (b - t * 25.) / (b - c); if (x > 0) g[t] += v * (.5 - .5 * cos(M_PI * x)); } }
+// その上に、長い周期の 1/f のゆらぎを重ねる: 周期が曲の長さから 8 秒までの波を、強さ (振幅の 2 乗) が周波数に反比例するように足す
+//   どの波も曲の終わりでちょうどひと回りするので、全体の長さは変わらない。波の位相は曲ごとに決まり、いつも同じ演奏になる
+static double drift = .025;                                                            // ゆらぎの大きさ (実効値。.025 は 2.5 %)
+static void pink(double *f, int T, unsigned r)
+{
+    int K = T * 25 / 8000; double p = 0; for (int k = 1; k <= K; k++) { r = r * 1103515245u + 12345; double ph = (r >> 16 & 1023) * M_PI / 512, a = 1 / sqrt(k); p += a * a / 2; for (int t = 0; t < T; t++) f[t] += a * sin(2 * M_PI * k * t / T + ph); }
+    for (int t = 0; t < T; t++) f[t] = K ? lim(f[t] / sqrt(p) * drift, -.07, .07) : 0;
+}
 static void sway(Song *s, double amt)
 {
     int N = s->nn, m = 0; if (N < 8 || amt <= 0) return; double end = 0; for (int i = 0; i < N; i++) end = fmax(end, s->n[i].t); if (end < 8000) return;
@@ -209,7 +217,7 @@ static void sway(Song *s, double amt)
         int hi = -1; for (int j = 0; j + 1 < m; j++) if (mt[j] > a + L * .15 && mt[j] < b - L * .12 && mt[j + 1] - mt[j] > 220 && (hi < 0 || mk[j] > mk[hi])) hi = j; if (hi >= 0) hump(g, T, mt[hi] - 500, mt[hi] + 80, mt[hi] + 750, .07);
     }
     for (int r = 0; r < 3; r++) { sum[0] = 0; for (int t = 0; t < T; t++) sum[t + 1] = sum[t] + g[t]; for (int t = 0; t < T; t++) { int a = t > 7 ? t - 7 : 0, b = t + 8 < T ? t + 8 : T; g[t] = (sum[b] - sum[a]) / (b - a); } }
-    double mean = 0; for (int t = 0; t < T; t++) mean += g[t] / T; sum[0] = 0; for (int t = 0; t < T; t++) sum[t + 1] = sum[t] + 25 * (1 + amt * lim(g[t] - mean, -.12, .2));
+    double mean = 0; for (int t = 0; t < T; t++) mean += g[t] / T; sum[0] = 0; double *f = calloc(T, sizeof(double)); pink(f, T, N * 2654435761u + (int)end); for (int t = 0; t < T; t++) sum[t + 1] = sum[t] + 25 * (1 + amt * (lim(g[t] - mean, -.12, .2) + f[t])); free(f);
 #define SWAY(x) ((x) <= 0 ? (x) : (x) >= T * 25. ? sum[T] + (x) - T * 25. : sum[(int)((x) / 25)] + (sum[(int)((x) / 25) + 1] - sum[(int)((x) / 25)]) * ((x) / 25 - (int)((x) / 25)))
     for (int i = 0; i < N; i++) { Note *n = &s->n[i]; double e = SWAY(n->t + n->d); n->t = SWAY(n->t); n->d = e - n->t; } for (int i = 0; i < s->en; i++) s->e[i].t = SWAY(s->e[i].t);
     free(g); free(sum); free(mt); free(sc); free(mk); free(cut);
@@ -283,7 +291,8 @@ static void voice(tsf *f, struct tsf_voice *v, float *o, int n)
 // ---- 演奏 ----
 #define BASS_DB -1                                                                      // ピアノに合わせた、ベースとドラムの大きさ
 #define DRUM_DB 7
-typedef struct { tsf *f, *g; int nobass, nodrum; Hall hall; int rate; Song *s; int at; double pos, speed; int play; float vol, wet, peak; float hold[256], lg, need; float tune; } Player;                // g はベースとドラムの音源、tune は音の高さの直し (半音が 1)
+typedef struct Player { tsf *f, *g; int nobass, nodrum; Hall hall; int rate; Song *s; int at; double pos, speed; int play; float vol, wet, peak; float hold[256], lg, need; float tune; int hand, off; void (*out)(struct Player *, const Ev *); } Player;                // g はベースとドラムの音源、tune は音の高さの直し (半音が 1)、hand はピアノをつないでいるか (チャンネル 15 は人の手が使うので、曲のペダルや停止で変えない)
+// out があれば、曲のピアノの音は自分で鳴らさず、つないだピアノへ渡す (0 を渡すと、全部止める)。off は、今作っている音の並びの何点目か
 static void pl_init(Player *p, tsf *f, int rate)
 {
     p->f = f; p->rate = rate; p->speed = 1; p->vol = .8f; p->wet = .2f; p->lg = p->need = 1; sinc_init(); hall_init(&p->hall, rate);
@@ -312,15 +321,16 @@ static void pl_on(Player *p, int ch, int key, int vel)
 static void pl_off(Player *p, int ch, int key) { if (band(p, ch)) { if (ch == 1) tsf_channel_note_off(p->g, 0, key); return; } if (key < 90 || p->f->presetNum > 1) tsf_channel_note_off(p->f, ch, key); }   // 高い音の弦には、音を止めるフェルトがない
 static void pl_ev(Player *p, const Ev *e, int quiet)
 {
+    if (p->out && !band(p, e->ch) && e->ch != 9) { if (!quiet || e->type != 0x90) p->out(p, e); return; }
     if (e->type == 0x90) { if (!quiet) pl_on(p, e->ch, e->a, e->b); }
     else if (e->type == 0x80) pl_off(p, e->ch, e->a);
     else if (e->type == 0xc0) { if (e->ch == 9) tsf_channel_set_bank_preset(p->f, 9, 128, e->a) || tsf_channel_set_bank_preset(p->f, 9, 128, 0); else if (tsf_get_presetindex(p->f, 0, e->a) >= 0) tsf_channel_set_bank_preset(p->f, e->ch, 0, e->a); }
     else if (e->type == 0xe0) tsf_channel_set_pitchwheel(p->f, e->ch, e->b << 7 | e->a);
     else if (e->type == 0xb0 && e->a == 64 && p->f->presetNum == 1)                     // ピアノのペダルは 1 つ
-        for (int c = 0; c < 16; c++) tsf_channel_midi_control(p->f, c, 64, e->b);
+        for (int c = 0; c < 16 - p->hand; c++) tsf_channel_midi_control(p->f, c, 64, e->b);
     else if (e->type == 0xb0 && e->a != 0 && e->a != 32) tsf_channel_midi_control(p->f, e->ch, e->a, e->b);
 }
-static void pl_quiet(Player *p) { if (p->g) for (int i = 0; i < p->g->voiceNum; i++) if (p->g->voices[i].playingPreset >= 0) tsf_voice_endquick(p->g, &p->g->voices[i]); for (int c = 0; c < 16; c++) { tsf_channel_midi_control(p->f, c, 64, 0); tsf_channel_note_off_all(p->f, c); } }
+static void pl_quiet(Player *p) { if (p->out) p->out(p, 0); if (p->g) for (int i = 0; i < p->g->voiceNum; i++) if (p->g->voices[i].playingPreset >= 0) tsf_voice_endquick(p->g, &p->g->voices[i]); for (int c = 0; c < 16 - p->hand; c++) { tsf_channel_midi_control(p->f, c, 64, 0); tsf_channel_note_off_all(p->f, c); } }
 static void pl_seek(Player *p, double t)
 {
     pl_quiet(p); p->pos = t < 0 ? 0 : t; p->at = 0; if (!p->s) return;
@@ -344,7 +354,7 @@ static void limit(Player *p, float *o, int n, float gain)
 static void pl_render(Player *p, float *o, int n)
 {
     for (int i = 0; i < n;) {
-        int k = n - i;
+        int k = n - i; p->off = i;
         if (p->play && p->s) {
             while (p->at < p->s->en && p->s->e[p->at].t <= p->pos) pl_ev(p, &p->s->e[p->at++], 0);
             if (p->at < p->s->en) { double w = ceil((p->s->e[p->at].t - p->pos) / 1000 / p->speed * p->rate); if (w < k) k = w < 1 ? 1 : (int)w; }
@@ -354,5 +364,5 @@ static void pl_render(Player *p, float *o, int n)
         if (p->g) for (int v = 0; v < p->g->voiceNum; v++) if (p->g->voices[v].playingPreset != -1) voice(p->g, &p->g->voices[v], o + i * 2, k);
         i += k;
     }
-    hall_run(&p->hall, o, n, p->wet); limit(p, o, n, p->vol * 1.8f * (p->s ? p->s->gain : 1));
+    p->off = 0; hall_run(&p->hall, o, n, p->wet); limit(p, o, n, p->vol * 1.8f * (p->s ? p->s->gain : 1));
 }
