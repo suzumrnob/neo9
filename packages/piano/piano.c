@@ -76,7 +76,7 @@ static void live(void)
 }
 // つないだピアノに弾かせる: 曲のピアノの音を、画面とパソコンの音に合う時刻を付けて送る。曲のどのチャンネルの音も、選んだ番号に直す
 // ピアノのペダルは 1 本なので、曲のペダルがチャンネルごとに分かれていたら、いちばん深く踏んでいるものに合わせる
-static int chan; static double zero, sent, sure = -9e9;                                    // chan は送る番号 - 1。sure は、つなぎを切るボタンを 1 度押した時刻
+static int chan; static double zero, sent = -9e9, sure = -9e9;                                    // chan は送る番号 - 1。sure は、つなぎを切るボタンを 1 度押した時刻
 static unsigned char own[128], ped[16]; static int down;                              // zero は、音の輪の最初の 1 点が鳴る時刻
 static double wall(clockid_t id) { struct timespec t; clock_gettime(id, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
 static int cansend(void) { return mon && M.st == 1 && M.outs > 0; }
@@ -143,7 +143,7 @@ static int keyat(int x, int y) { if (y < KY || y >= KY + KH) return -1; if (y < 
 static struct { double x, y, vx, vy, life; int c; } S[400]; static int si;             // 光の粒
 static void notice(void)                                                               // ピアノをつなぐときの知らせ
 {
-    static int last = -1; static double at; struct timespec c; clock_gettime(CLOCK_MONOTONIC, &c); double t = c.tv_sec + c.tv_nsec / 1e9; int st = M.st * 100 + M.n + came * 10000; if (!mon) { last = -1; return; } if (st != last) { last = st; at = t; } char a[200]; if (plugged() && t - sure / 1000 < 3) snprintf(a, sizeof a, "もう一度押すと、ピアノとのつなぎを切ります"); else if (P.out && t - sent / 1000 < 8) snprintf(a, sizeof a, "%d 番でピアノへ送っています。鳴らないときは、番号を変えるか、MIDI IN の差し込みを確かめてください", chan + 1); else { if (M.st == 0 && t - msince < .4) return;
+    static int last = -1; static double at; struct timespec c; clock_gettime(CLOCK_MONOTONIC, &c); double t = c.tv_sec + c.tv_nsec / 1e9; int st = M.st * 100 + M.n + came * 10000; if (!mon) { last = -1; return; } if (st != last) { last = st; at = t; } char a[200]; if (plugged() && t - sure / 1000 < 3) snprintf(a, sizeof a, "もう一度押すと、ピアノとのつなぎを切ります"); else if (plugged() && !P.out && t - sent / 1000 < 4) snprintf(a, sizeof a, "パソコンの音に戻しました。もう一度押すと、つないだピアノが弾きます"); else if (P.out && t - sent / 1000 < 8) snprintf(a, sizeof a, "%d 番でピアノへ送っています。鳴らないときは、番号を変えるか、MIDI IN の差し込みを確かめてください", chan + 1); else { if (M.st == 0 && t - msince < .4) return;
     if (plugged()) { if (came && t - at > 4) return; snprintf(a, sizeof a, came ? "%.40s から音が届きました" : "%.40s が見つかりました。弾いてみてください。鳴らないときは、IN と OUT を差し替えてください", M.name); }
     else snprintf(a, sizeof a, "%s", M.st == 0 ? "ブラウザーが MIDI を使ってよいか聞いています。「許可」を押してください" : M.st == 2 ? "MIDI が許可されていません。アドレスの左の印を押し、MIDI を許可してから、つなぎ直してください" : M.st == 3 ? "このブラウザーでは MIDI を使えません。Chrome か Edge で開いてください" : M.st == 4 ? "ピアノを、ほかのソフトが使っています。そのソフトを終えてから、つなぎ直してください" : "ピアノが見つかりません。電源とケーブルを確かめてください。つながると、自動で始まります"); }
     gfx_font(14, F_NORMAL); double w = gfx_textw(a) + 32, x = LX + (W - LX - w) / 2; gfx_color(plugged() ? 0x1e6b45 : 0x7a3a1c); gfx_round(x, KY - 46, w, 32, 8); gfx_color(0xffffff); gfx_text(x + 16, KY - 39, a);
@@ -187,7 +187,7 @@ static void draw(double t)
     if (msg[0]) { gfx_color(0xffb36b); gfx_font(14, F_NORMAL); gfx_text(LX + 16, 14, msg); }
     else if (P.s && cur >= 0) { if (P.s->trio) { gfx_color(0x0f1730); gfx_bar(LX, 0, W - LX, 58); } gfx_font(15, F_BOLD); gfx_color(0xffffff); snprintf(a, sizeof a, "%s  %s", L[cur].title, L[cur].by); gfx_text(LX + 16, 12, a); if (P.s->trio) score(t); }
     if (plugged()) { gfx_color(0x101830); gfx_round(HX - 12, HY - 8, 128, 42, 8); snprintf(a, sizeof a, "%.0f", hand * 100); sliderat(HX, HY, "弾く音", hand, a); }
-    if (P.out && !cansend()) play_on(0); if (cansend()) { gfx_color(P.out ? 0xc8421a : 0x263252); gfx_round(HX - 12, HY - 46, 128, 30, 8); gfx_color(0xffffff); gfx_font(13, F_NORMAL); const char *q = "ピアノに弾かせる"; gfx_text(HX - 12 + (128 - gfx_textw(q)) / 2, HY - 39, q);
+    if (P.out && !cansend()) play_on(0); if (cansend()) { gfx_color(P.out ? 0xc8421a : 0x263252); gfx_round(HX - 12, HY - 46, 128, 30, 8); gfx_color(0xffffff); gfx_font(13, F_NORMAL); const char *q = P.out ? "ピアノが演奏中" : "ピアノに弾かせる"; gfx_text(HX - 12 + (128 - gfx_textw(q)) / 2, HY - 39, q);
         gfx_color(0x101830); gfx_round(HX - 12, HY - 82, 128, 30, 8); gfx_color(0x263252); gfx_round(HX - 8, HY - 78, 26, 22, 6); gfx_round(HX + 86, HY - 78, 26, 22, 6); gfx_color(0xffffff); snprintf(a, sizeof a, "番号 %d", chan + 1); gfx_text(HX - 12 + (128 - gfx_textw(a)) / 2, HY - 75, a); gfx_text(HX + 5 - gfx_textw("-") / 2, HY - 75, "-"); gfx_text(HX + 99 - gfx_textw("+") / 2, HY - 75, "+"); }
     notice(); for (int k = 0; k < 128; k++) if (who[k]) glow[k] = 1, gc[k] = 0x7fd4ff;
     gfx_color(0xc8421a); gfx_bar(0, KY - 3, W, 3);                                      // 鍵盤
