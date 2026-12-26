@@ -158,18 +158,19 @@
   },
   {
    "name": "piano",
-   "version": "0.3",
+   "version": "0.4",
    "title": "piano (ヤマハのグランドピアノの音で、MIDI の曲とジャズを演奏)",
-   "file": "piano-0.3.n9p",
-   "size": 18968301,
-   "disk": 20430588,
-   "sha256": "c7a0953388cd7dc637113ea5df5f22ce129881986f667782ab6373fc2991f20e",
+   "file": "piano-0.4.n9p",
+   "size": 18980602,
+   "disk": 20456226,
+   "sha256": "47fac3e1c04bed1404d3b83f4da538d5c62abcff093f7a115c6ccdc5c7286745",
    "license": "MIT, CC-BY-3.0, CC-BY-SA-3.0, CC-BY-SA-4.0",
    "home": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html",
    "about": [
     "ヤマハの自動演奏ピアノ Disklavier Pro を録音した音源で、MIDI の曲を演奏します。",
     "ジャズは、弾くたびにアドリブが変わるピアノトリオで、12 曲付き (piano -j)。",
     "クラシックは 18 曲付き。/h0/USER に置いた .mid も一覧に出ます。画面の鍵盤はマウスで弾けます。",
+    "つないだピアノやキーボード (MIDI) を弾くと、neo9 のピアノの音で鳴ります (「ピアノをつなぐ」)。曲をそのピアノに弾かせることもできます。",
     "強さやペダルのない曲には、自動で表情を付けます (「表情」のボタンで切れます)。"
    ],
    "usage": [
