@@ -1,5 +1,7 @@
 # neo9
 
+![アクセス数 (今日 / 累計)](https://hits.sh/github.com/suzumrnob/neo9.svg?view=today-total&label=%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9&color=0067c0)
+
 ブラウザーで動く、現代の OS-9 です。
 
 **すぐ使う → https://suzumrnob.github.io/neo9/**
