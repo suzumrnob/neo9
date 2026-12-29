@@ -129,7 +129,7 @@ export function perch(b){
   box=document.createElement('div');box.id='kyu-box';const art=document.createElement('div'),p=document.createElement('p'),x=document.createElement('button');x.textContent='閉じる';x.onpointerdown=e=>e.preventDefault();box.append(art,p,x);b.after(box);box.style.left=Math.max(0,Math.min(b.offsetLeft,b.offsetParent.clientWidth-box.offsetWidth))+'px';
   const draw=paint(art),skip=still()?5100:0,t0=performance.now()-skip;let on=true;play((v,t)=>skip?v.kyu(t):hatchSound(v,t));
   const close=()=>{on=false;box?.remove();box=null;if(b.disabled)rest();};x.onclick=()=>{bus?.disconnect();bus=null;close();};
-  const go=()=>{if(!on)return;const t=performance.now()-t0;draw(t);if(t>5100&&!p.textContent){rest();p.textContent='キューが生まれました。これからは、上の小さな絵を押すと鳴きます。';}if(t>11000)return close();requestAnimationFrame(go);};go();};
+  const go=()=>{if(!on)return;const t=performance.now()-t0;draw(t);if(t>5100&&!p.textContent){rest();p.textContent='キューが生まれました。これからは、上の小さな絵を押すと鳴きます。';}if(t>9000)return close();requestAnimationFrame(go);};go();};
  b.onpointerdown=e=>e.preventDefault(); // 端末のキー入力を取らない
  if(born())rest();else{b.className='kyu egg';b.innerHTML=EGG+'<small>押してみてください</small>';b.title='卵 (押すとかえります。音が出ます)';b.setAttribute('aria-label',b.title);b.onclick=hatch;}
  b.disabled=false;}
