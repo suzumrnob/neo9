@@ -35,6 +35,7 @@ neo9 は、公開されている多くの成果の上に作られています。
   - `goose`: Goose (Apache-2.0)。上流への変更は `goose/patch.mjs` に集めてあります。シェーダーの変換に cute_spirv (zlib License かパブリックドメイン) を含みます。公式の部品 goose_gfx と goose_physics (Apache-2.0)、Box3D (MIT)、Nuklear (MIT かパブリックドメイン)、SDL3 の見出し (zlib License) も入っています
   - `goosegames`: Goose の公式の見本のゲーム (Apache-2.0)。ミニ Doom の面と絵と音は Freedoom (BSD-3-Clause)
   - `piano`: 音源は FreePats project の YDP Grand Piano (CC BY 3.0。Zenph Studios がヤマハの Disklavier Pro を録音したもの。余韻を 12 秒までに短くし、FLAC にしました)。鳴らすのは TinySoundFont (MIT)、曲は Mutopia Project (18 曲のうち、夜想曲は CC BY-SA 3.0、グノシエンヌは CC BY-SA 4.0、コンソレーションは CC BY 3.0、ほかはパブリックドメイン。作った人の名前は、パッケージの `songs/README.md`)。ジャズのベースとドラムは MuseScore_General (MIT。Frank Wen、Michael Cowgill、S. Christian Collins) から 24 音。ジャズの 12 曲は保護期間の終わった曲で、旋律とコードだけを入れています (`jazz/README.md`)
+  - `desk`: デスクトップ (MIT)。もとは https://github.com/suzumrnob/neo9-desk 。アイコンは Microsoft の Fluent Emoji (MIT)。メモ帳の中に Qt 6.8.3 (LGPL-3.0)、デスクトップの中に Goose の部品 (Apache-2.0) が入っています。くわしくは、パッケージの `LICENSES/README.md`
   - `lua`: Lua 5.4.7 (MIT)、`zlib`: zlib 1.3.1 (zlib License)、`sqlite`: SQLite 3.38.2 (パブリックドメイン)
 
 それ以外の neo9 のコードは、この作品のために一から書いたものです。
