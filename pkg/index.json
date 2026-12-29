@@ -5,6 +5,39 @@
  },
  "packages": [
   {
+   "name": "desk",
+   "version": "0.7",
+   "title": "デスクトップ (アイコンからアプリを始め、ファイルを開く)",
+   "file": "desk-0.7.n9p",
+   "size": 4811187,
+   "disk": 14781760,
+   "sha256": "f34a3df950cd529ba1620931818de502119b0c5e158c3853283915053fecb4c1",
+   "license": "MIT, LGPL-3.0, Apache-2.0",
+   "home": "https://github.com/suzumrnob/neo9-desk",
+   "about": [
+    "アイコンを押してアプリを始め、フォルダーとファイルを開きます。PIANO、メモ帳、お絵かき、端末つき。",
+    "初めて入れるときは、ピアノと Qt も一緒に入ります (合わせて約 45 MB)。",
+    "アイコンは Microsoft の Fluent Emoji (MIT) です。お絵かきは neo9 の見本 paint.c です。",
+    "メモ帳は neo9 の Qt の見本 memo.cpp をもとにしています。中に Qt 6.8.3 (LGPL-3.0) が入っています。条件の文書は /h0/PKG/desk/LICENSES にあります。ソースは memocho.cpp と、pkg qt にあります。"
+   ],
+   "usage": [
+    "desk &    デスクトップを開く",
+    "desktopfly santa    壁紙の上に絵を流す"
+   ],
+   "needs": [
+    "piano",
+    "qt"
+   ],
+   "run": [
+    "desk",
+    "kidou",
+    "tobu",
+    "desktopfly",
+    "oekaki",
+    "memocho"
+   ]
+  },
+  {
    "name": "doom",
    "version": "0.1",
    "title": "Doom (3D のゲーム)",
