@@ -48,3 +48,9 @@ main{position:relative}#wins{position:absolute;left:0;top:0;width:0;height:0;z-i
 .win.bare{border:0;border-radius:0;padding:0;box-shadow:0 2px 9px #0005}.win.bare .cap,.win.bare .grip{display:none}
 .veil{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}.veil canvas{display:block;width:100%;height:100%}
 .win.ground{position:fixed;inset:0;transform:none!important;width:auto;border:0;border-radius:0;padding:0;box-shadow:none;background:#000;display:grid;place-content:center}.win.ground .cap,.win.ground .grip{display:none}html.grounded{overflow:hidden}
+/* キュー (kyu.js) */
+header{position:relative}.kyu{position:relative;display:flex;align-items:center;gap:6px;align-self:center;height:44px;min-width:44px;min-height:0;margin:-6px -8px -6px -10px;padding:0 3px;background:none;border-color:transparent}.kyu:hover{background:none}.kyu:disabled{visibility:hidden}.kyu svg{height:40px;display:block}.kyu small{color:var(--dim)}.kyu .say{position:absolute;left:38px;top:-4px;z-index:5;padding:1px 9px;background:#fff;border:1px solid var(--line);border-radius:10px;white-space:nowrap;font-size:12.5px;font-weight:600}
+.kyu.egg svg{transform-origin:50% 100%;animation:kyu-egg 4s infinite}.kyu.hop svg{animation:kyu-hop .5s}@keyframes kyu-egg{0%,84%,100%{transform:none}87%,93%{transform:rotate(7deg)}90%,96%{transform:rotate(-7deg)}}@keyframes kyu-hop{0%,100%{transform:none}35%{transform:translateY(-8px) rotate(-6deg)}70%{transform:translateY(0) scale(1.06,.93)}}
+#kyu-box{position:absolute;top:calc(100% + 8px);z-index:55;width:min(300px,100%);padding:8px 12px 12px;text-align:center;background:var(--paper);border:1px solid #8f8775;border-radius:10px;box-shadow:0 10px 34px #0006}#kyu-box svg{display:block;width:100%}#kyu-box p{min-height:3.4em;margin:4px 0 8px;font-size:13px}html.grounded #kyu-box{display:none}
+.kyu-sad{line-height:0}.kyu-sad svg{width:min(210px,50vw)}
+@media(prefers-reduced-motion:reduce){.kyu svg{animation:none!important}}

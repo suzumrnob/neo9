@@ -53,7 +53,7 @@ every day date                                    1 日に 1 回
 fly neko.png                                      自分の絵 (背景の透けた PNG など)
 ```
 
-- `fly` の絵は `santa` `geese` `sakura` `hanabi` `balloon` `snow`。流れている間も、キーとマウスはいつもどおり使えます。
+- `fly` の絵は `santa` `geese` `sakura` `hanabi` `balloon` `snow` `kyu`。流れている間も、キーとマウスはいつもどおり使えます。
 - 自分で作るなら、`gfx_open` の代わりに `gfx_overlay` を使います。C、Goose、Ruby、Pascal、Modula-2、BASIC09 のどれからでも呼べます。見本は `fly_ufo.goose` と `fly_fish.rb`、命令のソースは `/h0/SOURCE/fly.c` です。
 
 ## C と C++
@@ -692,6 +692,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `gl/` `gpu.js` (`glops.js`) | OpenGL ES の見出しと関数の表、GPU 係 |
 | `wgpu/` `wgpu.js` (`wgops.js`) | `webgpu.h` と、そこから自動で作る関数の表、WebGPU の係 |
 | `term.js` `main.js` `index.html` `style.css` | 画面 |
+| `kyu.js` | 竜の子「キュー」の絵、動き、鳴き声 |
 | `lang/` | BASIC09、Pascal、Modula-2 を C に直すコンパイラーと、実行時の部品 |
 | `packages/` `tools/mkpkg.mjs` | 公式のパッケージの作り方。出来上がりは `pkg/` |
 | `examples/hello-pkg/` | 配るパッケージの見本 |

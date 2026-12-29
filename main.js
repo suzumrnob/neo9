@@ -6,7 +6,7 @@ const LS={get(k){try{return localStorage.getItem('neo9.'+k);}catch{return null;}
 let m,view,saver,saving='',tab='flow';
 // ----- 共有メモリーの準備 (サービスワーカーが見出しを付ける) -----
 async function isolate(){let why='';if(self.crossOriginIsolated&&navigator.serviceWorker?.controller){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(e=>console.warn(e));sessionStorage.removeItem('neo9.re');return true;}if('serviceWorker'in navigator)try{const r=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});if(!self.crossOriginIsolated){say('準備をしています…');await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,3000);});if(!sessionStorage.getItem('neo9.re')){sessionStorage.setItem('neo9.re','1');location.reload();return false;}}else sessionStorage.removeItem('neo9.re');}catch(e){console.warn(e);why='このブラウザーは、neo9 に必要なサービスワーカーを受け付けませんでした。\nアプリの中のブラウザーやシークレットウィンドウでは、こうなることがあります。\n';}
-if(!self.crossOriginIsolated||typeof SharedArrayBuffer==='undefined'){sessionStorage.removeItem('neo9.re');say((why||'このブラウザーでは、複数のコアでメモリーを共有するしくみが使えませんでした。\n')+'\n普通の Chrome か Edge で、このアドレスを開いてください。\n'+location.origin+location.pathname);return false;}return true;}
+if(!self.crossOriginIsolated||typeof SharedArrayBuffer==='undefined'){sessionStorage.removeItem('neo9.re');say((why||'このブラウザーでは、複数のコアでメモリーを共有するしくみが使えませんでした。\n')+'\n普通の Chrome か Edge で、このアドレスを開いてください。\n'+location.origin+location.pathname);sulk();return false;}return true;}
 const load=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.arrayBuffer();};
 // 公開の直後は、古いページが配られることがある。最新の版を確かめ、違えば新しいページを読み直す (1 回だけ)
 async function newest(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(4000)})).json(),u=new URL(location.href);if(v&&globalThis.N9V&&v!==N9V&&sessionStorage.getItem('neo9.v')!==v){sessionStorage.setItem('neo9.v',v);u.searchParams.set('v',v);location.replace(u);return false;}}catch{}return true;}
@@ -35,7 +35,10 @@ view=new View($('#screen'),m);view.size=+LS.get('size')||(innerWidth<500?12:15);
 // 保存なしのときは、理由とどうすればよいかを、起動のあいさつ文に足して出す (入れた Goose などが、消えたように見えるため)
 if(saving.startsWith('保存なし'))m.put('/h0/SYS/motd',new TextEncoder().encode(new TextDecoder().decode(m.get('/h0/SYS/motd')||new Uint8Array())+'\x1b[33m'+(saving.includes('別の画面')?['neo9 が別の画面でも開いているので、ここは保存なしの空のディスクです。','入れた Goose や作ったファイルは、ここには出ません。消えてはいません。','ほかの neo9 の画面を全部閉じて、このページを読み込み直してください。']:saving.includes('読み込め')?['前のディスクを読み込めなかったので、ここは空のディスクです。','中身は消えていません。このページを読み込み直してみてください。']:saving.includes('開けません')?['ディスクを開けなかったので、ここは保存なしの空のディスクです。','入れた Goose や作ったファイルは、ここには出ません。消えてはいません。','少し待ってから、このページを読み込み直してください。']:['ディスクを保存できないので、作ったものは閉じると消えます。','普通の (シークレットやプライベートでない) 窓で開いてください。']).join('\n')+'\x1b[0m\n\n'));
 m.start(0);tabs();say('');frame();
-new ResizeObserver(()=>fit()).observe($('#glass'));if(matchMedia('(pointer:fine)').matches)kbd.focus({preventScroll:true});navigator.storage?.persist?.().catch(()=>{});}
+new ResizeObserver(()=>fit()).observe($('#glass'));if(matchMedia('(pointer:fine)').matches)kbd.focus({preventScroll:true});navigator.storage?.persist?.().catch(()=>{});
+// キュー (kyu.js) は、動き出してから読む。読めなくても neo9 には関わらない
+setTimeout(()=>import('./kyu.js').then(k=>k.perch($('#kyu'))).catch(e=>console.warn(e)),500);}
+const sulk=()=>import('./kyu.js').then(k=>k.sad($('#msg'))).catch(()=>{});
 let lit=0;const ttys=[];
 function fit(){const g=$('#glass'),s=getComputedStyle(g);view.fit(g.clientWidth-parseFloat(s.paddingLeft)*2,g.clientHeight-parseFloat(s.paddingTop)*2);for(let i=0;i<4;i++)m.resize(i,view.cols,view.rows);}
 function tabs(){$('#ttys').replaceChildren(...ttys.map(i=>{const b=document.createElement('button');b.role='tab';b.textContent=i?'/w'+i:'/term';b.setAttribute('aria-selected',view.t===i);b.onclick=()=>{view.t=i;view.back=0;view.sel=null;tabs();kbd.focus({preventScroll:true});};return b;}));$('#newtty').hidden=ttys.length>=4;}
@@ -152,4 +155,4 @@ addEventListener('drop',async e=>{if(e.defaultPrevented||!m||![...e.dataTransfer
 $('#wipe').onclick=()=>{if(!m)return;if(!confirm('ディスク /h0 の中身をすべて消して、最初の状態に戻します。作ったファイルも消えます。よろしいですか?'))return;m.stop();saver.postMessage({t:'wipe'});};
 setInterval(()=>{if(m&&tab==='files'&&$('#f-edit').hidden&&!document.hidden)files();},1500);
 for(const b of document.querySelectorAll('#side [role=tab]'))b.onclick=()=>{tab=b.dataset.p;for(const x of document.querySelectorAll('#side [role=tab]'))x.setAttribute('aria-selected',x===b);for(const p of document.querySelectorAll('.pane'))p.hidden=p.id!=='p-'+tab;modkey='';prev=null;if(tab==='dump'&&!daddr)go(home());if(tab==='files')files();if(tab==='prog')progs();if(tab==='pkgs')pkgs(true);};
-boot().catch(e=>{console.error(e);say('起動できませんでした。\n'+(e.message||e));});
+boot().catch(e=>{console.error(e);const t=String(e.message||e);say('起動できませんでした。\n'+t+(/ください/.test(t)?'':'\n通信を確かめて、このページを読み込み直してください。'));sulk();});
