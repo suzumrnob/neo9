@@ -93,7 +93,7 @@ setpr 番号 優先度   優先度の記録だけを変えます (割り当て�
 fly 絵 [-m 言葉] [-t 秒]    端末の上を、数秒だけ絵が流れます
 fly -next [絵...]          呼ぶたびに、次の絵に入れ替わります
   絵   santa (サンタとトナカイ)  geese (ガチョウ)  sakura (桜)
-       hanabi (花火)  balloon (風船)  snow (雪)
+       hanabi (花火)  balloon (風船)  snow (雪)  kyu (転がるキュー)
   自分の絵   fly neko.png           背景の透けた PNG がきれいです
              fly -next /h0/USER/E   ディレクトリの中の絵を順に
   言葉       fly santa -m "Merry Christmas!"   サンタが旗を引きます
