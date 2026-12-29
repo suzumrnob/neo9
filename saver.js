@@ -1,6 +1,9 @@
 // ディスクの保存係 (Web Worker)。ディスクはカーネルのメモリーにあり、変わったブロックだけを OPFS のファイルへ書き出す
 let h=null,K,kmem,disk0,dirty,busy=false;
-const open=async()=>{const d=await navigator.storage.getDirectory(),f=await d.getFileHandle('neo9-h0.img',{create:true});for(let i=0;;i++)try{h=await f.createSyncAccessHandle();return;}catch(e){if(i>=8)throw e;await new Promise(r=>setTimeout(r,150));}};
+// 読み直しのとき、前の画面がディスクを手放すまでに時間がかかることがある (遅い USB で書き終わるのを待つなど)。ほかの画面が本当に開いているかは、
+// 尋ねて返事があるかで見分ける。返事があればすぐにあきらめ、なければ 20 秒まで待つ
+const talk=typeof BroadcastChannel==='undefined'?null:new BroadcastChannel('neo9-h0');let heard=0;if(talk)talk.onmessage=e=>{if(e.data==='who'){if(h)talk.postMessage('me');}else heard=Date.now();};
+const open=async()=>{const d=await navigator.storage.getDirectory(),f=await d.getFileHandle('neo9-h0.img',{create:true}),t0=Date.now();for(let i=0;;i++)try{h=await f.createSyncAccessHandle();return;}catch(e){const t=Date.now();if(!/NoModification|InvalidState/.test(e.name)&&i>=8||i>=8&&t-heard<400||t-t0>20000)throw e;talk?.postMessage('who');await new Promise(r=>setTimeout(r,150));}};
 const save=()=>{if(!h)return 0;kmem.grow(0);const I=new Int32Array(kmem.buffer),U=new Uint8Array(kmem.buffer);let any=false;for(let i=0;i<8192;i++)if(I[dirty+i]){any=true;break;}if(!any)return 0;
 // 途中で閉じられても壊れにくい順に書く: 空き表、ほかのブロック、最後に見出し (0 番)
 const runs=[],last=[];let n=0;K.k_lockw();try{const end=(U.length-disk0)>>>12;const add=k=>{if(k>=end)return;const l=runs[runs.length-1];if(!k)last.push({at:0,n:1});else if(l&&l.at+l.n===k)l.n++;else runs.push({at:k,n:1});n++;},map=I[(disk0>>2)+5],mn=I[(disk0>>2)+6];for(let k=map;k<map+mn&&k<262144;k++)if(I[dirty+(k>>5)]>>>(k&31)&1){I[dirty+(k>>5)]&=~(1<<(k&31));add(k);}

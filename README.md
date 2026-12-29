@@ -507,6 +507,15 @@ pkg install 持ち主/リポジトリー    GitHub にある、ほかの人の�
 - **1 つのファイルにする**: `pkg make mine` で `mine-1.0.n9p` ができます。どこかの https の場所に置き、`pkg install https://.../mine-1.0.n9p` で入れます (その場所が、ほかのサイトからの読み込み (CORS) を許している必要があります。GitHub Pages は許しています)。
 - **公式の一覧に載せる**: このリポジトリーに提案してください。
 
+### デスクトップ (pkg desk)
+
+```
+pkg desk                    入れる (初めは、ピアノと Qt も合わせて約 45 MB)
+desk &                      デスクトップを開く
+```
+
+アイコンからアプリを始め、フォルダーとファイルを開きます。ソースと、くわしい説明は [neo9-desk](https://github.com/suzumrnob/neo9-desk) にあります。
+
 ### ピアノで MIDI の曲とジャズを演奏する (pkg piano)
 
 ```
