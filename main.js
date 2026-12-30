@@ -34,6 +34,8 @@ m.mount();if(!saving)saver.postMessage({t:'run',kmem:m.kmem,kmod,disk0:m.disk0,f
 view=new View($('#screen'),m);view.size=+LS.get('size')||(innerWidth<500?12:15);fit();ttys.push(0);
 // 保存なしのときは、理由とどうすればよいかを、起動のあいさつ文に足して出す (入れた Goose などが、消えたように見えるため)
 if(saving.startsWith('保存なし'))m.put('/h0/SYS/motd',new TextEncoder().encode(new TextDecoder().decode(m.get('/h0/SYS/motd')||new Uint8Array())+'\x1b[33m'+(saving.includes('別の画面')?['neo9 が別の画面でも開いているので、ここは保存なしの空のディスクです。','入れた Goose や作ったファイルは、ここには出ません。消えてはいません。','ほかの neo9 の画面を全部閉じて、このページを読み込み直してください。']:saving.includes('読み込め')?['前のディスクを読み込めなかったので、ここは空のディスクです。','中身は消えていません。このページを読み込み直してみてください。']:saving.includes('開けません')?['ディスクを開けなかったので、ここは保存なしの空のディスクです。','入れた Goose や作ったファイルは、ここには出ません。消えてはいません。','少し待ってから、このページを読み込み直してください。']:['ディスクを保存できないので、作ったものは閉じると消えます。','普通の (シークレットやプライベートでない) 窓で開いてください。']).join('\n')+'\x1b[0m\n\n'));
+// 動いている版を、命令 (9ver) からも読めるように置く
+if(globalThis.N9V){const r=`${globalThis.N9D||'-'} ${N9V}\n`,b=m.get('/h0/SYS/release');if(!b||dec.decode(b)!==r)m.put('/h0/SYS/release',enc.encode(r));}
 m.start(0);tabs();say('');frame();
 new ResizeObserver(()=>fit()).observe($('#glass'));if(matchMedia('(pointer:fine)').matches)kbd.focus({preventScroll:true});navigator.storage?.persist?.().catch(()=>{});
 // キュー (kyu.js) は、動き出してから読む。読めなくても neo9 には関わらない
