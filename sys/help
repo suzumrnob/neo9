@@ -7,6 +7,7 @@
 遊び       bench  mandel  plot fsin
 言語       cc (C と C++)  basic09  pascal  m2  fixmod  time
 テスト     prove  (help prove)
+版         9ver [-a]
 Ruby       mruby  mirb  (help mruby)
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
@@ -322,6 +323,10 @@ goose format プログラム.goose           書き方をそろえる
                 shell </h0/PKG/goose/samples/fountain_parts/make ; goose /h0/PKG/goose/samples/fountain.goose
                  shell </h0/PKG/goose/samples/graph_parts/make ; goose /h0/PKG/goose/samples/graph.goose  (式のグラフ。help pkg の pkg port)
   遊ぶ   pkg goosegames   →  minicraft   minidoom
+@9ver
+9ver [-a]   動いている neo9 の版を出します。ページの上に出ているものと同じです。
+  9ver -a    ブラウザーと、入れてあるパッケージの版も出します。新しい版があれば、
+             全部アップデートするかを尋ねます (y で新しくします)
 @prove
 prove [-v] [ファイルかディレクトリー ...]   テストをまとめて動かす。何も書かなければ test/ の中を全部
   -v        テストの出力も全部見る
