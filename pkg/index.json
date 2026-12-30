@@ -6,12 +6,12 @@
  "packages": [
   {
    "name": "desk",
-   "version": "0.8",
+   "version": "0.9",
    "title": "デスクトップ (アイコンからアプリを始め、ファイルを開く)",
-   "file": "desk-0.8.n9p",
-   "size": 4818497,
-   "disk": 14792616,
-   "sha256": "5fefc7a1b38f02dfdae8dfe71d2f9a2e02ecd4a2aa0a26a2ab68ba0fb5c3c657",
+   "file": "desk-0.9.n9p",
+   "size": 5025078,
+   "disk": 15008147,
+   "sha256": "80f10f88204509da94d5b8546b14c4ade7d969c7d80142b24dbbca8e647addb6",
    "license": "MIT, LGPL-3.0, Apache-2.0",
    "home": "https://github.com/suzumrnob/neo9-desk",
    "about": [
