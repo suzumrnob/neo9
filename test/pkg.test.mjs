@@ -38,4 +38,12 @@ await bad('up',{name:'up',version:'1'},[['../../CMDS/dir',B('x')]],/使えない
 {const ix=JSON.parse(fs.readFileSync(new URL('../pkg/index.json',import.meta.url)));for(const p of ix.packages){const z=fs.readFileSync(new URL('../pkg/'+p.file,import.meta.url));A(p.file,createHash('sha256').update(z).digest('hex')===p.sha256);}const t={...ix,packages:ix.packages.map(p=>p.name==='zlib'?{...p,version:'9',sha256:'00'}:p)};net.set('pkg/index.json',B(t));await T('pkg update',/SHA-256/);A('こわれたものは入れない',m.find('/h0/LIB/cc/include/zlib.h')>0);net.delete('pkg/index.json');await T('pkg update','どれも新しい版です');}
 // Doom
 await T('pkg doom',/freedoom 0\.13\.0 を入れました\ndoom 0\.1 を入れました/);await T('pkg remove freedoom',/doom が使っています/);win=null;m.key(0,'doom -warp 1 1\r');for(let i=0;i<800&&!(win?.n>60);i++)await sleep(20);A('Doom の絵',win?.n>60&&new Set(new Uint32Array(win.o.buffer)).size>60);A('題',/Freedoom/.test(win?.title));m.wclose(win);await ready(m,0,6000);await T('pkg remove doom freedoom',/doom を消しました\n[\s\S]*freedoom を消しました/);
-await T('list /h0/PKG/.new.json',/ERROR #216/);console.log(`${ok} 成功, ${ng} 失敗`);m.stop();process.exit(ng?1:0);
+await T('list /h0/PKG/.new.json',/ERROR #216/);// 9ver -a: 古いものを見つけ、y のときだけ、公式の一覧のものをまとめて新しくする
+{const N='/h0/PKG/lua/neo9.json',txt=n=>new TextDecoder().decode(m.get(n)),set=(n,f)=>{const j=JSON.parse(txt(n));f(j);m.put(n,B(j));},ver=()=>JSON.parse(txt(N)).version,ask=async k=>{m.key(0,'9ver -a\r');for(let i=0;i<300&&!/\(y\/n\) $|\(y\/n\)$/.test(m.text(0,900).trimEnd());i++)await sleep(30);await sleep(50);return cmd2(k);},cmd2=async k=>{m.key(0,k+'\r');await sleep(300);await ready(m,0,60000);return m.text(0,900).split('9ver -a').at(-1);};
+await T('pkg lua',/入れました|もう入っています/);await T('9ver -a',/  lua +5\.4\.7\n[\s\S]*どれも新しい版です$/);set(N,j=>{j.version='5.4.6';});
+let r=await ask('n');A('9ver -a で n',/lua +5\.4\.6 +-> 5\.4\.7 が出ています/.test(r)&&/1 個を、全部/.test(r)&&/そのままにしました/.test(r)&&ver()==='5.4.6');
+r=await ask('y');A('9ver -a で y',/全部新しくなりました/.test(r)&&ver()==='5.4.7');await T('lua -v',/5\.4\.7/);
+set(N,j=>{j.version='5.10.0';});await T('9ver -a',/  lua +5\.10\.0\n[\s\S]*どれも新しい版です$/);
+set(N,j=>{j.version='5.4.6';j.title='ほかの Lua';});set('/h0/PKG/lua/.files',j=>{j.from='someone/lua';});await T('9ver -a',/  lua +5\.4\.6\n[\s\S]*どれも新しい版です$/);
+net.set('pkg/index.json',B('x'));await T('9ver -a',/  lua +5\.4\.6\n[\s\S]*わかりませんでした\n/);net.delete('pkg/index.json');A('あとを残さない',!m.list('/h0/PKG').some(f=>/9ver/.test(f.name)));}
+console.log(`${ok} 成功, ${ng} 失敗`);m.stop();process.exit(ng?1:0);

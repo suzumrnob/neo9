@@ -68,6 +68,7 @@ await T('atdate 13/1 echo',/月は 1 から 12 です/);await T('atdate 2/30 ech
 put('* /h0/startup : neo9 が起動したときに実行される手続きファイル\n* 行の始めが * ならメモ。好きな命令を書き足せます\n');m.install();A('前の版の初めの startup は新しくする',/atdate 12\/25 fly santa/.test(get()),get());}
 m.resize(1,60,20);m.start(1);A('2 つ目の端末',await ready(m,1));m.key(1,'echo second\r');await sleep(100);A('2 つ目の表示',/second/.test(m.text(1)));await T('echo to1 >/w1','');A('別の端末へ',/to1/.test(m.text(1)));
 // たくさん
+m.put('/h0/SYS/release',new TextEncoder().encode('2026-12-30 0123456789\n'));await T('9ver','neo9 level 2  版 2026-12-30 (012345)');await T('9ver -a',/^neo9 level 2  版 2026-12-30 \(012345\)/);await T('9ver -x',/9ver -a/);await T('del /h0/SYS/release; 9ver',/ページを読み直す/);await T('help 9ver',/9ver -a/);
 await T('mandel -p 8',/8 processes/,30000);await T('help dir',/dir/);
 {const N=60;for(let i=0;i<N;i++)await cmd(m,'echo '+i+' ! list ! list');A('くり返し',m.info().workers<20);}
 await T('sleep 1 & sleep 1 & sleep 1 & sleep 1 & sleep 1 & sleep 1 & sleep 1 & sleep 1 & sleep 1 & echo many',/many/);await T('w; procs',r=>!/sleep$/m.test(r));
