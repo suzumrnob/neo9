@@ -4,3 +4,5 @@
 atdate 12/25 fly santa -m "Merry Christmas!" &
 * ほかの日は、起動のたびに次の絵
 atdate -not 12/25 every fly -next &
+* 短い名前: ver で、neo9 の版を出す (9ver と同じ)
+alias ver='9ver'
