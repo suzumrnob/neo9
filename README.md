@@ -429,6 +429,83 @@ end
 
 見本は「プログラム」の一覧の「Ruby (mruby)」にあります。`gfx_clock.rb` (時計)、`snd_piano.rb` (ピアノ)、`sdl_blocks.rb` (ブロックくずし)、`gl_cube.rb` (立方体)、`webgpu_sparks.rb` (火の粉)、`qt_todo.rb` (やることの表) と、会話の `talk.rb`、ファイルを動かす `hello.rb`、テストの `test/price_test.rb`、命令にまとめて配るファイルを作る `omikuji/omikuji.rb` です。
 
+## R (統計とグラフ)
+
+`pkg r` で、統計の言語 [R](https://www.r-project.org/) を、mruby・Goose・C の部品として使えます。R のプログラムを書かなくても、平均や回帰の計算とグラフが、配列を渡すだけでできます。
+
+- R は、ブラウザー用に作られた [webR](https://docs.r-wasm.org/webr/latest/) 0.6.0 (R 4.6.0) です。neo9 には入っておらず、使うときに `webr.r-wasm.org` から読みます。初めは約 12 MB で、数秒かかります。つながっていないときは使えません。
+- 2 次元のグラフは R が描きます。3 次元のグラフは neo9 の g3 が描くので、窓を引っぱると回り、ホイールで近づきます。`0` で始めの向き、Esc で閉じます。
+
+### mruby から
+
+`pkg mruby` も入れます。`mirb` で 1 行ずつ会話できます。
+
+```
+1> require "/h0/PKG/r/r.rb"
+1> x = [1, 2, 3, 4, 5]
+1> y = [2.1, 3.9, 6.2, 7.8, 10.1]
+1> R.mean(x)
+ => 3.0
+1> R.cor(x, y)
+ => 0.998651755568966
+```
+
+R の関数は `R.名前` で呼べます。名前に点があるときは `R.call("t.test", x, y)`、R の式をそのまま渡すときは `R.eval("coef(lm(mpg ~ wt, mtcars))")` です。
+
+表のファイルを読んで、3 次元の図にします。
+
+```
+mruby /h0/PKG/r/samples/yachin.rb               広さと駅からの遠さで、家賃がどう決まるか
+mruby /h0/PKG/r/samples/yachin.rb 自分の表.csv    自分の数字で (1 行目に 3 つの名前、2 行目から 3 つの数字)
+```
+
+中心は、この 4 行です。
+
+```ruby
+R.plot3d("家賃", xlab: "広さ", ylab: "駅から", zlab: "家賃") do |g|
+  g.points(x, y, z)
+  g.fit("lm")          # 点に合う面。計算は R、図は neo9
+end
+```
+
+neo9 のパイプも使えます。次の 1 行は、方形波を 32 回測って CSV で渡し、R の `fft` で sin の波に分け、重ねて、足して元の形に戻します。数を変えると、ひずみが減っていくのが見えます。
+
+```
+mruby /h0/PKG/r/samples/houkei.rb 32 ! mruby /h0/PKG/r/samples/fourier.rb 4
+```
+
+| 見本 (`/h0/PKG/r/samples/`) | 中身 |
+|---|---|
+| `kaiwa.rb` (`mirb` で) | 会話。平均、相関、t 検定、回帰、まちがえたとき |
+| `yachin.rb` | 表を読んで、式と 3 次元の図に |
+| `houkei.rb` `fourier.rb` | 方形波を波に分けて、足して戻す |
+| `hizumi.rb` | 測る回数を 8、16、64、256 と増やしたときのひずみ |
+| `graph.rb` | 2 次元。折れ線、棒、ばらつき |
+| `kazan.rb` `ten3000.rb` | 火山の高さの表。3000 個の点に合う、なめらかな面 |
+| `nami.rb` | 式から面。R を使わないので、つながっていなくても動く |
+
+### Goose と C から
+
+```
+import std;
+import r from "/h0/PKG/r";
+
+fn main() {
+    let x = [1.0, 2.0, 3.0, 4.0];
+    let y = [2.1, 3.9, 6.2, 7.8];
+    print(r::mean(x), " ", r::lm(x, y).slope);
+    r::begin3d("波");
+    r::surface3d(-3.0, 3.0, -3.0, 3.0) { a, b => a * b };
+    r::show3d();
+}
+```
+
+C では `#include "r.h"` と書き、`cc -I/h0/PKG/r prog.c /h0/PKG/r/rlib.c -o prog` でまとめます。見本は `ten_to_men.goose` `toukei.goose` `nami.c` `toukei.c` です。
+
+### R をそのまま
+
+`pc webr -e "summary(mtcars$mpg)"` で式を、`pc webr <prog.R` でファイルを動かせます。R は閉じた枠の中で動き、neo9 のディスクには触れません。ネットで話せるのは、webR の配り元 (`webr.r-wasm.org` と、追加パッケージの `repo.r-wasm.org`) だけです。
+
 ## パソコンのプログラムとのパイプ
 
 neo9 のパイプに、パソコンのプログラムをつなげます。標準入力、標準出力、エラー出力どうしがつながるので、1 行の中で行って戻ることもできます。
@@ -474,7 +551,7 @@ pkg update                  新しい版にする
 pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
 ```
 
-公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`、`goosegames` (ミニ Minecraft とミニ Doom)。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt と Goose の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
+公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`、`goosegames` (ミニ Minecraft とミニ Doom)、`r` (統計とグラフ)。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt と Goose の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
 
 ### 自分で作って配る
 
@@ -598,7 +675,7 @@ C のプログラムからも `F_Link` と `F_Entry` で呼べます。その場
 
 - 公式のものは、中身を SHA-256 で確かめてから入れます。
 - 公式の一覧にないものは、作者・使う条件・実行される命令を見せて、確かめてから入れます。
-- パッケージのプログラムは WebAssembly のモジュールとして動き、触れるのは neo9 のディスクと画面と音だけです。パソコンのファイルや、ネットワークには触れません。ただし、neo9 のディスクの中のファイルは読み書きできます。
+- パッケージのプログラムは WebAssembly のモジュールとして動き、触れるのは neo9 のディスクと画面と音だけです。パソコンのファイルや、ネットワークには触れません (R を使うプログラムだけは、R を読むために webR の配り元とつながります。ほかの相手とは、R の関数を使っても話せません)。ただし、neo9 のディスクの中のファイルは読み書きできます。
 - JavaScript で書いたモジュールは、neo9 に最初から入っているものだけが動きます。
 
 ## 速さ
@@ -693,6 +770,7 @@ V8 (Chrome の中の WebAssembly の実行係) は、新しいプログラムを
 | `gl/` `gpu.js` (`glops.js`) | OpenGL ES の見出しと関数の表、GPU 係 |
 | `wgpu/` `wgpu.js` (`wgops.js`) | `webgpu.h` と、そこから自動で作る関数の表、WebGPU の係 |
 | `term.js` `main.js` `index.html` `style.css` | 画面 |
+| `webr.js` | R (webR) を閉じた枠で動かし、パイプにつなぐ |
 | `kyu.js` | 竜の子「キュー」の絵、動き、鳴き声 |
 | `lang/` | BASIC09、Pascal、Modula-2 を C に直すコンパイラーと、実行時の部品 |
 | `packages/` `tools/mkpkg.mjs` | 公式のパッケージの作り方。出来上がりは `pkg/` |
