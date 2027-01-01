@@ -248,6 +248,35 @@
    ]
   },
   {
+   "name": "r",
+   "version": "0.1",
+   "title": "R (統計とグラフ) を、mruby・Goose・C の部品に",
+   "file": "r-0.1.n9p",
+   "size": 68336,
+   "disk": 165161,
+   "sha256": "b53bdcc9f2ac1ef8e0190de14643ac574064844a8662ad0a2e7b9517f900ba9a",
+   "license": "MIT",
+   "home": "https://github.com/suzumrnob/neo9",
+   "about": [
+    "R は入っていません。使うときに、webR 0.6.0 (R 4.6.0) を https://webr.r-wasm.org/ から読みます。初めは約 12 MB で、インターネットが要ります。",
+    "3 次元のグラフは neo9 が描きます。引っぱると回ります。",
+    "mruby から使うなら pkg mruby、Goose から使うなら pkg goose も入れてください。",
+    "家賃と気温の見本の数字は、作ったものです。"
+   ],
+   "usage": [
+    "mirb /h0/PKG/r/samples/kaiwa.rb        会話 (平均、相関、回帰)",
+    "mruby /h0/PKG/r/samples/yachin.rb      表を読んで、3 次元の図に (自分の表.csv も渡せる)",
+    "mruby /h0/PKG/r/samples/houkei.rb 32 ! mruby /h0/PKG/r/samples/fourier.rb    方形波を sin に分けて、足して戻す",
+    "mruby /h0/PKG/r/samples/kazan.rb       火山 (3 次元)",
+    "goose /h0/PKG/r/samples/ten_to_men.goose   Goose から    くわしくは help r"
+   ],
+   "run": [
+    "rlib",
+    "rview",
+    "r3view"
+   ]
+  },
+  {
    "name": "raylib",
    "version": "5.5",
    "title": "raylib (ゲーム作りのライブラリー、2D と 3D)",
