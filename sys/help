@@ -9,6 +9,7 @@
 テスト     prove  (help prove)
 版         9ver [-a]
 Ruby       mruby  mirb  (help mruby)
+統計       help r  (R を mruby・Goose・C から)
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
 起動と飾り help startup  fly  atdate  every
@@ -353,6 +354,23 @@ prove [-v] [ファイルかディレクトリー ...]   テストをまとめて
              見本   prove -v /h0/PKG/mruby/samples/test
   ほかの言語でも、ok 1 - 名前 (だめなら not ok) と、最後に 1..個数 を出せば使えます (TAP という決まり)
   見本   shell </h0/PKG/goose/samples/mix/make ; prove -v /h0/PKG/goose/samples/mix/test
+@r
+統計とグラフの R を、部品として使います。先に  pkg r  と  pkg mruby  で入れます。
+R は、使うときに webr.r-wasm.org から読みます (初めは約 12 MB。インターネットが要ります)。
+  Ruby    require "/h0/PKG/r/r.rb"     mirb で 1 行ずつ試せます
+    R.mean([1, 2, 3])                  R の関数を、R.名前 で
+    R.call("t.test", a, b)             名前に点があるとき
+    R.plot(x, y, main: "題")           グラフの窓
+    R.eval("summary(mtcars)")          R の式をそのまま
+    R.plot3d("題") { |g| g.points(x, y, z); g.fit("lm") }       点と、それに合う面
+    R.plot3d("題") { |g| g.surface(-3..3, -3..3) { |x, y| x * y } }    式の面
+  Goose   import r from "/h0/PKG/r";   r::mean(x)  r::lm(x, y).slope  r::plot(x, y)
+  C       #include "r.h"               cc -I/h0/PKG/r prog.c /h0/PKG/r/rlib.c -o prog
+  3 次元の窓   引っぱる 回す   ホイール 近づく   0 始めの向き   Esc 閉じる
+  見本   mirb /h0/PKG/r/samples/kaiwa.rb        会話
+         mruby /h0/PKG/r/samples/yachin.rb      表から 3 次元の図へ
+         chd /h0/PKG/r/samples ; mruby houkei.rb 32 ! mruby fourier.rb 4    方形波
+  R だけ   pc webr -e "1+1"    pc webr <prog.R
 @mruby
 小さな Ruby です。先に  pkg mruby  で入れます。
   mirb                 1 行ずつ試す (↑ で前の行、Tab で名前の続き)
