@@ -5,6 +5,32 @@
  },
  "packages": [
   {
+   "name": "calc",
+   "version": "0.1",
+   "title": "calc (CSV の小さな表)",
+   "file": "calc-0.1.n9p",
+   "size": 73165,
+   "disk": 198852,
+   "sha256": "692bae6549a97fbdb76170d9f6d2d8674e29263d0329600321d9593585c8c36b",
+   "license": "MIT",
+   "home": "https://github.com/suzumrnob/neo9",
+   "about": [
+    "升目に数字や =A1*B1 のような式を入れて、CSV で保存します。",
+    "パイプの途中で開くと、直した表の答えが次の命令へ渡ります。",
+    "書式、グラフ、複数のシートはありません。グラフは r パッケージでどうぞ。"
+   ],
+   "usage": [
+    "calc hyou.csv                         開く (なければ新しい表)",
+    "calc /h0/PKG/calc/samples/kaimono.csv ! mruby /h0/PKG/calc/samples/takai.rb    直して、次の命令へ渡す",
+    "calc -p hyou.csv                      窓を出さずに、式を答えに変えて出す",
+    "式: + - * / ^ %  SUM AVERAGE MIN MAX COUNT ROUND INT ABS SQRT   $A$1 は写してもずれない",
+    "Ctrl+S 保存   Ctrl+Z 戻す   Ctrl+C Ctrl+V 写す   F2 直す   Esc 閉じる"
+   ],
+   "run": [
+    "calc"
+   ]
+  },
+  {
    "name": "desk",
    "version": "0.9",
    "title": "デスクトップ (アイコンからアプリを始め、ファイルを開く)",
@@ -249,16 +275,16 @@
   },
   {
    "name": "r",
-   "version": "0.1",
-   "title": "R (統計とグラフ) を、mruby・Goose・C の部品に",
-   "file": "r-0.1.n9p",
-   "size": 68336,
-   "disk": 165161,
-   "sha256": "b53bdcc9f2ac1ef8e0190de14643ac574064844a8662ad0a2e7b9517f900ba9a",
+   "version": "0.2",
+   "title": "R へのつなぎ (統計とグラフの R を使うための仲介ソフト。R 本体は入っていません)",
+   "file": "r-0.2.n9p",
+   "size": 76437,
+   "disk": 189631,
+   "sha256": "1b42fd0368e1318a792a89424bee8a17be6a2e075fa48c6cfe955082ea225a90",
    "license": "MIT",
    "home": "https://github.com/suzumrnob/neo9",
    "about": [
-    "R は入っていません。使うときに、webR 0.6.0 (R 4.6.0) を https://webr.r-wasm.org/ から読みます。初めは約 12 MB で、インターネットが要ります。",
+    "これは R ではなく、mruby・Goose・C から R を使うための仲介ソフトです。R 本体は、使うときに、webR 0.6.0 (R 4.6.0) を https://webr.r-wasm.org/ から読みます。初めは約 12 MB で、インターネットが要ります。",
     "3 次元のグラフは neo9 が描きます。引っぱると回ります。",
     "mruby から使うなら pkg mruby、Goose から使うなら pkg goose も入れてください。",
     "家賃と気温の見本の数字は、作ったものです。"
