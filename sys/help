@@ -11,6 +11,7 @@
 Ruby       mruby  mirb  (help mruby)
 統計       help r  (R へのつなぎ。mruby・Goose・C から)
 表         calc  (help calc)
+キュー     9eye  (help 9eye)
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
 起動と飾り help startup  fly  atdate  every
@@ -372,6 +373,12 @@ R は、使うときに webr.r-wasm.org から読みます (初めは約 12 MB�
          mruby /h0/PKG/r/samples/yachin.rb      表から 3 次元の図へ
          chd /h0/PKG/r/samples ; mruby houkei.rb 32 ! mruby fourier.rb 4    方形波
   R だけ   pc webr -e "1+1"    pc webr <prog.R
+@9eye
+卵の殻から半分出た竜の子キューが、マウスのほうを向きます。先に  pkg 9eye  で入れます。
+  9eye         窓を開く (Esc か × で閉じる)
+  9eye &       端末を使いながら
+  向くのは、マウスが窓の上にあるときです。目は動かず、体ごと向き直ります
+  描くのは動いている間だけです (1 秒に 20 コマまで)。3D を描ける GPU が要ります
 @calc
 CSV を読み書きする、小さな表です。先に  pkg calc  で入れます。
   calc hyou.csv          開く (なければ新しい表)
