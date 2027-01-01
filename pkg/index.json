@@ -5,6 +5,28 @@
  },
  "packages": [
   {
+   "name": "9eye",
+   "version": "0.1",
+   "title": "9eye (マウスのほうを向く、竜の子キュー)",
+   "file": "9eye-0.1.n9p",
+   "size": 32049,
+   "disk": 78845,
+   "sha256": "a34ae2bf807b9fbf25faef520de94d5cb08448d305a169a60185a64607ca55d9",
+   "license": "MIT",
+   "home": "https://github.com/suzumrnob/neo9",
+   "about": [
+    "卵の殻から半分出たキューが、マウスのほうを向きます。目は動かず、体ごと向き直ります。",
+    "描くのは向きが変わる間だけで、1 秒に 20 コマまでです。3D を描ける GPU が要ります。"
+   ],
+   "usage": [
+    "9eye                  Esc か × で閉じる",
+    "9eye &                端末を使いながら"
+   ],
+   "run": [
+    "9eye"
+   ]
+  },
+  {
    "name": "calc",
    "version": "0.1",
    "title": "calc (CSV の小さな表)",
@@ -32,17 +54,17 @@
   },
   {
    "name": "desk",
-   "version": "0.9",
+   "version": "0.10",
    "title": "デスクトップ (アイコンからアプリを始め、ファイルを開く)",
-   "file": "desk-0.9.n9p",
-   "size": 5025078,
-   "disk": 15008147,
-   "sha256": "80f10f88204509da94d5b8546b14c4ade7d969c7d80142b24dbbca8e647addb6",
+   "file": "desk-0.10.n9p",
+   "size": 5034624,
+   "disk": 15017827,
+   "sha256": "6c4fb5a2c9404d895c85808db5d80445ca1f119a72e47ecaf4146d41df64cd42",
    "license": "MIT, LGPL-3.0, Apache-2.0",
    "home": "https://github.com/suzumrnob/neo9-desk",
    "about": [
-    "アイコンを押してアプリを始め、フォルダーとファイルを開きます。PIANO、メモ帳、お絵かき、端末つき。",
-    "初めて入れるときは、ピアノと Qt も一緒に入ります (合わせて約 45 MB)。",
+    "アイコンを押してアプリを始め、フォルダーとファイルを開きます。PIANO、メモ帳、お絵かき、9eye、端末つき。",
+    "初めて入れるときは、ピアノと Qt と 9eye も一緒に入ります (合わせて約 45 MB)。",
     "アイコンは Microsoft の Fluent Emoji (MIT) です。お絵かきは neo9 の見本 paint.c です。",
     "メモ帳は neo9 の Qt の見本 memo.cpp をもとにしています。中に Qt 6.8.3 (LGPL-3.0) が入っています。条件の文書は /h0/PKG/desk/LICENSES にあります。ソースは memocho.cpp と、pkg qt にあります。"
    ],
@@ -52,7 +74,8 @@
    ],
    "needs": [
     "piano",
-    "qt"
+    "qt",
+    "9eye"
    ],
    "run": [
     "desk",
