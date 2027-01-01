@@ -1,7 +1,7 @@
 // 公開するファイルの版 (中身から作る番号) を index.html と version.json に書く。GitHub Pages は公開の直後に、古いファイルと新しいファイルを
 // 混ぜて配ることがあるので、すべてのファイルを ?v=版 で読み、版が違えば読み直す
 import {createHash} from 'node:crypto';import fs from 'node:fs';import path from 'node:path';
-const R=path.resolve(import.meta.dirname,'..')+'/',JS=['main','machine','term','win','snd','glops','pc','kyu'],F=[...JS,'proc','gpu','wgpu','wgops','ring','saver','sw'].map(f=>f+'.js').concat('style.css','kernel.wasm','disk.bin','cc/cc.pkg.gz','cc/mt.pkg.gz','cc/sdl.pkg.gz','pkg/index.json');
+const R=path.resolve(import.meta.dirname,'..')+'/',JS=['main','machine','term','win','snd','glops','pc','webr','kyu'],F=[...JS,'proc','gpu','wgpu','wgops','ring','saver','sw'].map(f=>f+'.js').concat('style.css','kernel.wasm','disk.bin','cc/cc.pkg.gz','cc/mt.pkg.gz','cc/sdl.pkg.gz','pkg/index.json');
 export const version=()=>{const h=createHash('sha256');for(const f of F)h.update(f).update(fs.readFileSync(R+f));h.update(fs.readFileSync(R+'index.html','utf8').replace(/<!--v-->[^]*?<!--\/v-->/g,''));return h.digest('hex').slice(0,10);};
 // 日付は、中身が変わった日 (日本時間)。中身が同じなら、前の日付のまま
 const day=v=>{try{const o=JSON.parse(fs.readFileSync(R+'version.json','utf8'));if(o.v===v&&o.d)return o.d;}catch{}return new Date().toLocaleDateString('sv',{timeZone:'Asia/Tokyo'});};
