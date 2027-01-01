@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/b985ad7bedb143ab",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/3cc04e4d1269a00e",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -251,6 +251,17 @@
    "licenseDeclared": "Bitstream-Vera",
    "copyrightText": "NOASSERTION",
    "comment": "入っている所: pkg/qt-6.8.3-2.n9p / 変更: なし / 条件の文書: LICENSES/DejaVu.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-r-R",
+   "name": "r (R を部品にするつなぎ)",
+   "versionInfo": "0.1",
+   "downloadLocation": "https://github.com/suzumrnob/neo9",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT",
+   "licenseDeclared": "MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/r-0.1.n9p / 変更: 自作。R と webR は入っていない / 条件の文書: LICENSE"
   },
   {
    "SPDXID": "SPDXRef-raylib",
@@ -638,6 +649,18 @@
    "copyrightText": "NOASSERTION"
   },
   {
+   "SPDXID": "SPDXRef-file-pkg-r-0.1.n9p",
+   "fileName": "./pkg/r-0.1.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "b53bdcc9f2ac1ef8e0190de14643ac574064844a8662ad0a2e7b9517f900ba9a"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
    "SPDXID": "SPDXRef-file-pkg-raylib-5.5.n9p",
    "fileName": "./pkg/raylib-5.5.n9p",
    "checksums": [
@@ -832,6 +855,11 @@
    "spdxElementId": "SPDXRef-DOCUMENT",
    "relationshipType": "DESCRIBES",
    "relatedSpdxElement": "SPDXRef-DejaVu-Sans-Mono"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-r-R"
   },
   {
    "spdxElementId": "SPDXRef-DOCUMENT",
@@ -1052,6 +1080,11 @@
    "spdxElementId": "SPDXRef-file-pkg-qt-6.8.3-2.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-DejaVu-Sans-Mono"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-r-0.1.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-r-R"
   },
   {
    "spdxElementId": "SPDXRef-file-pkg-raylib-5.5.n9p",
