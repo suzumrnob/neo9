@@ -429,9 +429,29 @@ end
 
 見本は「プログラム」の一覧の「Ruby (mruby)」にあります。`gfx_clock.rb` (時計)、`snd_piano.rb` (ピアノ)、`sdl_blocks.rb` (ブロックくずし)、`gl_cube.rb` (立方体)、`webgpu_sparks.rb` (火の粉)、`qt_todo.rb` (やることの表) と、会話の `talk.rb`、ファイルを動かす `hello.rb`、テストの `test/price_test.rb`、命令にまとめて配るファイルを作る `omikuji/omikuji.rb` です。
 
-## R (統計とグラフ)
+## 表 (calc)
 
-`pkg r` で、統計の言語 [R](https://www.r-project.org/) を、mruby・Goose・C の部品として使えます。R のプログラムを書かなくても、平均や回帰の計算とグラフが、配列を渡すだけでできます。
+`pkg calc` で、CSV を読み書きする小さな表が入ります。升目に数字や `=B2*C2` のような式を入れると、変えるたびに計算し直します。
+
+```
+calc hyou.csv                 開く (なければ新しい表)
+calc -p hyou.csv              窓を出さずに、式を答えに変えて出す
+```
+
+パイプの途中でも開けます。表を直して閉じると、式を答えに変えた CSV が次の命令へ渡ります。次の 1 行は、買い物の表を直してから、金額の多い順に棒で出します (`pkg mruby` も入れます)。
+
+```
+calc /h0/PKG/calc/samples/kaimono.csv ! mruby /h0/PKG/calc/samples/takai.rb
+```
+
+- 式: `+ - * / ^ %`、`SUM` `AVERAGE` `MIN` `MAX` `COUNT` `ROUND` `INT` `ABS` `SQRT`。`$A$1` は写してもずれません。
+- 行と列の出し入れ、写す、元に戻すができます。保存した CSV に、式は式のまま残ります。
+- 読めるのは UTF-8 の CSV で、10000 行、256 列までです。Excel では「CSV UTF-8」で保存してください。写すと貼るは calc の中だけで、パソコンのほかのアプリとの間では使えません。
+- 書式、グラフ、複数のシートはありません。グラフは `r` パッケージでどうぞ。
+
+## R へのつなぎ (統計とグラフ)
+
+`pkg r` は、統計の言語 [R](https://www.r-project.org/) を mruby・Goose・C から使うための仲介ソフトです。R 本体は入っていません。R のプログラムを書かなくても、平均や回帰の計算とグラフが、配列を渡すだけでできます。
 
 - R は、ブラウザー用に作られた [webR](https://docs.r-wasm.org/webr/latest/) 0.6.0 (R 4.6.0) です。neo9 には入っておらず、使うときに `webr.r-wasm.org` から読みます。初めは約 12 MB で、数秒かかります。つながっていないときは使えません。
 - 2 次元のグラフは R が描きます。3 次元のグラフは neo9 の g3 が描くので、窓を引っぱると回り、ホイールで近づきます。`0` で始めの向き、Esc で閉じます。
@@ -551,7 +571,7 @@ pkg update                  新しい版にする
 pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
 ```
 
-公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`、`goosegames` (ミニ Minecraft とミニ Doom)、`r` (統計とグラフ)。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt と Goose の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
+公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`、`goosegames` (ミニ Minecraft とミニ Doom)、`r` (R へのつなぎ。統計とグラフ)、`calc` (CSV の小さな表)。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt と Goose の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
 
 ### 自分で作って配る
 
