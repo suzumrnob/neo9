@@ -39,6 +39,8 @@ await bad('up',{name:'up',version:'1'},[['../../CMDS/dir',B('x')]],/使えない
 // R: 本物の R はブラウザーの中だけなので、ここでは部品が入ること、R がなくても 3 次元の窓が開くこと、R がないときの知らせ、外とつながらない決まりを見る
 await T('pkg r',/r 0\.2 を入れました/);await T('dir /h0/PKG/r/LICENSES',/wasi-libc-musl-COPYRIGHT\.txt/);await T('pkg mruby',/入れました|もう入っています/);win=null;await T('mruby /h0/PKG/r/samples/nami.rb >>r3.err','');for(let i=0;i<200&&!win;i++)await sleep(20);A('R: 3 次元の窓',/水の輪/.test(win?.title));if(win)m.wclose(win);win=null;await T('cc -I/h0/PKG/r /h0/PKG/r/samples/nami.c /h0/PKG/r/rlib.c -o rnami; rnami >>r3.err',/ok$/);for(let i=0;i<200&&!win;i++)await sleep(20);A('R: C から',/sin/.test(win?.title));if(win)m.wclose(win);
 await T('mruby /h0/PKG/r/samples/kazan.rb',/R を始められませんでした/);await T('mruby /h0/PKG/r/samples/houkei.rb 4','時間,値\n0.0,0\n0.25,1\n0.5,0\n0.75,-1');{const w=fs.readFileSync(new URL('../webr.js',import.meta.url),'utf8');A('R: 枠は閉じている',/f\.sandbox='allow-scripts';/.test(w)&&/default-src 'none'/.test(w)&&/NET='https:\/\/webr\.r-wasm\.org https:\/\/repo\.r-wasm\.org'/.test(w));}await T('pkg remove r','r を消しました');
+// 9eye: 入ること、使い方、条件の文書 (絵は GPU が描くので、ここでは見ない)
+await T('pkg 9eye',/9eye 0\.1 を入れました/);await T('9eye -h',/使い方: 9eye/);await T('dir /h0/PKG/9eye/LICENSES',/wasi-libc-musl-COPYRIGHT\.txt/);await T('pkg remove 9eye','9eye を消しました');
 // calc: 式の答え、窓、条件の文書
 await T('pkg calc',/calc 0\.1 を入れました/);await T('calc -p /h0/PKG/calc/samples/kaimono.csv',/払う額,,,1749$/);await T('dir /h0/PKG/calc/LICENSES',/wasi-libc-musl-COPYRIGHT\.txt/);win=null;m.key(0,'calc /h0/PKG/calc/samples/kaimono.csv\r');for(let i=0;i<200&&!win;i++)await sleep(20);A('calc の窓',/kaimono/.test(win?.title));if(win)m.wclose(win);await ready(m,0,6000);await T('pkg remove calc','calc を消しました');
 // Doom
