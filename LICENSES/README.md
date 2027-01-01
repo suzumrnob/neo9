@@ -36,6 +36,7 @@ neo9 は、公開されている多くの成果の上に作られています。
   - `goosegames`: Goose の公式の見本のゲーム (Apache-2.0)。ミニ Doom の面と絵と音は Freedoom (BSD-3-Clause)
   - `piano`: 音源は FreePats project の YDP Grand Piano (CC BY 3.0。Zenph Studios がヤマハの Disklavier Pro を録音したもの。余韻を 12 秒までに短くし、FLAC にしました)。鳴らすのは TinySoundFont (MIT)、曲は Mutopia Project (18 曲のうち、夜想曲は CC BY-SA 3.0、グノシエンヌは CC BY-SA 4.0、コンソレーションは CC BY 3.0、ほかはパブリックドメイン。作った人の名前は、パッケージの `songs/README.md`)。ジャズのベースとドラムは MuseScore_General (MIT。Frank Wen、Michael Cowgill、S. Christian Collins) から 24 音。ジャズの 12 曲は保護期間の終わった曲で、旋律とコードだけを入れています (`jazz/README.md`)
   - `desk`: デスクトップ (MIT)。もとは https://github.com/suzumrnob/neo9-desk 。アイコンは Microsoft の Fluent Emoji (MIT)。メモ帳の中に Qt 6.8.3 (LGPL-3.0)、デスクトップの中に Goose の部品 (Apache-2.0) が入っています。くわしくは、パッケージの `LICENSES/README.md`
+  - `9eye`: マウスのほうを向く、竜の子キュー (MIT)。絵も一から作ったもの。組み込まれる C の標準の部品の条件は、パッケージの `LICENSES/` に入っています
   - `calc`: CSV の小さな表 (MIT)。一から書いたもの。組み込まれる C の標準の部品 (wasi-libc、compiler-rt) の条件は、パッケージの `LICENSES/` に入っています
   - `r`: R へのつなぎ (仲介ソフト、MIT)。組み込まれる C の標準の部品の条件は、パッケージの `LICENSES/` に入っています。R と webR は入っておらず、neo9 からは配っていません。使う人のブラウザーが、配り元の https://webr.r-wasm.org/ から直接読みます。webR の組み立て済みの物は GPL-3.0 です ([webR の条件](https://github.com/r-wasm/webr/blob/main/LICENSE.md))
   - `lua`: Lua 5.4.7 (MIT)、`zlib`: zlib 1.3.1 (zlib License)、`sqlite`: SQLite 3.38.2 (パブリックドメイン)
