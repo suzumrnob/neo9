@@ -9,7 +9,8 @@
 テスト     prove  (help prove)
 版         9ver [-a]
 Ruby       mruby  mirb  (help mruby)
-統計       help r  (R を mruby・Goose・C から)
+統計       help r  (R へのつなぎ。mruby・Goose・C から)
+表         calc  (help calc)
 パッケージ pkg  (help pkg)
 絵と音     help gfx  help snd  help sdl
 起動と飾り help startup  fly  atdate  every
@@ -355,7 +356,7 @@ prove [-v] [ファイルかディレクトリー ...]   テストをまとめて
   ほかの言語でも、ok 1 - 名前 (だめなら not ok) と、最後に 1..個数 を出せば使えます (TAP という決まり)
   見本   shell </h0/PKG/goose/samples/mix/make ; prove -v /h0/PKG/goose/samples/mix/test
 @r
-統計とグラフの R を、部品として使います。先に  pkg r  と  pkg mruby  で入れます。
+統計とグラフの R を使うための、仲介ソフトです (R 本体は入っていません)。先に  pkg r  と  pkg mruby  で入れます。
 R は、使うときに webr.r-wasm.org から読みます (初めは約 12 MB。インターネットが要ります)。
   Ruby    require "/h0/PKG/r/r.rb"     mirb で 1 行ずつ試せます
     R.mean([1, 2, 3])                  R の関数を、R.名前 で
@@ -371,6 +372,18 @@ R は、使うときに webr.r-wasm.org から読みます (初めは約 12 MB�
          mruby /h0/PKG/r/samples/yachin.rb      表から 3 次元の図へ
          chd /h0/PKG/r/samples ; mruby houkei.rb 32 ! mruby fourier.rb 4    方形波
   R だけ   pc webr -e "1+1"    pc webr <prog.R
+@calc
+CSV を読み書きする、小さな表です。先に  pkg calc  で入れます。
+  calc hyou.csv          開く (なければ新しい表)
+  calc -p hyou.csv       窓を出さずに、式を答えに変えて出す
+  calc hyou.csv ! 命令   直して閉じると、答えが次の命令へ渡る
+  式   =B2*C2   =SUM(D2:D5)   + - * / ^ %   $A$1 は写してもずれない
+       SUM AVERAGE MIN MAX COUNT ROUND INT ABS SQRT
+  = のあとに升目を押すか矢印で指すと、名前が入ります
+  Ctrl+S 保存   Ctrl+Z 戻す   Ctrl+Y やり直す   Ctrl+C X V 写す 切る 貼る
+  F2 直す   Del 消す   Esc 閉じる
+  読めるのは UTF-8 の CSV です (Excel では「CSV UTF-8」で保存)。10000 行、256 列まで
+  見本   calc /h0/PKG/calc/samples/kaimono.csv ! mruby /h0/PKG/calc/samples/takai.rb
 @mruby
 小さな Ruby です。先に  pkg mruby  で入れます。
   mirb                 1 行ずつ試す (↑ で前の行、Tab で名前の続き)
