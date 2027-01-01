@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/3cc04e4d1269a00e",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/002c853dfcd708de",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -253,15 +253,48 @@
    "comment": "入っている所: pkg/qt-6.8.3-2.n9p / 変更: なし / 条件の文書: LICENSES/DejaVu.txt"
   },
   {
-   "SPDXID": "SPDXRef-r-R",
-   "name": "r (R を部品にするつなぎ)",
+   "SPDXID": "SPDXRef-calc-CSV",
+   "name": "calc (CSV の小さな表)",
    "versionInfo": "0.1",
    "downloadLocation": "https://github.com/suzumrnob/neo9",
    "filesAnalyzed": false,
    "licenseConcluded": "MIT",
    "licenseDeclared": "MIT",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/r-0.1.n9p / 変更: 自作。R と webR は入っていない / 条件の文書: LICENSE"
+   "comment": "入っている所: pkg/calc-0.1.n9p / 変更: 自作 / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-wasi-libc-compiler-rt-calc",
+   "name": "wasi-libc と compiler-rt (calc の中)",
+   "versionInfo": "YoWASP 22.0.0-git20695-13",
+   "downloadLocation": "https://github.com/WebAssembly/wasi-libc",
+   "filesAnalyzed": false,
+   "licenseConcluded": "(Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception",
+   "licenseDeclared": "(Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/calc-0.1.n9p / 変更: なし / 条件の文書: LICENSES/wasi-libc-LICENSE.txt LICENSES/wasi-libc-MIT.txt LICENSES/wasi-libc-musl-COPYRIGHT.txt LICENSES/llvm-LICENSE.txt"
+  },
+  {
+   "SPDXID": "SPDXRef-r-R",
+   "name": "r (R へのつなぎ、仲介ソフト)",
+   "versionInfo": "0.2",
+   "downloadLocation": "https://github.com/suzumrnob/neo9",
+   "filesAnalyzed": false,
+   "licenseConcluded": "MIT",
+   "licenseDeclared": "MIT",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/r-0.2.n9p / 変更: 自作。R と webR は入っていない / 条件の文書: LICENSE"
+  },
+  {
+   "SPDXID": "SPDXRef-wasi-libc-compiler-rt-r",
+   "name": "wasi-libc と compiler-rt (r の中)",
+   "versionInfo": "YoWASP 22.0.0-git20695-13",
+   "downloadLocation": "https://github.com/WebAssembly/wasi-libc",
+   "filesAnalyzed": false,
+   "licenseConcluded": "(Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception",
+   "licenseDeclared": "(Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception",
+   "copyrightText": "NOASSERTION",
+   "comment": "入っている所: pkg/r-0.2.n9p / 変更: なし / 条件の文書: LICENSES/wasi-libc-LICENSE.txt LICENSES/wasi-libc-MIT.txt LICENSES/wasi-libc-musl-COPYRIGHT.txt LICENSES/llvm-LICENSE.txt"
   },
   {
    "SPDXID": "SPDXRef-raylib",
@@ -649,12 +682,24 @@
    "copyrightText": "NOASSERTION"
   },
   {
-   "SPDXID": "SPDXRef-file-pkg-r-0.1.n9p",
-   "fileName": "./pkg/r-0.1.n9p",
+   "SPDXID": "SPDXRef-file-pkg-calc-0.1.n9p",
+   "fileName": "./pkg/calc-0.1.n9p",
    "checksums": [
     {
      "algorithm": "SHA256",
-     "checksumValue": "b53bdcc9f2ac1ef8e0190de14643ac574064844a8662ad0a2e7b9517f900ba9a"
+     "checksumValue": "692bae6549a97fbdb76170d9f6d2d8674e29263d0329600321d9593585c8c36b"
+    }
+   ],
+   "licenseConcluded": "NOASSERTION",
+   "copyrightText": "NOASSERTION"
+  },
+  {
+   "SPDXID": "SPDXRef-file-pkg-r-0.2.n9p",
+   "fileName": "./pkg/r-0.2.n9p",
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "1b42fd0368e1318a792a89424bee8a17be6a2e075fa48c6cfe955082ea225a90"
     }
    ],
    "licenseConcluded": "NOASSERTION",
@@ -859,7 +904,22 @@
   {
    "spdxElementId": "SPDXRef-DOCUMENT",
    "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-calc-CSV"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-wasi-libc-compiler-rt-calc"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
    "relatedSpdxElement": "SPDXRef-r-R"
+  },
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relationshipType": "DESCRIBES",
+   "relatedSpdxElement": "SPDXRef-wasi-libc-compiler-rt-r"
   },
   {
    "spdxElementId": "SPDXRef-DOCUMENT",
@@ -1082,9 +1142,24 @@
    "relatedSpdxElement": "SPDXRef-DejaVu-Sans-Mono"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-r-0.1.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-calc-0.1.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-calc-CSV"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-calc-0.1.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-wasi-libc-compiler-rt-calc"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-r-0.2.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-r-R"
+  },
+  {
+   "spdxElementId": "SPDXRef-file-pkg-r-0.2.n9p",
+   "relationshipType": "CONTAINS",
+   "relatedSpdxElement": "SPDXRef-wasi-libc-compiler-rt-r"
   },
   {
    "spdxElementId": "SPDXRef-file-pkg-raylib-5.5.n9p",
