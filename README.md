@@ -429,6 +429,16 @@ end
 
 見本は「プログラム」の一覧の「Ruby (mruby)」にあります。`gfx_clock.rb` (時計)、`snd_piano.rb` (ピアノ)、`sdl_blocks.rb` (ブロックくずし)、`gl_cube.rb` (立方体)、`webgpu_sparks.rb` (火の粉)、`qt_todo.rb` (やることの表) と、会話の `talk.rb`、ファイルを動かす `hello.rb`、テストの `test/price_test.rb`、命令にまとめて配るファイルを作る `omikuji/omikuji.rb` です。
 
+## マウスのほうを向くキュー (9eye)
+
+`pkg 9eye` で、竜の子キューの小さな窓が入ります。卵の殻から半分出たキューが、窓の上のマウスのほうを向きます。目は動かず、体ごと向き直ります。
+
+```
+9eye &                        Esc か × で閉じる
+```
+
+描くのは向きが変わる間だけで、1 秒に 20 コマまでです。マウスが止まっていれば、何も描きません。3D は OpenGL ES で描くので、GPU が要ります。
+
 ## 表 (calc)
 
 `pkg calc` で、CSV を読み書きする小さな表が入ります。升目に数字や `=B2*C2` のような式を入れると、変えるたびに計算し直します。
@@ -571,7 +581,7 @@ pkg update                  新しい版にする
 pkg install 持ち主/リポジトリー    GitHub にある、ほかの人のものを入れる
 ```
 
-公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`、`goosegames` (ミニ Minecraft とミニ Doom)、`r` (R へのつなぎ。統計とグラフ)、`calc` (CSV の小さな表)。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt と Goose の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
+公式の一覧にあるもの: `doom` (データは `freedoom`)、`lua` (絵と音つき)、`sqlite`、`zlib`、`raylib`、`qt`、`goose`、`goosegames` (ミニ Minecraft とミニ Doom)、`r` (R へのつなぎ。統計とグラフ)、`calc` (CSV の小さな表)、`9eye` (マウスのほうを向くキュー)。どれも、公開されているソースを neo9 の `cc` でコンパイルしたものです (大きな Qt と Goose の本体だけは、同じ LLVM の系統を使ってパソコンの側で組み立てました)。作り方は `packages/`、出来上がりは `pkg/` にあります。
 
 ### 自分で作って配る
 
@@ -608,7 +618,7 @@ pkg install 持ち主/リポジトリー    GitHub にある、ほかの人の�
 ### デスクトップ (pkg desk)
 
 ```
-pkg desk                    入れる (初めは、ピアノと Qt も合わせて約 45 MB)
+pkg desk                    入れる (初めは、ピアノと Qt と 9eye も合わせて約 45 MB)
 desk &                      デスクトップを開く
 ```
 
