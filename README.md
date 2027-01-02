@@ -533,7 +533,26 @@ fn main() {
 
 Goose では、`quantile` `sort` `pnorm` `rnorm` `shapiro_test` など、よく使う約 40 個の関数を R の名前で呼べます (名前の点は `_` に、`var` は Goose の言葉なので `variance` に)。ほかの関数は `r::nums("fivenum", x)` のように、名前を文字で渡します。自分の関数を足すときは、`r.goose` と同じ形の 1 行を書きます。
 
-C では `#include "r.h"` と書き、`cc -I/h0/PKG/r prog.c /h0/PKG/r/rlib.c -o prog` でまとめます。見本は `namae.goose` `ten_to_men.goose` `toukei.goose` `nami.c` `toukei.c` です。
+C でも、同じ関数を `r_名前` で呼べます。
+
+```c
+#include <stdio.h>
+#include "r.h"
+
+int main(void) {
+    double x[] = {3, 1, 4, 1, 5}, out[5];
+    printf("%g %g\n", r_quantile(x, 5, 0.9), r_round(r_sd(x, 5), 2));
+    int k = r_sort(x, 5, 0, out);                     // 答えが並びのときは out に。k は入った数
+    for (int i = 0; i < k; i++) printf("%g\n", out[i]);
+    r_hist(x, 5, "題");
+}
+```
+
+並びのすぐあとに数を書きます。C では引数を省けないので、`r_pnorm(1.96, 0, 1)` のように全部書きます。表にない関数は `r_fn("fivenum"); r_vec(x, 5); int k = r_getv(out, 5);` です。まちがいのときは、数は NaN、並びは 0 個になり、わけは `r_error()` でわかります。
+
+`cc -I/h0/PKG/r prog.c /h0/PKG/r/rlib.c -o prog` でまとめます。
+
+見本は `namae.goose` `ten_to_men.goose` `toukei.goose` `namae.c` `toukei.c` `nami.c` です。
 
 ### R をそのまま
 
