@@ -504,6 +504,8 @@ neo9 のパイプも使えます。次の 1 行は、方形波を 32 回測っ�
 mruby /h0/PKG/r/samples/houkei.rb 32 ! mruby /h0/PKG/r/samples/fourier.rb 4
 ```
 
+見本は「プログラム」の一覧の「R関係」に、Ruby、Goose、C をまとめて入れてあります。選んで、数字などを変えて、「コンパイルして実行」を押します。Ruby の見本には `pkg mruby`、Goose の見本には `pkg goose` も要ります。
+
 | 見本 (`/h0/PKG/r/samples/`) | 中身 |
 |---|---|
 | `kaiwa.rb` (`mirb` で) | 会話。平均、相関、t 検定、回帰、まちがえたとき |

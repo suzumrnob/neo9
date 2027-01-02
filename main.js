@@ -50,8 +50,8 @@ const zoom=d=>{if(!view)return;view.size=Math.max(9,Math.min(30,view.size+d));LS
 const SRC=/\.(c|cc|cpp|cxx|b09|bas|pas|mod|def|goose|rb)$/i,ORDER=['hello.c','draw.c','scene.c','cube.c','boxes.c','shader.c','particles.c','particles_cpu.c','particles_mt.c','ball.c','paint.c','music.c','blocks.c','sdltext.c','mandel_mt.c','gspeed.c','langs.c','primes.c','parallel.c','life.c','words.cc','simd.c','curve.c','speed.c'];
 // Goose の見本。部品のある見本 (mix/ など) は、中のソースも並べる
 const gsm=(D='/h0/PKG/goose/samples')=>{const l=m.list(D)||[],ok=f=>!f.dir&&SRC.test(f.name);return[...l.filter(ok).map(f=>f.name),...l.filter(f=>f.dir&&f.name!=='official').flatMap(d=>(m.list(D+'/'+d.name)||[]).filter(ok).map(f=>d.name+'/'+f.name).sort((a,b)=>(/\.goose$/.test(b)||b===d.name+'/'+d.name+'.rb')-(/\.goose$/.test(a)||a===d.name+'/'+d.name+'.rb')))];};
-// あとから入れる言語。入っていないときも一覧に出し、選ぶと入れる
-const ADD=[['Goose','goose','約 30 MB'],['Ruby (mruby)','mruby','約 1.2 MB']],has=n=>m.find(`/h0/PKG/${n}/neo9.json`)>0,half=n=>!has(n)&&m.find(`/h0/PKG/${n}`)>0;
+// あとから入れる言語と、R を使う見本 (言語を分けずに 1 つの組)。入っていないときも一覧に出し、選ぶと入れる
+const ADD=[['Goose','goose','約 30 MB'],['Ruby (mruby)','mruby','約 1.2 MB'],['R関係','r','約 0.1 MB']],has=n=>m.find(`/h0/PKG/${n}/neo9.json`)>0,half=n=>!has(n)&&m.find(`/h0/PKG/${n}`)>0;
 const mine9=()=>(m.list('/h0/USER')||[]).filter(f=>!f.dir&&SRC.test(f.name)).map(f=>f.name);
 // 端末で入れたり作ったりしたら、一覧も新しくする
 let progk='';const progkey=()=>[...ADD.map(([,n])=>has(n)?gsm(`/h0/PKG/${n}/samples`).join():half(n)?'~':'-'),mine9().join()].join('|');
