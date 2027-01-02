@@ -2,8 +2,9 @@
 //     let m = r::mean(x);
 //     let line = r::lm(x, y);                                   // line.slope  line.intercept  line.r2
 //     r::plot(x, y, r::Plot { main: "題", col: "red", .. });    // グラフは窓に出る
-//     r::num("quantile", x, 0.9)                                // ほかの R の関数は名前で。答えは num 数 nums 数の並び text 文字 run なし
-//     r::num("round", 3.14159, r::opt("digits", 2))             // 名前つきの引数は opt で
+//     r::quantile(x, 0.9)  r::round(v, 2)  r::pnorm(1.96)      // R の名前で。並びは下の「R の関数を、R の名前で」
+//     r::nums("fivenum", x)                                     // ほかの R の関数は、名前を文字で。答えは num 数 nums 数の並び text 文字 run なし
+//     r::num("mean", x, r::opt("trim", 0.1))                   // 名前つきの引数は opt で
 //     r::eval("summary(mtcars)")                                // R の式をそのまま。答えは文字
 // R の中でまちがいが起きたら、説明を出して止まる
 namespace r;
@@ -116,6 +117,62 @@ fn t_test(x: const f64[:], y: const f64[:]) -> Test {
     let v = nums("(function(x,y){r<-t.test(x,y);c(r$statistic,r$parameter,r$p.value)})", x, y);
     return Test { t: v[0], df: v[1], p: v[2] };
 }
+
+// ----- R の関数を、R の名前で -----
+//     r::quantile(x, 0.9)   r::round(v, 2)   r::pnorm(1.96)   r::sort(x, true)
+// 名前と引数の順と省いたときの値は R と同じ。名前の点は _ に (set.seed は set_seed)。var は Goose の言葉なので variance。
+// ここにないものは、上の num nums text run で。足すときは、同じ形の 1 行を自分のファイルに書けばよい
+// まとめる
+fn sum(x: const f64[:]) -> f64 { return num("sum", x); }
+fn prod(x: const f64[:]) -> f64 { return num("prod", x); }
+fn min(x: const f64[:]) -> f64 { return num("min", x); }
+fn max(x: const f64[:]) -> f64 { return num("max", x); }
+fn range(x: const f64[:]) -> f64[>..] { return nums("range", x); }
+fn variance(x: const f64[:]) -> f64 { return num("var", x); }
+fn mad(x: const f64[:]) -> f64 { return num("mad", x); }
+fn IQR(x: const f64[:]) -> f64 { return num("IQR", x); }
+fn quantile(x: const f64[:], probs: f64) -> f64 { return num("quantile", x, opt("probs", probs)); }
+fn quantile(x: const f64[:]) -> f64[>..] { return nums("quantile", x); }        // 0% 25% 50% 75% 100%
+fn cor(x: const f64[:], y: const f64[:], how: const u8[:]) -> f64 { return num("cor", x, y, opt("method", how)); }   // "spearman" "kendall"
+// 並べる、たどる
+fn sort(x: const f64[:], decreasing: bool = false) -> f64[>..] { return nums("sort", x, opt("decreasing", decreasing)); }
+fn order(x: const f64[:], decreasing: bool = false) -> f64[>..] { return nums("order", x, opt("decreasing", decreasing)); }   // 1 から数える
+fn rank(x: const f64[:]) -> f64[>..] { return nums("rank", x); }
+fn rev(x: const f64[:]) -> f64[>..] { return nums("rev", x); }
+fn diff(x: const f64[:], lag: i64 = 1) -> f64[>..] { return nums("diff", x, opt("lag", lag)); }
+fn cumsum(x: const f64[:]) -> f64[>..] { return nums("cumsum", x); }
+fn cumprod(x: const f64[:]) -> f64[>..] { return nums("cumprod", x); }
+// 丸める
+fn round(x: f64, digits: i64 = 0) -> f64 { return num("round", x, opt("digits", digits)); }
+fn signif(x: f64, digits: i64 = 6) -> f64 { return num("signif", x, opt("digits", digits)); }
+// 文字
+fn toupper(x: const u8[:]) -> u8[>..] { return text("toupper", x); }
+fn tolower(x: const u8[:]) -> u8[>..] { return text("tolower", x); }
+// 分布: d 高さ  p そこまでの割合  q 割合からの位置  r 乱数
+fn dnorm(x: f64, mean: f64 = 0.0, sd: f64 = 1.0) -> f64 { return num("dnorm", x, mean, sd); }
+fn pnorm(q: f64, mean: f64 = 0.0, sd: f64 = 1.0) -> f64 { return num("pnorm", q, mean, sd); }
+fn qnorm(p: f64, mean: f64 = 0.0, sd: f64 = 1.0) -> f64 { return num("qnorm", p, mean, sd); }
+fn rnorm(n: i64, mean: f64 = 0.0, sd: f64 = 1.0) -> f64[>..] { return nums("rnorm", n, mean, sd); }
+fn runif(n: i64, min: f64 = 0.0, max: f64 = 1.0) -> f64[>..] { return nums("runif", n, min, max); }
+fn pt(q: f64, df: f64) -> f64 { return num("pt", q, df); }
+fn qt(p: f64, df: f64) -> f64 { return num("qt", p, df); }
+fn pchisq(q: f64, df: f64) -> f64 { return num("pchisq", q, df); }
+fn qchisq(p: f64, df: f64) -> f64 { return num("qchisq", p, df); }
+fn dbinom(x: i64, size: i64, prob: f64) -> f64 { return num("dbinom", x, size, prob); }
+fn pbinom(q: i64, size: i64, prob: f64) -> f64 { return num("pbinom", q, size, prob); }
+fn dpois(x: i64, lambda: f64) -> f64 { return num("dpois", x, lambda); }
+fn ppois(q: i64, lambda: f64) -> f64 { return num("ppois", q, lambda); }
+fn sample(x: const f64[:]) -> f64[>..] { return nums("(function(x)x[sample.int(length(x))])", x); }   // 並べかえ
+fn set_seed(seed: i64) { run("set.seed", seed); }                                // 乱数を、いつも同じに
+// 検定: p が小さいほど、たまたまとは言いにくい
+struct Check { statistic: f64, p: f64 }
+fn checked(v: const f64[:]) -> Check { return Check { statistic: v[0], p: v[1] }; }
+fn shapiro_test(x: const f64[:]) -> Check { return checked(nums("(function(x){r<-shapiro.test(x);c(r$statistic,r$p.value)})", x)); }
+fn cor_test(x: const f64[:], y: const f64[:]) -> Check { return checked(nums("(function(x,y){r<-cor.test(x,y);c(r$statistic,r$p.value)})", x, y)); }
+fn wilcox_test(x: const f64[:], y: const f64[:]) -> Check { return checked(nums("(function(x,y){r<-wilcox.test(x,y);c(r$statistic,r$p.value)})", x, y)); }
+fn chisq_test(x: const f64[:]) -> Check { return checked(nums("(function(x){r<-chisq.test(x);c(r$statistic,r$p.value)})", x)); }   // 出た数が、どれも同じ割合か
+// なめらかにする
+fn lowess(x: const f64[:], y: const f64[:], f: f64 = 2.0 / 3.0) -> f64[>..] { return nums("(function(x,y,f)lowess(x,y,f)$y)", x, y, f); }
 
 // ----- グラフ -----
 struct Plot { main: const u8[:] = "", xlab: const u8[:] = "x", ylab: const u8[:] = "y", col: const u8[:] = "black", pch: i64 = 19, cex: f64 = 1.0 }
