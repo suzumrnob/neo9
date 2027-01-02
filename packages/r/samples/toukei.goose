@@ -8,16 +8,17 @@ fn main() {
     let line = r::lm(x, y);
     print("y = ", line.intercept, " + ", line.slope, " x   r2 ", line.r2);
     print("p ", r::t_test(x, y).p);
-    print("90% ", r::num("quantile", x, 0.9));
-    print("round ", r::num("round", 3.14159, r::opt("digits", 2)));
-    print("ints ", r::num("sum", [1, 2, 3]));
-    print("upper ", r::text("toupper", "neo9"));
+    print("90% ", r::quantile(x, 0.9));
+    print("round ", r::round(3.14159, 2));
+    print("ints ", r::sum([1, 2, 3]));
+    print("upper ", r::toupper("neo9"));
+    print("fivenum ", r::nums("fivenum", x));      // 表にない関数は、名前を文字で
     print(r::eval("summary(c(1,2,3))"));
     r::plot(x, y, r::Plot { main: "Goose", col: "red", .. });
     var grow: f64[>..] = [];
     for i in 1..101 { grow.push(i * 0.5); }
-    print("grow ", r::num("median", grow), " ", r::num("quantile", grow, 0.5));
-    let back = r::nums("rev", grow);
+    print("grow ", r::median(grow), " ", r::quantile(grow, 0.5));
+    let back = r::rev(grow);
     print("rev ", back.len, " ", back[0]);
     r::hist(back);
     print("plot ok");
