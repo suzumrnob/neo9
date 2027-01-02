@@ -1,3 +1,4 @@
+// run: cc -I/h0/PKG/r nami.c /h0/PKG/r/rlib.c -o nami; nami
 #include <stdio.h>
 #include <math.h>
 #include "r.h"

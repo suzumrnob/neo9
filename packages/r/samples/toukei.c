@@ -1,3 +1,4 @@
+// run: cc -I/h0/PKG/r toukei.c /h0/PKG/r/rlib.c -o toukei; toukei
 #include <stdio.h>
 #include "r.h"
 int main(void){

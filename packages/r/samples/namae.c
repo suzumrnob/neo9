@@ -1,3 +1,4 @@
+// run: cc -I/h0/PKG/r namae.c /h0/PKG/r/rlib.c -o namae; namae
 // R の関数を、R の名前で呼ぶ:  cc -I/h0/PKG/r /h0/PKG/r/samples/namae.c /h0/PKG/r/rlib.c -o namae; namae
 #include <stdio.h>
 #include "r.h"

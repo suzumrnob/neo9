@@ -1,4 +1,5 @@
-# run: mruby /h0/PKG/r/samples/hizumi.rb
+# run: mruby hizumi.rb
+# 端末からは  mruby /h0/PKG/r/samples/hizumi.rb
 # 測る回数 (サンプリング) を増やすと、方形波のひずみがどう減るかを、4 つ並べて見る
 require "/h0/PKG/r/r.rb"
 R.eval(<<'CODE')

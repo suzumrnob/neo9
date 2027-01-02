@@ -1,4 +1,5 @@
-# run: mruby /h0/PKG/r/samples/graph.rb
+# run: mruby graph.rb
+# 端末からは  mruby /h0/PKG/r/samples/graph.rb
 # 2 次元のグラフ。1 つずつ窓に出る
 require "/h0/PKG/r/r.rb"
 tsuki = (1..12).to_a

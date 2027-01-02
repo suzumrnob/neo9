@@ -1,4 +1,5 @@
-# run: mruby /h0/PKG/r/samples/yachin.rb [自分の表.csv]
+# run: mruby yachin.rb
+# 端末からは  mruby /h0/PKG/r/samples/yachin.rb [自分の表.csv]
 # 表のファイルを読んで、広さと駅からの遠さで、家賃がどう決まるかを見る
 # 自分の表で試すときは、1 行目に 3 つの名前、2 行目からに 3 つの数字を、コンマで区切って書く
 require "/h0/PKG/r/r.rb"

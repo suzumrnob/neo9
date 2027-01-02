@@ -1,4 +1,5 @@
-# run: mruby /h0/PKG/r/samples/houkei.rb 32 ! mruby /h0/PKG/r/samples/fourier.rb [重ねる波の数]
+# run: mruby /h0/PKG/r/samples/houkei.rb 32 ! mruby fourier.rb 4
+# 端末からは  mruby /h0/PKG/r/samples/houkei.rb 32 ! mruby /h0/PKG/r/samples/fourier.rb [重ねる波の数]
 # 1 周期ぶんの波 (CSV: 時間,値) を読んで、sin と cos に分け、少しずつ足して元の形に戻していく
 require "/h0/PKG/r/r.rb"
 terms = (ARGV[0] || 4).to_i

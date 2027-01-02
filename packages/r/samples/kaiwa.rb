@@ -1,4 +1,5 @@
-# run: mirb /h0/PKG/r/samples/kaiwa.rb
+# run: mirb kaiwa.rb
+# 端末からは  mirb /h0/PKG/r/samples/kaiwa.rb
 # 会話の見本。Ruby の配列を、そのまま R に渡して答えをもらう
 # 端末で mirb と打てば、同じことを自分で 1 行ずつ試せる (exit で終わり)
 require "/h0/PKG/r/r.rb"
