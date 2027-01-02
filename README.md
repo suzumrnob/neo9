@@ -465,6 +465,7 @@ calc /h0/PKG/calc/samples/kaimono.csv ! mruby /h0/PKG/calc/samples/takai.rb
 
 - R は、ブラウザー用に作られた [webR](https://docs.r-wasm.org/webr/latest/) 0.6.0 (R 4.6.0) です。neo9 には入っておらず、使うときに `webr.r-wasm.org` から読みます。初めは約 12 MB で、数秒かかります。つながっていないときは使えません。
 - 2 次元のグラフは R が描きます。3 次元のグラフは neo9 の g3 が描くので、窓を引っぱると回り、ホイールで近づきます。`0` で始めの向き、Esc で閉じます。
+- つなぎの `r` は MIT License、R は GPL (版 2 か 3)、webR の組み立て済みの物は GPL (版 3) です。くわしくは「[ライセンス](#ライセンス)」へ。
 
 ### mruby から
 
@@ -509,6 +510,7 @@ mruby /h0/PKG/r/samples/houkei.rb 32 ! mruby /h0/PKG/r/samples/fourier.rb 4
 | 見本 (`/h0/PKG/r/samples/`) | 中身 |
 |---|---|
 | `kaiwa.rb` (`mirb` で) | 会話。平均、相関、t 検定、回帰、まちがえたとき |
+| `toukei.rb` | 平均、ばらつき、相関、回帰の短い例 |
 | `yachin.rb` | 表を読んで、式と 3 次元の図に |
 | `houkei.rb` `fourier.rb` | 方形波を波に分けて、足して戻す |
 | `hizumi.rb` | 測る回数を 8、16、64、256 と増やしたときのひずみ |
@@ -875,6 +877,8 @@ neo9 のコードの多くは、AI（Claude Opus 5.6 など）が著者の指示
 次の部品には、それぞれの条件があります。
 
 LLVM、SDL2、Qt、Doom など、公開されている成果を使っています。部品の一覧、条件の文書、加えた変更、自動の点検は [LICENSES/README.md](LICENSES/README.md) にまとめてあります。
+
+統計の言語 R と、それをブラウザー用にした webR は、neo9 にも `r` パッケージにも入っていません。使うときに、ブラウザーが配り元から直接読みます。R は GPL (版 2 か 3)、webR の組み立て済みの物は GPL (版 3) です。R や webR を自分の作品に入れて配るときは、その条件に従ってください。
 
 ## これから
 
