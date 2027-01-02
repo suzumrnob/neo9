@@ -524,13 +524,16 @@ fn main() {
     let x = [1.0, 2.0, 3.0, 4.0];
     let y = [2.1, 3.9, 6.2, 7.8];
     print(r::mean(x), " ", r::lm(x, y).slope);
+    print(r::quantile(x, 0.9), " ", r::round(r::sd(y), 2));
     r::begin3d("波");
     r::surface3d(-3.0, 3.0, -3.0, 3.0) { a, b => a * b };
     r::show3d();
 }
 ```
 
-C では `#include "r.h"` と書き、`cc -I/h0/PKG/r prog.c /h0/PKG/r/rlib.c -o prog` でまとめます。見本は `ten_to_men.goose` `toukei.goose` `nami.c` `toukei.c` です。
+Goose では、`quantile` `sort` `pnorm` `rnorm` `shapiro_test` など、よく使う約 40 個の関数を R の名前で呼べます (名前の点は `_` に、`var` は Goose の言葉なので `variance` に)。ほかの関数は `r::nums("fivenum", x)` のように、名前を文字で渡します。自分の関数を足すときは、`r.goose` と同じ形の 1 行を書きます。
+
+C では `#include "r.h"` と書き、`cc -I/h0/PKG/r prog.c /h0/PKG/r/rlib.c -o prog` でまとめます。見本は `namae.goose` `ten_to_men.goose` `toukei.goose` `nami.c` `toukei.c` です。
 
 ### R をそのまま
 
