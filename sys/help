@@ -369,10 +369,14 @@ R は、使うときに webr.r-wasm.org から読みます (初めは約 12 MB�
     R.plot3d("題") { |g| g.points(x, y, z); g.fit("lm") }       点と、それに合う面
     R.plot3d("題") { |g| g.surface(-3..3, -3..3) { |x, y| x * y } }    式の面
   Goose   import r from "/h0/PKG/r";   r::mean(x)  r::lm(x, y).slope  r::plot(x, y)
+    r::quantile(x, 0.9)  r::round(v, 2)  r::pnorm(1.96)  r::sort(x)   よく使う関数は R の名前で
+    r::nums("fivenum", x)          ほかの関数は名前を文字で (答えの形で num nums text run)
+    名前の並びは  grep "^fn" /h0/PKG/r/r.goose ! more
   C       #include "r.h"               cc -I/h0/PKG/r prog.c /h0/PKG/r/rlib.c -o prog
   3 次元の窓   引っぱる 回す   ホイール 近づく   0 始めの向き   Esc 閉じる
   見本   mirb /h0/PKG/r/samples/kaiwa.rb        会話
          mruby /h0/PKG/r/samples/yachin.rb      表から 3 次元の図へ
+         goose /h0/PKG/r/samples/namae.goose    Goose から、名前で
          chd /h0/PKG/r/samples ; mruby houkei.rb 32 ! mruby fourier.rb 4    方形波
   R だけ   pc webr -e "1+1"    pc webr <prog.R
 @9eye
