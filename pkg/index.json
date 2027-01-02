@@ -298,12 +298,12 @@
   },
   {
    "name": "r",
-   "version": "0.3",
+   "version": "0.4",
    "title": "R へのつなぎ (統計とグラフの R を使うための仲介ソフト。R 本体は入っていません)",
-   "file": "r-0.3.n9p",
-   "size": 78116,
-   "disk": 195528,
-   "sha256": "2819bc292eb8abd588b48ca809f0b5d937b3fabd91f14a627af7bbb1df4b282c",
+   "file": "r-0.4.n9p",
+   "size": 80172,
+   "disk": 204930,
+   "sha256": "b69e41fbde7daf90cd069439c3ac66aa99fc0a0f88b2438087358d29ba63cbeb",
    "license": "MIT",
    "home": "https://github.com/suzumrnob/neo9",
    "about": [
@@ -318,7 +318,8 @@
     "mruby /h0/PKG/r/samples/houkei.rb 32 ! mruby /h0/PKG/r/samples/fourier.rb    方形波を sin に分けて、足して戻す",
     "mruby /h0/PKG/r/samples/kazan.rb       火山 (3 次元)",
     "goose /h0/PKG/r/samples/namae.goose   Goose から、R の関数を名前で",
-    "goose /h0/PKG/r/samples/ten_to_men.goose   Goose から    くわしくは help r"
+    "goose /h0/PKG/r/samples/ten_to_men.goose   Goose から",
+    "cc -I/h0/PKG/r /h0/PKG/r/samples/namae.c /h0/PKG/r/rlib.c -o namae; namae   C から、R の関数を名前で    くわしくは help r"
    ],
    "run": [
     "rlib",
