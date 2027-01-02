@@ -14,7 +14,7 @@ neo9 は、公開されている多くの成果の上に作られています。
 自動の点検が見るのは、部品表にない物が混ざっていないか、条件の文書とソースが中に入っているか、配る物の SHA-256 が部品表と同じか、です。条件の解釈が正しいことまでは保証しません。
 
 - OS-9 (Microware) のコードは使っていません。名前や考え方が同じ命令も、中身は別に作ったものです。
-- OS-9、Qt、Windows などの名前は、それぞれの持ち主の商標や製品名です。neo9 は、これらの会社や団体とは関係がなく、認定も受けていません。
+- OS-9、Qt、Windows、R、webR などの名前は、それぞれの持ち主の商標や製品名です。neo9 は、これらの会社や団体とは関係がなく、認定も受けていません。
 - 間違いや不足に気づいたら、[Issues](https://github.com/suzumrnob/neo9/issues) で知らせてください。確かめて直します。
 
 # くわしい説明
@@ -38,7 +38,7 @@ neo9 は、公開されている多くの成果の上に作られています。
   - `desk`: デスクトップ (MIT)。もとは https://github.com/suzumrnob/neo9-desk 。アイコンは Microsoft の Fluent Emoji (MIT)。メモ帳の中に Qt 6.8.3 (LGPL-3.0)、デスクトップの中に Goose の部品 (Apache-2.0) が入っています。くわしくは、パッケージの `LICENSES/README.md`
   - `9eye`: マウスのほうを向く、竜の子キュー (MIT)。絵も一から作ったもの。組み込まれる C の標準の部品の条件は、パッケージの `LICENSES/` に入っています
   - `calc`: CSV の小さな表 (MIT)。一から書いたもの。組み込まれる C の標準の部品 (wasi-libc、compiler-rt) の条件は、パッケージの `LICENSES/` に入っています
-  - `r`: R へのつなぎ (仲介ソフト、MIT)。組み込まれる C の標準の部品の条件は、パッケージの `LICENSES/` に入っています。R と webR は入っておらず、neo9 からは配っていません。使う人のブラウザーが、配り元の https://webr.r-wasm.org/ から直接読みます。webR の組み立て済みの物は GPL-3.0 です ([webR の条件](https://github.com/r-wasm/webr/blob/main/LICENSE.md))
+  - `r`: R へのつなぎ (仲介ソフト、MIT)。組み込まれる C の標準の部品の条件は、パッケージの `LICENSES/` に入っています。R と webR は入っておらず、neo9 からは配っていません。使う人のブラウザーが、配り元の https://webr.r-wasm.org/ から直接読みます (webR 0.6.0、R 4.6.0。つなぐのは neo9 の `webr.js` で、一から書いたもの)。[R](https://www.r-project.org/) は GPL-2 か GPL-3、webR の組み立て済みの物は GPL-3.0 です ([webR 0.6.0 の条件](https://github.com/r-wasm/webr/blob/v0.6.0/LICENSE.md))。R の追加パッケージを `repo.r-wasm.org` から読むときは、それぞれの条件があります。見本が使う `mtcars` と `volcano` の表は R に付いているもので、neo9 には入っていません。家賃と気温の数字は、作ったものです
   - `lua`: Lua 5.4.7 (MIT)、`zlib`: zlib 1.3.1 (zlib License)、`sqlite`: SQLite 3.38.2 (パブリックドメイン)
 
 それ以外の neo9 のコードは、この作品のために一から書いたものです。
