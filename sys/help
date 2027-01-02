@@ -376,7 +376,8 @@ R は、使うときに webr.r-wasm.org から読みます (初めは約 12 MB�
     r_quantile(x, n, 0.9)  r_round(v, 2)  r_pnorm(1.96, 0, 1)  r_sort(x, n, 0, out)   同じ名前に r_ を付けて
     r_fn("fivenum"); r_vec(x, n); r_getv(out, 5);    ほかの関数は名前を文字で。並びは  list /h0/PKG/r/r.h ! more
   3 次元の窓   引っぱる 回す   ホイール 近づく   0 始めの向き   Esc 閉じる
-  見本   mirb /h0/PKG/r/samples/kaiwa.rb        会話
+  見本   「プログラム」の一覧の R関係。端末からは
+         mirb /h0/PKG/r/samples/kaiwa.rb        会話
          mruby /h0/PKG/r/samples/yachin.rb      表から 3 次元の図へ
          goose /h0/PKG/r/samples/namae.goose    Goose から、名前で
          cc -I/h0/PKG/r /h0/PKG/r/samples/namae.c /h0/PKG/r/rlib.c -o namae; namae    C から、名前で
