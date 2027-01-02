@@ -3,7 +3,7 @@
  "dataLicense": "CC0-1.0",
  "SPDXID": "SPDXRef-DOCUMENT",
  "name": "neo9",
- "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/c2d0cb8fc8810af8",
+ "documentNamespace": "https://github.com/suzumrnob/neo9/sbom/5ce0992b8c1cdca5",
  "creationInfo": {
   "created": "2026-12-23T00:00:00Z",
   "creators": [
@@ -299,13 +299,13 @@
   {
    "SPDXID": "SPDXRef-r-R",
    "name": "r (R へのつなぎ、仲介ソフト)",
-   "versionInfo": "0.3",
+   "versionInfo": "0.4",
    "downloadLocation": "https://github.com/suzumrnob/neo9",
    "filesAnalyzed": false,
    "licenseConcluded": "MIT",
    "licenseDeclared": "MIT",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/r-0.3.n9p / 変更: 自作。R と webR は入っていない / 条件の文書: LICENSE"
+   "comment": "入っている所: pkg/r-0.4.n9p / 変更: 自作。R と webR は入っていない / 条件の文書: LICENSE"
   },
   {
    "SPDXID": "SPDXRef-wasi-libc-compiler-rt-r",
@@ -316,7 +316,7 @@
    "licenseConcluded": "(Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception",
    "licenseDeclared": "(Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception",
    "copyrightText": "NOASSERTION",
-   "comment": "入っている所: pkg/r-0.3.n9p / 変更: なし / 条件の文書: LICENSES/wasi-libc-LICENSE.txt LICENSES/wasi-libc-MIT.txt LICENSES/wasi-libc-musl-COPYRIGHT.txt LICENSES/llvm-LICENSE.txt"
+   "comment": "入っている所: pkg/r-0.4.n9p / 変更: なし / 条件の文書: LICENSES/wasi-libc-LICENSE.txt LICENSES/wasi-libc-MIT.txt LICENSES/wasi-libc-musl-COPYRIGHT.txt LICENSES/llvm-LICENSE.txt"
   },
   {
    "SPDXID": "SPDXRef-raylib",
@@ -728,12 +728,12 @@
    "copyrightText": "NOASSERTION"
   },
   {
-   "SPDXID": "SPDXRef-file-pkg-r-0.3.n9p",
-   "fileName": "./pkg/r-0.3.n9p",
+   "SPDXID": "SPDXRef-file-pkg-r-0.4.n9p",
+   "fileName": "./pkg/r-0.4.n9p",
    "checksums": [
     {
      "algorithm": "SHA256",
-     "checksumValue": "2819bc292eb8abd588b48ca809f0b5d937b3fabd91f14a627af7bbb1df4b282c"
+     "checksumValue": "b69e41fbde7daf90cd069439c3ac66aa99fc0a0f88b2438087358d29ba63cbeb"
     }
    ],
    "licenseConcluded": "NOASSERTION",
@@ -1206,12 +1206,12 @@
    "relatedSpdxElement": "SPDXRef-wasi-libc-compiler-rt-calc"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-r-0.3.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-r-0.4.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-r-R"
   },
   {
-   "spdxElementId": "SPDXRef-file-pkg-r-0.3.n9p",
+   "spdxElementId": "SPDXRef-file-pkg-r-0.4.n9p",
    "relationshipType": "CONTAINS",
    "relatedSpdxElement": "SPDXRef-wasi-libc-compiler-rt-r"
   },
